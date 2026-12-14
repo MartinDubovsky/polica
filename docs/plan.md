@@ -1,0 +1,733 @@
+# Polica – plánovací dokument
+
+> Stav: **návrh na schválenie** · posledná úprava: 2026-12-14
+>
+> Tento dokument je jediný zdroj pravdy o tom, čo a ako staviame. Pri každom
+> rozhodnutí, ktoré ho mení, sa aktualizuje (vrátane tabuľky rozhodnutí v kapitole 2).
+
+## Obsah
+
+1. [Vízia a princípy](#1-vízia-a-princípy)
+2. [Rozhodnutia](#2-rozhodnutia)
+3. [Architektúra a technológie](#3-architektúra-a-technológie)
+4. [Doménový model](#4-doménový-model)
+5. [Funkcie](#5-funkcie)
+6. [MCP – prístup pre Claude](#6-mcp--prístup-pre-claude)
+7. [Návrhy zmien a schvaľovanie](#7-návrhy-zmien-a-schvaľovanie)
+8. [Mapa knižnice a fotky polic](#8-mapa-knižnice-a-fotky-polic)
+9. [Údaje o knihách z externých zdrojov](#9-údaje-o-knihách-z-externých-zdrojov)
+10. [Úložisko na disku](#10-úložisko-na-disku)
+11. [Import, export a zálohy](#11-import-export-a-zálohy)
+12. [Bezpečnosť](#12-bezpečnosť)
+13. [Dizajn a používateľský zážitok](#13-dizajn-a-používateľský-zážitok)
+14. [Verzie, changelog, logovanie](#14-verzie-changelog-logovanie)
+15. [Testovanie a kvalita](#15-testovanie-a-kvalita)
+16. [Nasadenie](#16-nasadenie)
+17. [Etapy a míľniky](#17-etapy-a-míľniky)
+18. [Zásobník nápadov (neskôr)](#18-zásobník-nápadov-neskôr)
+19. [Otvorené otázky](#19-otvorené-otázky)
+
+---
+
+## 1. Vízia a princípy
+
+**Polica** je aplikácia na kompletnú správu domácej knižnice: papierových kníh,
+iných tlačených materiálov (časopisy, komiksy, fotoknihy, katalógy…), e-kníh
+a audiokníh. Eviduje, čo máme, kde to je, kto čo čítal, komu sme čo požičali
+a čo sme si požičali my.
+
+Princípy:
+
+- **Prehľadná pre kohokoľvek.** Funkcií môže byť veľa, ale základné úkony musia
+  byť zrejmé aj bez návodu. Pokročilé veci sú o krok hlbšie („Ďalšie filtre“).
+- **Pekná a rýchla.** Pastelová modrá, jemné animácie, plynulá aj pri desiatkach
+  tisíc položiek.
+- **Mobil aj desktop plnohodnotne.** Mobil pre prácu „v teréne“ (skenovanie,
+  rýchle pridanie, kde je kniha), desktop pre hromadnú správu. Všetko sa dá
+  urobiť na oboch.
+- **Claude ako pomocník, človek má kontrolu.** Claude pristupuje cez MCP; čítať
+  môže priamo, každá zmena od neho je len návrh, ktorý schváli správca.
+- **Dáta patria používateľovi.** Súbory na disku v čitateľnej štruktúre, úplný
+  export a automatické zálohy, žiadna závislosť na cudzích službách pri behu.
+- **Pripravená na zverejnenie.** Viac knižníc a používateľov, štyri jazyky,
+  bezpečnosť ako pri verejnej službe – hoci zatiaľ beží len doma.
+- **Všeobecná, nie rodinne špecifická.** Do aplikácie nepatria parsery a importy
+  šité na mieru jednej domácnosti; jednorazové migrácie robí Claude cez MCP.
+
+## 2. Rozhodnutia
+
+| Dátum | Rozhodnutie | Dôvod |
+|---|---|---|
+| 2026-12-13 | Backend **Python (FastAPI)**, frontend **TypeScript** zostavený do statických súborov | Menší strom závislostí na serveri (menšie riziko útokov cez balíčky), Pydantic validácia, OpenAPI → typovaný klient; na serveri nebeží Node |
+| 2026-12-13 | Claude pristupuje cez **vlastný MCP server** v aplikácii, pripojený ako **custom connector v claude.ai** | Funguje aj v mobilnej aplikácii Claude; dáta ostávajú na serveri |
+| 2026-12-13 | Server je dostupný cez **Cloudflare Tunnel** | Bez otvárania portov; MCP endpoint musí byť dostupný pre servery Anthropic |
+| 2026-12-13 | Import priamo v aplikácii cez Claude API **zatiaľ nie** | Náklady a zložitosť; fronta fotiek je pripravená na neskoršie doplnenie |
+| 2026-12-13 | Zmeny z MCP (pridanie, úprava, vymazanie, presun) idú **cez schválenie** | Kontrola nad obsahom knižnice |
+| 2026-12-13 | Zmeny od členov v UI sa **uplatnia hneď**, ale sú v histórii s možnosťou vrátenia | Pohodlie pri bežnej práci |
+| 2026-12-13 | Schvaľuje rola **Správca**; hromadné označenie a schválenie | |
+| 2026-12-13 | Spracovanie fotiek polic spúšťa používateľ **ručne jednou vetou** v claude.ai | Bez nákladov navyše; dá sa neskôr automatizovať |
+| 2026-12-13 | Zdroje údajov o knihách: **Google Books, Open Library, Obálky knih**; knižničné katalógy neskôr | Najlepšie bezplatné pokrytie vrátane CZ/SK |
+| 2026-12-14 | Model **Dielo → Vydanie → Exemplár** | Jedna kniha v papieri, e-knihe aj audioknihe; čítanie sa viaže na dielo |
+| 2026-12-14 | Uložené filtre sa volajú **Pohľady** | Nepletie sa so Zoznamami ani Policami |
+| 2026-12-14 | Jazyky rozhrania **SK (predvolený), EN, DE, ES** | |
+| 2026-12-14 | Lokálne účty; **prihlásenie cez Google neskôr**; SMTP konfigurovateľné, voliteľné | |
+| 2026-12-14 | Požičiavatelia sú **kontakty**, nie používatelia | |
+| 2026-12-14 | Offline režim **netreba** | |
+| 2026-12-14 | Server **x86_64**; zálohy na **iný disk alebo NAS** (pripojený adresár) | |
+| 2026-12-14 | **GitHub Actions** na testy a zostavenie obrazu do GitHub Container Registry | |
+| 2026-12-14 | Etapa 1 = evidencia a všetko okolo; **etapa 2 = e-knihy, audioknihy, čítačka, prehrávač, drop-in** | Najväčší samostatný celok ide neskôr; dátový model je pripravený hneď |
+| 2026-12-14 | Jednorazové importy existujúcich rodinných dát **cez MCP, nie kódom v aplikácii** | Aplikácia ostáva všeobecná |
+
+## 3. Architektúra a technológie
+
+```
+ Prehliadač (mobil / desktop)          Claude (claude.ai, mobilná app, Claude Code)
+        │  HTTPS                                   │  HTTPS + OAuth
+        ▼                                          ▼
+ ┌──────────────────────── Cloudflare Tunnel ────────────────────────┐
+ └───────────────────────────────┬───────────────────────────────────┘
+                                 ▼
+ ┌────────────────────── Docker kontajner „polica“ ──────────────────┐
+ │  FastAPI (uvicorn)                                                │
+ │   ├── /            statický frontend (SvelteKit build)            │
+ │   ├── /api/v1      REST API (OpenAPI)                             │
+ │   ├── /mcp         MCP server (Streamable HTTP)                   │
+ │   ├── /oauth       autorizačný server pre MCP                     │
+ │   └── /ics/...     kalendárové odbery (tajný token v URL)         │
+ │                                                                   │
+ │  Servisná vrstva  ← jediná cesta k zápisu dát (UI, MCP, importy)  │
+ │  Úlohy na pozadí  (metadáta, obálky, náhľady, OCR, zálohy, …)     │
+ │  SQLite (WAL) + FTS5                                              │
+ └──────┬──────────────┬───────────────┬──────────────┬──────────────┘
+        ▼              ▼               ▼              ▼
+     /data          /library        /backups        /dropin       (adresáre mimo kontajnera)
+```
+
+### Backend
+
+| Oblasť | Voľba | Poznámka |
+|---|---|---|
+| Jazyk | Python 3.13 | |
+| Web framework | FastAPI + uvicorn | OpenAPI automaticky |
+| Validácia | Pydantic v2 | Všetky vstupy API aj MCP |
+| ORM a migrácie | SQLAlchemy 2 + Alembic | Žiadne ručné zmeny schémy |
+| Databáza | SQLite (WAL) | Pripravené na PostgreSQL (žiadne SQLite-only konštrukcie mimo vyhľadávania) |
+| Fulltext | SQLite FTS5, `unicode61 remove_diacritics` | „kniznica“ nájde „knižnica“ |
+| MCP | oficiálne MCP Python SDK, Streamable HTTP | V tom istom procese ako API |
+| Správa závislostí | `uv` s lockfile a hashmi | |
+| Úlohy na pozadí | vlastná fronta v databáze + asyncio worker + plánovač | Bez Redis, jeden kontajner |
+| Obrázky | Pillow, OpenCV (headless) | Náhľady WebP, narovnanie fotiek |
+| OCR | Tesseract (slk, ces, eng, deu, spa) | Lokálne, zadarmo |
+| PDF export | WeasyPrint (HTML → PDF) | Pekné tlačové šablóny |
+| E-mail | aiosmtplib | Len ak je nastavené SMTP |
+| Živé aktualizácie | Server-Sent Events | Počet návrhov, priebeh úloh |
+| Etapa 2 | ebooklib/OPF parsing, mutagen, ffprobe | Metadáta súborov, kapitoly M4B |
+
+### Frontend
+
+| Oblasť | Voľba | Poznámka |
+|---|---|---|
+| Framework | SvelteKit (TypeScript), adapter-static (SPA) | Malé balíky, vstavané prechody a animácie |
+| Štýly | Tailwind CSS + vlastné dizajnové tokeny | Tokeny z návrhu dizajnu |
+| Komponenty | headless knižnica (Bits UI) + vlastné | Prístupnosť (klávesnica, ARIA) |
+| API klient | generovaný z OpenAPI (openapi-typescript + openapi-fetch) | Typy zdieľané s backendom |
+| Dlhé zoznamy | virtualizácia (TanStack Virtual) | |
+| Preklady | Paraglide JS | Typovo bezpečné, SK/EN/DE/ES |
+| Grafy | LayerChart | |
+| Skenovanie ISBN | BarcodeDetector API, záloha zxing-wasm | |
+| Etapa 2 | foliate-js (EPUB), pdf.js (PDF), HTML5 audio + Media Session API | |
+
+## 4. Doménový model
+
+Všetky entity majú `id` (UUIDv7), `created_at`, `updated_at`, `version`
+(optimistická kontrola súbežnosti) a – okrem globálnych – `library_id`.
+Mazanie je mäkké (`deleted_at`) → kôš.
+
+### 4.1 Ľudia a prístup
+
+- **Používateľ** (User) – účet na prihlásenie. Globálny, môže byť vo viacerých
+  knižniciach. Jazyk rozhrania, téma, časové pásmo.
+- **Správca inštancie** – prvý vytvorený účet; spravuje systémové nastavenia
+  (SMTP, API kľúče, zálohy, registrácie). Nie je to rola v knižnici.
+- **Knižnica** (Library) – najvyšší objekt; napr. všetko v jednej domácnosti.
+- **Členstvo** (Membership) – používateľ v knižnici s rolou:
+
+  | Rola | Čítať | Zapisovať | Schvaľovať návrhy, spravovať členov a nastavenia |
+  |---|---|---|---|
+  | Vlastník | ✔ | ✔ | ✔ (+ zmazanie knižnice, prevod vlastníctva) |
+  | Správca | ✔ | ✔ | ✔ |
+  | Editor | ✔ | ✔ | – |
+  | Čitateľ | ✔ | – | – |
+
+- **Osoba** (Person) – človek v rámci knižnice, ku ktorému sa viažu čítania,
+  výpožičky a želania. Druhy: `člen domácnosti` (môže, ale nemusí mať účet –
+  napr. malé deti) a `kontakt` (komu požičiavame, od koho máme darček;
+  aj inštitúcia, napr. mestská knižnica).
+
+### 4.2 Katalóg
+
+- **Dielo** (Work) – text ako taký: názov, pôvodný názov, podtitul, prispievatelia
+  (autor, spoluautor, ilustrátor, prekladateľ – s rolou a poradím), séria a číslo
+  dielu, žánre/témy, cieľová skupina (deti, mládež, dospelí), pôvodný jazyk,
+  rok prvého vydania, anotácia, externé odkazy a identifikátory (Open Library,
+  Wikidata, ľubovoľné URL).
+- **Vydanie** (Edition) – konkrétne vydanie: druh (tlačená kniha, e-kniha,
+  audiokniha, časopis, komiks, iné tlačivo), ISBN-10/13, ďalšie identifikátory
+  (ISSN, EAN), vydavateľ, rok, jazyk, prekladateľ, rozprávač (audio), počet strán
+  alebo dĺžka, väzba, rozmery, obálka, zdroj údajov a čas stiahnutia.
+  Vydanie môže obsahovať viac diel (súborné vydania, antológie) – väzba M:N.
+- **Exemplár** (Item) – konkrétny kus, ktorý knižnica eviduje:
+  - typ: fyzický / digitálny (súbor) ;
+  - vzťah: vlastný, požičaný od niekoho, požičaný z knižnice, darovaný ďalej,
+    predaný, stratený;
+  - umiestnenie: polica + poradie na polici (+ voliteľne poloha na fotke);
+  - **doplnkové údaje**: fyzický stav, podpis autora, venovanie (text, od koho),
+    prvé vydanie, dátum a miesto nadobudnutia, cena a mena, odhadovaná hodnota,
+    darček od (osoba), vlastné fotky, poznámka.
+  - digitálny exemplár má **súbory** (cesta, formát, veľkosť, hash).
+- **Séria** (Series) – názov, poradie diel; aplikácia ukáže chýbajúce diely.
+- **Želanie** (Wish) – dielo/vydanie + osoba + typ (chcem čítať / chcem kúpiť)
+  + priorita a poznámka.
+
+### 4.3 Čítanie a výpožičky
+
+- **Čítanie** (Reading) – jedno prečítanie diela:
+  - účastníci (osoby) s rolou: číta / počúva / číta nahlas / spolu – pokrýva aj
+    čítanie s deťmi;
+  - čo sa čítalo (voliteľne konkrétne vydanie alebo exemplár – aj taký, ktorý
+    knižnica nevlastní, napr. z mestskej knižnice);
+  - stav: rozčítané / dočítané / nedočítané (odložené);
+  - začiatok, koniec a **presnosť dátumu** (deň / mesiac / rok / neznáma) – staré
+    záznamy často nemajú presný dátum;
+  - priebeh: strana, percento, alebo pozícia (etapa 2: pozícia v e-knihe/audio);
+  - hodnotenie 1–5 alebo bez hodnotenia, krátka recenzia.
+- **Stav knihy pre osobu** sa odvodzuje: neprečítaná (žiadne čítanie), rozčítaná
+  (otvorené čítanie), prečítaná (aspoň jedno dočítané). Opakované čítanie = nový
+  záznam.
+- **Výpožička** (Loan) – exemplár, smer (von / k nám), protistrana (osoba/kontakt),
+  od, do kedy vrátiť, vrátené dňa, poznámka, pripomienky.
+
+### 4.4 Organizácia
+
+- **Zoznam** (List) – vlastné zoskupenie diel (voliteľne konkrétnych vydaní),
+  zdieľaný v knižnici alebo osobný, s poradím.
+- **Pohľad** (View) – uložený filter + triedenie + režim zobrazenia (karty /
+  tabuľka) + vybrané stĺpce; osobný alebo zdieľaný.
+- **Filter** – stromová štruktúra podmienok so skupinami `A` / `ALEBO` / `NIE`;
+  rovnaký model používajú knižnica, kalendár, časová os, štatistiky aj export.
+
+### 4.5 Poznámky
+
+- **Poznámka** (Note) – typ: poznámka / citát / zvýraznenie; dielo (a voliteľne
+  vydanie), osoba, text, strana alebo pozícia (etapa 2: pozícia v e-knihe),
+  prílohy (fotky strán, výrezy), text rozpoznaný OCR, viditeľnosť (súkromná /
+  pre knižnicu), štítky.
+
+### 4.6 Priestor
+
+- **Miestnosť → Regál → Polica.** Regál má rozmer (počet políc, šírky), fotky
+  (originál, narovnaná verzia, transformácia) a pre každú policu jej oblasť na
+  fotke. Exemplár má na polici poradie a voliteľne rámček chrbta na fotke.
+- **Fotka police na spracovanie** (ShelfPhoto) – fotka + regál/polica + stav
+  (nespracovaná / spracováva sa / spracovaná / problém) + odkaz na sadu návrhov.
+
+### 4.7 Systém
+
+- **Sada návrhov** a **návrh zmeny** – viď kapitola 7.
+- **História zmien** – každá uplatnená zmena: kto, kedy, odkiaľ (UI, MCP, import),
+  pred/po; umožňuje vrátenie.
+- **Úloha na pozadí** (Job), **záloha** (Backup), **notifikácia**, **API tokeny
+  a OAuth klienti**, **nastavenia** (knižnica, používateľ, systém).
+
+## 5. Funkcie
+
+Značky: **E1** = etapa 1, **E2** = etapa 2.
+
+### 5.1 Knižnice, používatelia, prístup (E1)
+
+- Registrácia/prihlásenie lokálnym účtom; prvý účet = správca inštancie;
+  ďalšie registrácie len pozvánkou (zverejnenie neskôr konfigurovateľné).
+- Vytvorenie knižnice, pozvanie členov odkazom (alebo e-mailom, ak je SMTP),
+  roly podľa 4.1, prepínanie medzi knižnicami.
+- Osoby domácnosti bez účtu (deti) a kontakty.
+- Zmena hesla, odhlásenie zo všetkých zariadení, zoznam aktívnych relácií.
+- Pripravené na: prihlásenie cez Google (OIDC), passkeys/dvojfaktor.
+
+### 5.2 Pridávanie a katalóg (E1)
+
+- **Skenovanie ISBN kamerou** (mobil) → údaje sa doplnia automaticky.
+- Hľadanie podľa názvu/autora v externých zdrojoch → výber správneho vydania.
+- Ručné pridanie a úprava všetkých polí.
+- Pridanie z fotky police cez Claude (kapitola 8).
+- **„Už to máme?“** – sken alebo hľadanie ukáže, či dielo máme, v akých
+  formátoch a kde.
+- Upozornenie na možné duplicity pri pridávaní.
+- Série: poradie dielov, chýbajúce diely.
+- Želania: chcem čítať / chcem kúpiť.
+- Doplnkové údaje o exemplári (4.2), vlastné fotky exemplára.
+
+### 5.3 Prehliadanie a vyhľadávanie (E1)
+
+- **Karty** (obálky) aj **tabuľka** s výberom a poradím stĺpcov.
+- Hlavné filtre na úvodnej obrazovke (formát, stav čítania, autor, žáner,
+  miestnosť, zoznam); **„Ďalšie filtre“** otvorí kompletnú sadu nad všetkými
+  poľami.
+- Filter podľa zoznamov: predvolene **A** (vo všetkých), prepnúť na **ALEBO**,
+  jednotlivé zoznamy vylúčiť (**NIE**).
+- **Pohľady**: uloženie filtra, triedenia, režimu a stĺpcov; rýchly prístup ako
+  „pilulky“ nad zoznamom.
+- **Globálne vyhľadávanie** (Ctrl+K / lupa): diela, autori, série, police,
+  zoznamy, poznámky; bez ohľadu na diakritiku.
+- **Hromadná úprava** (desktop): označiť viac položiek → presun, pridanie do
+  zoznamu, zmena polí, vymazanie.
+- Detail diela: vydania a exempláre, čítania jednotlivých osôb, poznámky,
+  výpožičky, história zmien, poloha na mape.
+
+### 5.4 Čítanie (E1)
+
+- Stav pre každú osobu: neprečítaná / rozčítaná (voliteľne strana) / prečítaná
+  (kto, odkedy, dokedy); nedočítaná.
+- História čítaní, opakované čítania, čítanie spolu (napr. s deťmi).
+- Hodnotenie 1–5 (zobrazené ako nezábudky) alebo bez hodnotenia.
+- **Kalendár čítaní** (mesiac/rok, obálky v dňoch dočítania) a **časová os**
+  (pruhy od začiatku po koniec, po osobách); oboje s plným filtrom.
+- **Odber kalendára (iCal)** – prečítané knihy a termíny výpožičiek v Google/Apple
+  kalendári; tajný odkaz, dá sa zneplatniť; aj jednorazový export `.ics`.
+
+### 5.5 Výpožičky (E1)
+
+- Oba smery: požičali sme (komu, od kedy, do kedy) / požičali sme si (od koho –
+  osoba alebo knižnica, od kedy, do kedy vrátiť).
+- Prehľad aktívnych, po termíne, história.
+- **Pripomienky** pred termínom a po ňom – v aplikácii; e-mailom, ak je SMTP.
+- Kniha požičaná z mestskej knižnice sa dá evidovať aj bez toho, aby ju knižnica
+  vlastnila (exemplár so vzťahom „požičaný z knižnice“).
+
+### 5.6 Poznámky, citáty, zvýraznenia (E1)
+
+- K dielu (a strane): poznámka, citát, zvýraznenie.
+- **Fotka strany** → výber oblasti → **OCR** → upraviteľný text → citát.
+- Prílohy: celé fotky strán aj výrezy.
+- Prehľad všetkých poznámok s filtrom a fulltextom; export.
+- Cez MCP môže Claude navrhnúť poznámky (napr. prepis odfotenej strany) – ako návrh.
+
+### 5.7 Mapa knižnice (E1)
+
+- Vlastná štruktúra miestnosť → regál → polica.
+- Fotky regálov, ich narovnanie a schematické zobrazenie (kapitola 8).
+- Pri každom exemplári **„Kde je?“** – schéma aj fotka so zvýrazneným chrbtom.
+
+### 5.8 Návrhy a história (E1)
+
+- Schránka návrhov od Claude (kapitola 7).
+- História všetkých zmien s možnosťou **vrátenia**; po akcii v UI krátka
+  ponuka „Vrátiť“.
+- **Kôš** – obnovenie vymazaných položiek, automatické vysypanie po nastaviteľnej
+  dobe.
+
+### 5.9 Štatistiky (E1)
+
+- Knižnica: počty podľa formátu, žánru, jazyka, autora, miestnosti; pribúdanie
+  v čase; výpožičky.
+- Čitatelia: prečítané knihy a strany za mesiac/rok, hodiny počúvania (E2),
+  priemerné hodnotenie, najčítanejší autori a žánre, porovnanie členov.
+- Všetko filtrovateľné rovnakým filtrom ako knižnica.
+
+### 5.10 Export, import, zálohy (E1)
+
+- Export vybraných položiek (podľa filtra/pohľadu) do **CSV** a **PDF**
+  (katalóg, zoznam, štatistika).
+- Kompletný export/import a automatické zálohy – kapitola 11.
+
+### 5.11 Notifikácie a nastavenia (E1)
+
+- Centrum notifikácií v aplikácii (výpožičky, nové návrhy, dokončené úlohy).
+- E-mail voliteľne: konfigurácia SMTP v systémových nastaveniach + test odoslania.
+- Nastavenia používateľa: jazyk (SK/EN/DE/ES), svetlý/tmavý režim, predvolené
+  zobrazenie.
+
+### 5.12 E-knihy a audioknihy (E2)
+
+- Podporované formáty: **EPUB, PDF, MP3, M4B** (rozšíriteľné). Súbory s DRM
+  podporované nebudú.
+- **Drop-in priečinok**: súbory vložené do `/dropin` (alebo nahraté v UI) sa
+  presunú do knižnice v čitateľnej štruktúre (kapitola 10), aplikácia z nich
+  vytiahne metadáta (OPF, PDF info, ID3/MP4 tagy, ISBN v texte), doplní ich
+  z externých zdrojov, rozpozná duplicity (hash, ISBN) a pridá ich do
+  nastaveného zoznamu. Neisté párovanie označí „na kontrolu“.
+- **Čítačka**: stránkovanie/posúvanie, písmo a veľkosť, motívy, obsah, hľadanie,
+  záložky, zvýraznenia (prepojené s poznámkami), pamätanie pozície na serveri.
+- **Prehrávač**: kapitoly, rýchlosť, preskakovanie, časovač vypnutia, ovládanie
+  zo zamknutej obrazovky (Media Session), pamätanie pozície.
+- Viac rozčítaných kníh naraz, pozícia pre každého používateľa zvlášť;
+  priebeh sa premieta do čítania (4.3).
+
+### 5.13 Spoločné (E1)
+
+- Responzívne rozhranie, inštalovateľné na mobil ako PWA (bez offline režimu).
+- Štyri jazyky, tmavý režim, prístupnosť.
+- Číslo verzie a changelog v aplikácii (kapitola 14).
+
+## 6. MCP – prístup pre Claude
+
+### 6.1 Pripojenie
+
+- Endpoint `https://<doména>/mcp`, transport Streamable HTTP.
+- Autorizácia **OAuth 2.1** podľa MCP špecifikácie (metadata autorizačného
+  servera, Authorization Code + PKCE, registrácia klienta). Prihlásenie a súhlas
+  prebehnú v Polica; token je viazaný na používateľa a knižnicu, má rozsah
+  (čítanie / návrhy), expiruje a dá sa odvolať v nastaveniach.
+  Presné požiadavky claude.ai na custom connector overiť pri implementácii.
+- Pred `/mcp` nesmie stáť nič, čo zablokuje servery Anthropic (napr. Cloudflare
+  Access bez výnimky). Limit požiadaviek na token.
+
+### 6.2 Nástroje
+
+Názvy nástrojov sú anglické (lepšie im rozumie model), popisy podrobné.
+Každý nástroj má MCP anotácie (`readOnlyHint`, `destructiveHint`).
+
+**Čítanie (priamo):**
+
+| Nástroj | Účel |
+|---|---|
+| `search_library` | Hľadanie/filtrovanie diel a exemplárov (rovnaký filtrový model ako UI) |
+| `get_work` / `get_item` | Detail vrátane vydaní, exemplárov, čítaní, polohy |
+| `list_locations` / `get_shelf` | Štruktúra miestností a regálov, obsah police v poradí |
+| `list_people` / `list_lists` / `list_series` | Osoby, zoznamy, série |
+| `list_readings` / `list_loans` | Čítania a výpožičky s filtrom |
+| `get_statistics` | Súhrnné štatistiky |
+| `lookup_book_metadata` | Vyhľadanie v externých zdrojoch (rovnaké ako v aplikácii) |
+| `list_shelf_photos` / `get_shelf_photo` | Fronta fotiek; fotku vráti ako obrázok |
+| `list_change_sets` / `get_change_set` | Čakajúce, schválené aj zamietnuté návrhy vrátane komentárov |
+
+**Návrhy (nič nemenia, kým ich správca neschváli):**
+
+| Nástroj | Účel |
+|---|---|
+| `propose_changes` | Vytvorí sadu návrhov alebo do existujúcej pridá zmeny (max. 100 na volanie, max. 1 000 v sade). Operácie: `create`, `update`, `delete`, `move` nad dielami, vydaniami, exemplármi, čítaniami, výpožičkami, poznámkami, zoznamami, osobami, umiestneniami. Podporuje dočasné odkazy v rámci sady. |
+| `withdraw_changes` | Stiahne vlastné ešte neschválené návrhy |
+
+**Priamo povolené (nemenia obsah knižnice):**
+
+| Nástroj | Účel |
+|---|---|
+| `set_shelf_photo_status` | Označí fotku ako spracovanú (s odkazom na sadu) alebo „problém“ s dôvodom |
+
+**MCP prompty (hotové pokyny v claude.ai):** „Spracuj nové fotky polic“,
+„Skontroluj duplicity“, „Doplň chýbajúce údaje“.
+
+### 6.3 Správanie
+
+- Odpoveď na návrh jasne hovorí: *vytvorené ako návrh, čaká na schválenie*,
+  s odkazom do UI.
+- Každá zmena nesie zdôvodnenie, mieru istoty (0–1) a zdroj (fotka, súbor, text).
+- Server kontroluje duplicity aj v návrhoch (vrátane čakajúcich) a pridá
+  upozornenie.
+- Idempotencia: volanie môže niesť kľúč; opakované volanie nevytvorí duplicitu.
+- Všetky zmeny idú cez servisnú vrstvu; MCP nemá priamy prístup k databáze.
+
+## 7. Návrhy zmien a schvaľovanie
+
+### 7.1 Model
+
+- **Sada návrhov**: názov, zhrnutie, zdroj (MCP + používateľ, v mene ktorého
+  Claude koná), voliteľne fotka police, stav (čaká / čiastočne vybavená /
+  vybavená), počty.
+- **Návrh zmeny**: typ (➕ pridanie / ✏️ úprava / 🗑️ vymazanie / 📦 presun),
+  cieľová entita (alebo dočasný odkaz), snímka pôvodného stavu, navrhované
+  hodnoty (pri úprave len zmenené polia), verzia záznamu, zdôvodnenie, istota,
+  stav (čaká / schválená / schválená s úpravou / zamietnutá / v konflikte /
+  stiahnutá / expirovaná), kto a kedy rozhodol, komentár.
+
+### 7.2 Pravidlá
+
+- Schvaľuje **Správca** (a Vlastník).
+- **Konflikt**: ak sa záznam od návrhu zmenil (iná `version`), návrh prejde do
+  stavu „v konflikte“ a UI ukáže pôvodný / aktuálny / navrhovaný stav.
+- **Závislosti**: zmena odkazujúca na iný návrh (dočasný odkaz) sa nedá schváliť
+  bez neho; pri zamietnutí UI ponúkne náhradu.
+- **Uplatnenie** v jednej transakcii cez servisnú vrstvu, s validáciou a kontrolou
+  duplicít v čase schválenia.
+- Vymazanie = presun do koša. Návrh vymazania ukáže celý záznam a dôsledky
+  (výpožičky, exempláre, čítania).
+- Návrhy staršie ako 30 dní (nastaviteľné) sa zvýraznia, po ďalšej lehote
+  expirujú.
+- Dátový model je pripravený na pravidlá automatického schválenia (zatiaľ vypnuté).
+
+### 7.3 UI
+
+- Schránka s počtom čakajúcich v menu; zoznam sád, filter podľa typu, stavu,
+  zdroja, istoty.
+- Typ zmeny: ikona + farba + text (nie iba farba).
+- Porovnanie pred → po po poliach; zmenené zvýraznené, nezmenené zbalené;
+  obálky vedľa seba.
+- Pri importe z fotky: **fotka police vedľa zoznamu**, zvýraznený chrbát
+  vybranej knihy.
+- Hromadné akcie: označiť viac / celú sadu, schváliť / zamietnuť, „schváliť
+  všetko nad X % istoty“; **upraviť a schváliť**.
+- Klávesové skratky (J/K, A, R, E), plná funkčnosť na mobile.
+
+## 8. Mapa knižnice a fotky polic
+
+### 8.1 Postup pri regáli
+
+1. Používateľ vytvorí miestnosť a regál, zadá počet políc (voliteľne šírky).
+   Aplikácia hneď vykreslí **vektorovú schému** – tá je základ zobrazenia.
+2. Odfotí regál. Aplikácia navrhne 4 rohy (detekcia hrán), používateľ ich môže
+   doladiť → **narovnanie perspektívy, orez, vyváženie farieb a jasu**. Lokálne
+   (OpenCV), bez AI. Originál sa uchová.
+3. Na narovnanej fotke označí (alebo potvrdí navrhnuté) hranice políc.
+4. Zobrazenie „Schéma / Fotka“ sa dá prepínať.
+
+Generatívne úpravy fotiek (dokresľovanie, odstraňovanie okolia) sa nepoužívajú –
+narovnanie a orez dávajú spoľahlivejší výsledok bez ďalších služieb.
+
+### 8.2 Návrhy kníh z fotky police
+
+1. Používateľ nahrá fotku(-y) a vyberie regál/policu → fronta fotiek.
+2. V claude.ai napíše „spracuj nové fotky“ (alebo vyberie MCP prompt).
+3. Claude načíta fotky (`get_shelf_photo`), rozpozná chrbty, vyhľadá údaje
+   (`lookup_book_metadata`), porovná s knižnicou a vytvorí sadu návrhov:
+   nové exempláre, presuny, poradie na polici a **rámček chrbta na fotke**.
+4. Fotku označí ako spracovanú alebo „problém“ (napr. rozmazaná).
+5. Správca návrhy prejde vedľa fotky a schváli.
+
+Tento postup je pripravený aj pre neskoršie spúšťanie naplánovanou úlohou alebo
+cez Claude API.
+
+### 8.3 „Kde je kniha?“
+
+Schéma regálu so zvýraznenou pozíciou; ak je fotka a rámček, aj fotka so
+zvýrazneným chrbtom. Na mobile priamo z detailu a z výsledku skenovania.
+
+## 9. Údaje o knihách z externých zdrojov
+
+- **Poskytovatelia** (rozhranie pre doplnenie ďalších): Google Books (API kľúč
+  v nastaveniach), Open Library (identifikácia aplikácie v User-Agent
+  s kontaktom z nastavení), Obálky knih (overiť podmienky použitia).
+- **Podľa ISBN**: všetci poskytovatelia paralelne, výsledky sa zlúčia (pravidlá
+  priority po poliach; obálka v najlepšej kvalite).
+- **Podľa názvu/autora**: kandidáti z Google Books a Open Library, používateľ
+  vyberie vydanie.
+- Výsledky sa ukladajú do vyrovnávacej pamäte; **obálky sa stiahnu a uložia
+  lokálne** v niekoľkých veľkostiach.
+- Dodržiavanie limitov (fronta a obmedzenie rýchlosti na poskytovateľa).
+- Odchádzajúce spojenia len na povolené domény poskytovateľov (ochrana pred SSRF).
+- Pri zverejnení aplikácie preveriť licencie (obálky, podmienky Google Books).
+- Neskôr: knižničné katalógy (NKP, SNK) cez Z39.50/SRU pre staré knihy bez ISBN.
+
+## 10. Úložisko na disku
+
+Adresáre mimo kontajnera (Docker volumes / bind mounts):
+
+```
+/data            databáza, konfigurácia, médiá aplikácie
+  polica.db
+  config/
+  media/
+    covers/      obálky (náhľady v rôznych veľkostiach)
+    photos/      fotky regálov, exemplárov, strán
+  logs/          (ak nie je zvlášť)
+/library         súbory e-kníh a audiokníh (E2) – čitateľná štruktúra
+/backups         automatické zálohy (iný disk alebo NAS)
+/dropin          drop-in priečinok (E2)
+/logs            logy (voliteľne samostatne)
+```
+
+Štruktúra knižnice súborov (šablóna nastaviteľná):
+
+```
+/library/
+  Antoine de Saint-Exupéry/
+    Malý princ (1943)/
+      Malý princ - Antoine de Saint-Exupéry.epub
+      Malý princ - Antoine de Saint-Exupéry.m4b
+      cover.jpg
+      metadata.json
+```
+
+- `metadata.json` obsahuje údaje o diele a vydaní, aby zostali čitateľné aj
+  bez aplikácie.
+- Názvy súborov sa čistia (nepovolené znaky, dĺžka), kolízie sa riešia
+  príponou.
+- Aplikácia nikdy nezapisuje mimo svojich adresárov; kontrola proti
+  „path traversal“.
+
+## 11. Import, export a zálohy
+
+### 11.1 Export
+
+- **Vybrané položky** (podľa filtra/pohľadu): CSV (konfigurovateľné stĺpce),
+  PDF (katalóg s obálkami, zoznam, štatistika).
+- **Kompletný export** knižnice: ZIP s JSON (verzovaná, zdokumentovaná schéma,
+  čitateľná), CSV pre každú entitu, médiá; voliteľne súbory e-kníh/audiokníh.
+  Konfigurovateľné, čo zahrnúť.
+
+### 11.2 Import
+
+- Kompletný import z exportu Polica (obnova alebo presun knižnice).
+- Všeobecný **CSV import** so sprievodcom mapovania stĺpcov a náhľadom.
+- **Jednorazové, rodinne špecifické importy** (napr. história čítania
+  z exportov kalendára) sa v aplikácii **neimplementujú** – robí ich Claude
+  cez MCP ako sady návrhov. Aplikácia na to potrebuje len všeobecné schopnosti:
+  hromadné návrhy, čítania diel, ktoré knižnica nevlastní, účastníkov čítania,
+  presnosť dátumu, externé odkazy a deduplikáciu.
+
+### 11.3 Zálohy
+
+- **Automatické** podľa plánu (predvolene denne) do `/backups` (pripojený iný
+  disk alebo NAS), s rotáciou (napr. 7 denných, 4 týždenné, 12 mesačných).
+- Konzistentná snímka databázy (SQLite online backup) + médiá; súbory knižnice
+  voliteľne (veľké – odporúčané zálohovať aj samostatne na úrovni disku).
+- Ručná záloha na požiadanie, stiahnutie zálohy, **overenie zálohy** (test
+  obnovy do dočasného adresára) a zdokumentovaný postup obnovy.
+- Upozornenie, ak záloha zlyhá alebo je cieľ nedostupný.
+
+## 12. Bezpečnosť
+
+Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrétne:
+
+**Prihlasovanie a relácie**
+- Heslá Argon2id; žiadne predvolené účty ani heslá – prvý účet vznikne pri
+  prvom spustení.
+- Relačné cookies `HttpOnly`, `Secure`, `SameSite=Lax`; ochrana CSRF.
+- Obmedzenie pokusov o prihlásenie, dočasné zablokovanie, záznam pokusov.
+- Pripravené na passkeys/dvojfaktor a Google OIDC.
+
+**Autorizácia**
+- Každá operácia overená v servisnej vrstve (rola + príslušnosť ku knižnici);
+  automatické testy na prístup k cudzím dátam (IDOR) pre každý endpoint
+  a MCP nástroj.
+- MCP tokeny s rozsahom, expiráciou a odvolaním.
+
+**Vstupy a súbory**
+- Validácia všetkých vstupov (Pydantic), parametrizované dotazy (ORM).
+- Nahrávanie: kontrola typu podľa obsahu, limity veľkosti, obrázky sa
+  prekódujú (odstránenie EXIF/GPS), ochrana pred „zip bombami“ v EPUB/ZIP.
+- Žiadne spúšťanie shellu s používateľským vstupom; externé nástroje
+  (Tesseract, ffprobe) len s pevnými argumentmi.
+- Odchádzajúce HTTP len na povolené domény (SSRF).
+
+**Prehliadač**
+- Prísna Content-Security-Policy, bezpečnostné hlavičky, žiadny inline skript.
+- Obsah e-kníh (E2) v izolovanom ráme bez prístupu k aplikácii.
+
+**Prevádzka**
+- Tajomstvá cez premenné prostredia alebo Docker secrets, nikdy v repozitári
+  ani v logoch.
+- Kontajner beží ako neprivilegovaný používateľ, súborový systém len na čítanie
+  okrem dátových adresárov, bez zbytočných capabilities.
+- Žiadna telemetria; všetky odchádzajúce spojenia sú zdokumentované a dajú sa
+  vypnúť.
+- Závislosti uzamknuté s hashmi; v CI: audit závislostí (pip-audit, npm audit),
+  sken obrazu (Trivy), statická analýza (CodeQL, Bandit/ruff), detekcia tajomstiev.
+- Dependabot/Renovate pre aktualizácie.
+- Pred každým vydaním bezpečnostná kontrola zmien.
+
+## 13. Dizajn a používateľský zážitok
+
+- **Vizuálny štýl**: pastelová modrá (nie presýtená), svetlé pozadie, tmavomodrý
+  text pre kontrast; drobný akcent maslovej žltej. Ozdobné **nezábudky** (logo,
+  prázdne stavy, hlavička), **hodnotenie nezábudkami**. Serif na nadpisy,
+  zaoblený sans na rozhranie. Návrh vzniká v Google Stitch → prevedie sa do
+  dizajnových tokenov (farby, písmo, medzery, tiene, zaoblenia).
+- **Navigácia**: desktop – bočný panel; mobil – spodná lišta s výrazným
+  tlačidlom „Skenovať“.
+- **Animácie**: plynulé prechody (Svelte transitions), krátke (150–250 ms),
+  rešpektujú `prefers-reduced-motion`.
+- **Výkon**: odozva interakcie do 100 ms; plynulé posúvanie pri 20 000+
+  exemplároch (virtualizácia, stránkovanie na serveri, indexy, náhľady obálok
+  s dlhou cache).
+- **Prístupnosť**: WCAG 2.2 AA – kontrast, ovládanie klávesnicou, čítačky
+  obrazovky.
+- **Jazyky**: SK, EN, DE, ES; žiadny text natvrdo v kóde; formáty dátumov
+  a čísel podľa jazyka.
+- **Tmavý režim** s pastelovými akcentmi.
+
+## 14. Verzie, changelog, logovanie
+
+- **Verzia = dátum vydania**: `RRRR.MM.DD`, pri viacerých vydaniach v jeden deň
+  `RRRR.MM.DD.N`. Zobrazená v aplikácii (pätička / O aplikácii) a v API.
+- **Changelog** (`CHANGELOG.md`): ľudsky čitateľný, zoskupený podľa verzií
+  (Nové / Zlepšené / Opravené / Bezpečnosť), písaný pre používateľa, nie pre
+  programátora. Dostupný v aplikácii.
+- **Logovanie do súboru**: štruktúrované (JSON lines) s rotáciou a nastaviteľnou
+  úrovňou, súčasne na stdout; ID požiadavky pre dohľadanie; bez hesiel, tokenov
+  a citlivých údajov. Auditné udalosti (prihlásenia, zmeny oprávnení, schválenia)
+  aj v databáze.
+
+## 15. Testovanie a kvalita
+
+- Backend: pytest (jednotkové + integračné nad reálnou SQLite), testy migrácií,
+  testy autorizácie pre každý endpoint a MCP nástroj, testy MCP nástrojov
+  cez MCP klienta.
+- Frontend: Vitest (logika), svelte-check, ESLint; **Playwright** E2E na
+  desktopovom aj mobilnom zobrazení.
+- Výkonový test s vygenerovanou knižnicou (20 000 exemplárov).
+- Kvalita kódu: ruff, mypy (striktne), prettier.
+- CI na každý push a PR; vydanie len so zelenými testami.
+
+## 16. Nasadenie
+
+- Jeden Docker obraz (viacfázové zostavenie: frontend v Node → statické súbory;
+  runtime Python slim s Tesseractom a knižnicami pre WeasyPrint), platforma
+  `linux/amd64`.
+- `docker-compose.yml` ako príklad: služba `polica` + voliteľne `cloudflared`;
+  dátové adresáre ako bind mounts mimo kontajnera; healthcheck.
+- Konfigurácia: premenné prostredia + konfiguračný súbor v `/data/config`;
+  systémové nastavenia (SMTP, API kľúče, zálohy) aj v UI pre správcu inštancie.
+- GitHub Actions: testy → zostavenie → sken → publikovanie do GitHub Container
+  Registry (`ghcr.io/martindubovsky/polica`) so značkou verzie a `latest`.
+- Aktualizácia na serveri: `docker compose pull && docker compose up -d`;
+  migrácie databázy sa spustia automaticky so zálohou pred migráciou.
+
+## 17. Etapy a míľniky
+
+Dátový model a API sa navrhnú pre obe etapy hneď; implementácia ide postupne,
+aby sa aplikácia dala používať čo najskôr.
+
+### Etapa 1
+
+| Míľnik | Obsah |
+|---|---|
+| **M0 Základ** | Repozitár, štruktúra, CI, Docker, konfigurácia, logovanie, verzia + changelog, kostra frontendu s dizajnovými tokenmi a prekladmi |
+| **M1 Účty a knižnice** | Používatelia, prihlásenie, knižnice, členstvá a roly, osoby a kontakty, pozvánky |
+| **M2 Katalóg** | Dielo/vydanie/exemplár, séria, doplnkové údaje, externé zdroje, obálky, skenovanie ISBN, „Už to máme?“, duplicity, želania |
+| **M3 Prehliadanie** | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
+| **M4 Čítanie a výpožičky** | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
+| **M5 MCP a návrhy** | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
+| **M6 Mapa a fotky** | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
+| **M7 Poznámky** | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
+| **M8 Dáta a prehľady** | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
+| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 |
+
+### Etapa 2
+
+| Míľnik | Obsah |
+|---|---|
+| **M10 Súbory** | Úložisko knižnice, drop-in priečinok, extrakcia metadát, duplicity, cieľový zoznam |
+| **M11 Čítačka** | EPUB a PDF, pozícia, záložky, zvýraznenia → poznámky |
+| **M12 Prehrávač** | MP3/M4B, kapitoly, rýchlosť, časovač, Media Session, pozícia |
+
+## 18. Zásobník nápadov (neskôr)
+
+- Inventúra police (porovnanie fotky s evidenciou)
+- QR štítky na regály
+- Čitateľské ciele a výzvy
+- Rodinná aktivita a odporúčania
+- OPDS katalóg a synchronizácia pozície s e-čítačkami (KOReader)
+- Import z Calibre a Goodreads
+- „Čo čítať ďalej?“
+- Prihlásenie cez Google, passkeys, dvojfaktor
+- Import z fotky priamo v aplikácii cez Claude API; naplánované spracovanie fotiek
+- Knižničné katalógy (Z39.50/SRU) pre staré knihy bez ISBN
+- Pravidlá automatického schválenia návrhov
+- PostgreSQL pre verejnú inštanciu
+- Komiksy (CBZ) a ďalšie formáty
+
+## 19. Otvorené otázky
+
+- Jazyk changelogu: len slovenčina, alebo slovenčina + angličtina (kvôli
+  zverejneniu)? Preklad do všetkých štyroch jazykov je náročný na údržbu.
+- Výsledný dizajn z Google Stitch → doplniť dizajnové tokeny do kapitoly 13.
+- Podmienky použitia API Obálky knih – overiť pred implementáciou M2.

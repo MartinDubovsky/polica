@@ -1,0 +1,33 @@
+# Local data and secrets – never commit
+.env
+.env.*
+!.env.example
+/data/
+/library/
+/backups/
+/dropin/
+/logs/
+*.db
+*.db-*
+
+# Private sample files for one-off imports (may contain personal data)
+/import-samples/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / frontend
+node_modules/
+.svelte-kit/
+build/
+dist/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,151 @@
+# AGENTS.md – Polica
+
+Instructions for AI agents (and humans) who build and maintain **Polica**, a
+self-hosted home library manager. Read this file fully before any change.
+
+## Project status
+
+- **Phase: planning.** No application code exists yet. The plan lives in
+  [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
+  for scope, architecture and decisions. Its section 2 is the decision log.
+- When a decision changes, update `docs/plan.md` (including the decision log)
+  in the same change. When a convention changes, update this file.
+- Sections marked *TBD (M0)* are filled in once milestone M0 creates the
+  skeleton. Do not invent commands that do not exist yet.
+
+## Communication
+
+- The owner writes in **Slovak**. Answer in Slovak, plainly and concisely.
+- Code, identifiers, comments, commit messages and technical docs for agents:
+  **English**. User-facing docs (`docs/plan.md`, `CHANGELOG.md`): Slovak.
+- UI text is never hard-coded: every string goes through i18n.
+  Languages: **sk** (default), **en**, **de**, **es**. Add keys to all four;
+  if a translation is unknown, use English and mark it for review.
+- Ask before decisions that the plan does not cover and that are hard to undo
+  (data model, security, public behaviour). Record the answer in the plan.
+
+## What Polica is (short)
+
+Complete management of a household library: printed books, other printed
+material, ebooks and audiobooks; locations on real shelves (map + photos);
+reading history per person; loans in both directions; lists, saved views,
+notes/quotes with OCR; statistics; export and backups. Claude accesses the
+data through an MCP server; every MCP write is a **proposal** that a library
+manager approves. Runs in Docker on the owner's x86_64 Linux server behind a
+Cloudflare Tunnel. May be published later, so build it like a public service.
+
+## Glossary (SK ↔ code)
+
+| Slovak (UI) | Code | Meaning |
+|---|---|---|
+| Knižnica | `Library` | Top-level tenant, e.g. one household |
+| Členstvo | `Membership` | User in a library with a role |
+| Vlastník / Správca / Editor / Čitateľ | `owner` / `manager` / `editor` / `viewer` | Library roles; only owner and manager approve proposals |
+| Správca inštancie | `instance admin` | Server-wide admin (first account); not a library role |
+| Osoba | `Person` | Household member (account optional) or contact |
+| Dielo | `Work` | The abstract text |
+| Vydanie | `Edition` | A specific edition (ISBN, format, publisher…) |
+| Exemplár | `Item` | A concrete copy: physical book or digital file |
+| Séria | `Series` | |
+| Čítanie | `Reading` | One reading of a work, with participants |
+| Výpožička | `Loan` | Direction `out` or `in` |
+| Želanie | `Wish` | Want to read / want to buy |
+| Zoznam | `List` | User-defined collection of works |
+| Pohľad | `View` | Saved filter + sort + display mode + columns |
+| Poznámka / citát / zvýraznenie | `Note` (`note` / `quote` / `highlight`) | |
+| Miestnosť / Regál / Polica | `Room` / `Bookcase` / `Shelf` | Physical locations |
+| Fotka police | `ShelfPhoto` | Photo queued for processing via Claude |
+| Sada návrhov / Návrh zmeny | `ChangeSet` / `Change` | Proposals awaiting approval |
+| História zmien | `History` / audit | Applied changes, revertible |
+| Kôš | trash | Soft-deleted records |
+
+## Architecture (planned)
+
+- **Backend:** Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic,
+  SQLite (WAL) with FTS5 (diacritics-insensitive), official MCP Python SDK
+  (Streamable HTTP at `/mcp`), DB-backed background job queue, `uv` with a
+  hash-locked lockfile.
+- **Frontend:** SvelteKit + TypeScript, static adapter (SPA served by the
+  backend), Tailwind with design tokens, Bits UI, Paraglide JS (i18n),
+  TanStack Virtual, LayerChart, API client generated from OpenAPI.
+- **One container**, data in host directories: `/data` (DB, config, media),
+  `/library` (ebook/audiobook files), `/backups`, `/dropin`, `/logs`.
+- Details and rationale: `docs/plan.md` sections 3–4.
+
+## Hard rules
+
+1. **One write path.** Every write (UI, MCP, imports, jobs) goes through the
+   service layer: validation, authorization, history, version check. No direct
+   DB writes from routes, MCP tools or scripts.
+2. **MCP writes are proposals.** MCP tools that change library content create
+   `Change` records only. The only direct MCP write is the shelf-photo
+   processing status. Never add an MCP tool that bypasses approval.
+3. **Authorization everywhere.** Every service call checks library membership
+   and role. Every endpoint and MCP tool has a test proving another library's
+   data is not reachable (IDOR).
+4. **No family-specific code.** One-off imports of the owner's own data are
+   done by Claude through MCP proposals, never as parsers in the app. Generic
+   importers (Polica export, generic CSV) are fine.
+5. **No personal data in the repository.** No real names, exports, calendars
+   or photos in code, fixtures, tests, docs or commits. Use invented sample data.
+6. **Security is not optional** (plan section 12): Argon2id, secure cookies,
+   CSRF, rate limits, strict CSP, upload validation and image re-encoding,
+   path-traversal protection, outbound HTTP only to allow-listed hosts, no shell
+   with user input, no default credentials, no hidden accounts, no telemetry,
+   secrets never in repo or logs.
+7. **Schema changes only via Alembic migrations**, tested up and down.
+   A migration runs automatically on start, after an automatic backup.
+8. **Data stays readable outside the app**: library files in the
+   human-readable folder structure with `metadata.json` (plan section 10).
+9. **Soft delete.** Deletions go to trash; permanent removal only by explicit
+   trash purge or retention policy.
+10. **Keep dependencies minimal.** Every new dependency needs a reason; prefer
+    the standard library and existing deps. Pin and lock.
+
+## Versioning and changelog
+
+- Version = release date in CalVer: `YYYY.MM.DD`, or `YYYY.MM.DD.N` for more
+  releases on the same day. Shown in the app and returned by the API.
+- Every user-visible change adds an entry to `CHANGELOG.md` under
+  *Unreleased*, written for users in Slovak, grouped as
+  **Nové / Zlepšené / Opravené / Bezpečnosť**. Releasing moves *Unreleased*
+  to the new version heading.
+
+## Design
+
+- Pastel blue (not saturated), deep navy text, a tiny butter-yellow accent,
+  decorative forget-me-not flowers (logo, empty states, header), ratings shown
+  as 1–5 forget-me-nots. Serif headings, rounded sans UI. Use design tokens;
+  never hard-code colours.
+- Mobile and desktop are both complete. Mobile: bottom bar with a prominent
+  "Scan" action. Desktop: sidebar, bulk operations, keyboard shortcuts.
+- Animations short (150–250 ms) and smooth; respect `prefers-reduced-motion`.
+- Performance: interactions under 100 ms, smooth with 20 000+ items
+  (virtualized lists, server-side filtering and pagination, cached thumbnails).
+- Accessibility: WCAG 2.2 AA.
+
+## Repository layout
+
+*TBD (M0).* Planned:
+
+```
+backend/     FastAPI app, services, MCP server, jobs, migrations, tests
+frontend/    SvelteKit app, i18n messages, e2e tests
+docs/        plan and documentation
+docker/      Dockerfile, compose example
+```
+
+## Commands
+
+*TBD (M0)* – install, run dev server, lint, type-check, test, e2e, build image.
+
+## Workflow
+
+- Work on a branch; open a PR only when the owner asks.
+- Before finishing a change: lint, type-check and tests pass; new behaviour has
+  tests; i18n keys exist in all four languages; `CHANGELOG.md` updated for
+  user-visible changes; `docs/plan.md` updated if scope or decisions changed.
+- CI (GitHub Actions): lint, type-check, tests, e2e, dependency audit, secret
+  scan, image scan; on release builds and pushes the image to
+  `ghcr.io/martindubovsky/polica`.
+- Do not commit generated files, local data, `.env` files or secrets.
