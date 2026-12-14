@@ -77,9 +77,16 @@ class SafeHttp:
                         body.extend(chunk)
                         if len(body) > max_bytes:
                             raise UpstreamError("response too large")
+                    # The body is already decoded: drop the headers that describe the
+                    # wire encoding, or httpx would try to decompress it again.
+                    headers = [
+                        (k, v)
+                        for k, v in resp.headers.multi_items()
+                        if k.lower() not in ("content-encoding", "content-length")
+                    ]
                     return httpx.Response(
                         resp.status_code,
-                        headers=resp.headers,
+                        headers=headers,
                         content=bytes(body),
                         request=resp.request,
                     )

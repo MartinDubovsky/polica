@@ -1,3 +1,5 @@
+import gzip
+import json
 import re
 from pathlib import Path
 
@@ -62,6 +64,20 @@ def test_redirect_to_disallowed_host_blocked() -> None:
     http = SafeHttp(user_agent="t", timeout=1, transport=httpx.MockTransport(handler))
     with pytest.raises(InvalidInput):
         http.get_json("https://openlibrary.org/api/books")
+
+
+def test_gzip_response_is_decoded_once() -> None:
+    body = gzip.compress(json.dumps({"items": []}).encode())
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-encoding": "gzip", "content-type": "application/json"},
+            content=body,
+        )
+
+    http = SafeHttp(user_agent="t", timeout=1, transport=httpx.MockTransport(handler))
+    assert http.get_json("https://www.googleapis.com/books/v1/volumes") == {"items": []}
 
 
 def test_provider_failure_logs_reason(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
