@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ArrowUpNarrowWide from '@lucide/svelte/icons/arrow-up-narrow-wide';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
@@ -63,6 +64,13 @@
 	const desc = $derived(params.get('desc') === '1');
 	const view = $derived(params.get('view') === 'table' ? 'table' : 'grid');
 	const filtered = $derived(tree.items.length > 0);
+	// the filter as URL parameters, for pages that use the same filter (statistics, export)
+	const filterQuery = $derived.by(() => {
+		const q = new URLSearchParams();
+		for (const k of QUICK_PARAMS) for (const v of params.getAll(k)) q.append(k, v);
+		const s = q.toString();
+		return s ? `?${s}` : '';
+	});
 
 	function setParams(changes: Record<string, string | string[] | null>) {
 		const url = new URL(page.url.href);
@@ -330,11 +338,16 @@
 						})}{/if}{/if}
 			</p>
 		</div>
-		{#if canEdit()}
-			<a class="btn-primary" href="/l/{lib.id}/add">
-				<Plus size={18} aria-hidden="true" />{m.add_book()}
+		<div class="flex flex-wrap items-center gap-2">
+			<a class="btn-ghost" href="/l/{lib.id}/stats{filterQuery}">
+				<ChartColumn size={18} aria-hidden="true" />{m.nav_stats()}
 			</a>
-		{/if}
+			{#if canEdit()}
+				<a class="btn-primary" href="/l/{lib.id}/add">
+					<Plus size={18} aria-hidden="true" />{m.add_book()}
+				</a>
+			{/if}
+		</div>
 	</div>
 
 	<ViewPills

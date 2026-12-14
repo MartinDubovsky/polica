@@ -49,6 +49,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Text aus einer fotografierten Seite (OCR auf Slowakisch, Tschechisch, Englisch, Deutsch und Spanisch): markiere einen Absatz mit dem Finger oder der Maus und der Text landet im Zitat.
 - Seite „Notizen“: alle Zitate und Notizen an einem Ort, Suche ohne Rücksicht auf diakritische Zeichen, Filter nach Art, Person und Schlagwort und Download als Markdown.
 - Claude kann Notizen und Zitate lesen und neue vorschlagen (z. B. die Abschrift einer fotografierten Seite) – als Vorschlag zur Freigabe.
+- Statistik: was eure Bibliothek enthält (Formate, Sprachen, Genres, Autoren, Räume, Jahrzehnte, Zuwachs, Ausleihen) und wer wie viel gelesen hat – nach Jahren und Monaten, Seiten, durchschnittliche Bewertung, meistgelesene Autoren und Genres. Mit demselben Filter wie die Bibliothek eingrenzbar; Claude kann sie auch zusammenfassen.
 
 ### Behoben
 

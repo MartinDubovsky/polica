@@ -49,6 +49,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Prepis textu z odfotenej strany (OCR v slovenčine, češtine, angličtine, nemčine a španielčine): označ odsek prstom alebo myšou a text sa doplní do citátu.
 - Stránka Poznámky: všetky citáty a poznámky na jednom mieste, hľadanie bez ohľadu na diakritiku, filtre podľa druhu, osoby a štítku a stiahnutie ako Markdown.
 - Claude vie čítať poznámky a citáty a navrhnúť nové (napr. prepis odfotenej strany) – ako návrh na schválenie.
+- Štatistiky: čo v knižnici máte (formáty, jazyky, žánre, autori, miestnosti, desaťročia, pribúdanie, výpožičky) a kto koľko prečítal – po rokoch aj mesiacoch, strany, priemerné hodnotenie, najčítanejší autori a žánre. Dajú sa zúžiť rovnakým filtrom ako knižnica a Claude ich vie zhrnúť.
 
 ### Opravené
 

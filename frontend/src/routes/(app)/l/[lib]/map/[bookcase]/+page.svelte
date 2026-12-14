@@ -97,10 +97,11 @@
 	const openEditor = (kind: 'corners' | 'strips', photo: Photo) =>
 		(editor = { open: true, kind, photo });
 	async function saved(photo: Photo) {
+		// reload first: until then the page holds the photo's old version
+		await reload();
 		editor.open = false;
 		chosenPhoto = photo.id;
 		mode = 'photo';
-		await reload();
 		toast(m.saved());
 	}
 

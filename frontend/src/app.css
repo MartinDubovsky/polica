@@ -44,6 +44,16 @@
 	--c-petal: #8fb3e0;
 	--c-petal-soft: #c9dcf2;
 	--c-shadow: 44 58 82;
+	/* chart series in a fixed order (validated for colour-blind readers) */
+	--c-chart-1: #257de0;
+	--c-chart-2: #f47230;
+	--c-chart-3: #00b894;
+	--c-chart-4: #f2a600;
+	--c-chart-5: #ee7fac;
+	--c-chart-6: #008a17;
+	--c-chart-7: #6a4ce2;
+	--c-chart-8: #ec4647;
+	--c-chart-grid: #e3e9f2;
 	color-scheme: light;
 }
 
@@ -79,6 +89,16 @@
 	--c-petal: #7fa3d3;
 	--c-petal-soft: #2d4059;
 	--c-shadow: 0 0 0;
+	/* chart series in a fixed order (validated for colour-blind readers) */
+	--c-chart-1: #338ced;
+	--c-chart-2: #e76624;
+	--c-chart-3: #00a888;
+	--c-chart-4: #d28e05;
+	--c-chart-5: #e24d8b;
+	--c-chart-6: #0aac23;
+	--c-chart-7: #9887ef;
+	--c-chart-8: #eb6263;
+	--c-chart-grid: #2a3648;
 	color-scheme: dark;
 }
 
@@ -115,6 +135,15 @@
 	--color-on-violet-container: var(--c-on-violet-container);
 	--color-petal: var(--c-petal);
 	--color-petal-soft: var(--c-petal-soft);
+	--color-chart-1: var(--c-chart-1);
+	--color-chart-2: var(--c-chart-2);
+	--color-chart-3: var(--c-chart-3);
+	--color-chart-4: var(--c-chart-4);
+	--color-chart-5: var(--c-chart-5);
+	--color-chart-6: var(--c-chart-6);
+	--color-chart-7: var(--c-chart-7);
+	--color-chart-8: var(--c-chart-8);
+	--color-chart-grid: var(--c-chart-grid);
 }
 
 @theme {

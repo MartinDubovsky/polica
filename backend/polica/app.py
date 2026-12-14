@@ -27,6 +27,7 @@ from polica.api import (
     photos,
     proposals,
     reading,
+    stats,
     system,
 )
 from polica.api.deps import AppState
@@ -94,6 +95,7 @@ def create_app(
     api.include_router(photos.router)  # before the generic /shelf-photos routes
     api.include_router(notes.router)  # before the generic /notes routes
     api.include_router(proposals.router)
+    api.include_router(stats.router)
     api.include_router(oauth.router)
     for router in entities.all_routers():
         api.include_router(router)

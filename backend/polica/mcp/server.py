@@ -21,6 +21,7 @@ from pydantic import Field
 from sqlalchemy import select
 
 from polica.api import browse as browse_api
+from polica.api import stats as stats_api
 from polica.api.deps import AppState
 from polica.api.proposals import set_detail
 from polica.models import Edition, Item, Shelf, ShelfPhoto, Work
@@ -35,6 +36,7 @@ from polica.services import (
     organize,
     photos,
     reading,
+    stats,
 )
 from polica.services import proposals as proposal_svc
 from polica.services.context import Actor, Ctx, Role
@@ -55,6 +57,7 @@ publisher); a copy (item) is a physical book or a file and may stand on a shelf
 (room > bookcase > shelf). Readings record who read which work and when; loans track
 copies lent out or borrowed. Notes, quotes and highlights belong to a work
 (list_notes); you can propose new ones, e.g. a transcript of a page the user sends.
+get_statistics summarises the library and who read how much.
 
 You act on behalf of the user who connected you, in one library. Reading tools return
 data directly. You never change the library yourself: propose_changes stores proposals
@@ -494,6 +497,44 @@ def build_server(state: AppState) -> MCPServer:
                     {**_record(notes.NOTE, ctx, n), "work_title": titles.get(n.work_id)}
                     for n in page.notes
                 ],
+            }
+
+        return await run(SCOPE_READ, do)
+
+    @server.tool(annotations=READ)
+    async def get_statistics(
+        year: Annotated[int | None, Field(ge=1000, le=3000)] = None,
+        person_id: str | None = None,
+        query: Annotated[str, Field(max_length=300)] = "",
+        filter: Annotated[
+            dict[str, Any] | None,
+            Field(description="Optional filter tree, the same as in search_library."),
+        ] = None,
+    ) -> dict[str, Any]:
+        """Summary statistics. ``library``: counts of works, editions and copies, by
+        format, language, audience, genre, author, room and decade, copies added per
+        month and loans. ``reading``: finished readings per year, and for ``year`` (or
+        all years) per person: finished, abandoned, reading now, pages, average rating,
+        books per month; top authors and genres read. Restrict both to works matching
+        ``query``/``filter`` and the readings to one person with ``person_id``."""
+        pid = _uuid(person_id, "person_id") if person_id else None
+
+        def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
+            items: list[Any] = []
+            if query.strip():
+                items.append({"field": "q", "values": [query]})
+            if filter:
+                items.append(filter)
+            group = filters.parse({"op": "and", "items": items}) if items else None
+            lib_stats = stats.library(ctx, lib, group)
+            read_stats = stats.readers(
+                ctx, lib, year=year, person_ids=[pid] if pid else None, group=group
+            )
+            return {
+                "library": stats_api.LibraryStats.model_validate(lib_stats).model_dump(mode="json"),
+                "reading": stats_api.ReadingStats.model_validate(read_stats).model_dump(
+                    mode="json"
+                ),
             }
 
         return await run(SCOPE_READ, do)

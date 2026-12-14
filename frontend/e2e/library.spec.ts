@@ -96,6 +96,8 @@ test('map: room, bookcase with shelves and a shelf photo', async ({ page }, info
 
 	await page.getByRole('button', { name: 'Označiť police' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	// wait for the save: the next change must carry the photo's new version
+	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.getByText('Polica 1').first()).toBeVisible();
 	await page.getByRole('button', { name: 'Označiť ako spracovanú' }).click();
 	await expect(page.getByText('Spracovaná', { exact: true })).toBeVisible();
@@ -183,6 +185,13 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await expect(page.getByRole('link', { name: new RegExp(title) }).first()).toBeVisible();
 	await page.goto(`/l/${lib}?rs=finished`);
 	await expect(page.getByText(title).first()).toBeVisible();
+
+	// statistics: the library counts and the reader with the finished book
+	await page.getByRole('link', { name: 'Štatistiky' }).first().click();
+	await expect(page.getByRole('heading', { name: 'Podľa formátu' })).toBeVisible();
+	await page.getByRole('tab', { name: 'Čítanie' }).click();
+	const readers = page.locator('section', { hasText: 'Čitatelia' });
+	await expect(readers.getByText('Eva Vzorová')).toBeVisible();
 });
 
 test('quotes and notes: add on the book page, find them on the notes page', async ({

@@ -117,6 +117,7 @@ Princípy:
 | 2026-12-14 | **OCR: Tesseract** ako podproces s pevnými argumentmi (obrázok cez stdin, text cez stdout), jazyky len zo zoznamu (sk, cs, en, de, es), max. 2 naraz, limit 60 s; text sa upraví (spojenie riadkov a rozdelených slov). Beží synchrónne pri žiadosti, nie cez frontu úloh. Ak Tesseract chýba, prepis sa v UI nezobrazí | Odsek trvá pár sekúnd; používateľ čaká na výsledok pri úprave citátu |
 | 2026-12-14 | Fotky strán: druh médií `page` (3000 / 1600 / 400 px, WebP kvalita 90), nahrať môže aj čitateľ | Text musí ostať čitateľný pre OCR aj pre človeka |
 | 2026-12-14 | Hľadanie v poznámkach cez `LIKE` nad zloženým textom bez diakritiky (`search_key`), nie FTS5; export **Markdown** zoskupený podľa diel. MCP: `list_notes`, poznámky v `get_work` a v návrhoch (len spoločné, súkromné sa navrhnúť nedajú) | Poznámok je rádovo menej ako kníh; Markdown sa dá otvoriť kdekoľvek |
+| 2026-12-14 | **Štatistiky** počíta server (SQL agregácie pre knižnicu, čítania v Pythone kvôli presnosti dátumov: čítanie známe len rokom sa počíta do roka, nie do mesiaca); rovnaký filter ako knižnica; MCP `get_statistics`. Grafy sú **vlastné SVG komponenty** (stĺpce, pruhy, popis pri prejdení, tabuľka) namiesto LayerChart; farby radov sú tokeny `--c-chart-1…8` overené pre farbosleposť; farba patrí osobe, nie poradiu | Žiadna nová závislosť pre pár jednoduchých grafov |
 
 ## 3. Architektúra a technológie
 
@@ -173,7 +174,7 @@ Princípy:
 | API klient | generovaný z OpenAPI (openapi-typescript + openapi-fetch) | Typy zdieľané s backendom |
 | Dlhé zoznamy | virtualizácia (TanStack Virtual) | |
 | Preklady | Paraglide JS | Typovo bezpečné, SK/EN/DE/ES |
-| Grafy | LayerChart | |
+| Grafy | vlastné SVG komponenty | Bez závislosti (rozhodnutie M8) |
 | Skenovanie ISBN | BarcodeDetector API, záloha zxing-wasm | Záloha neskôr; bez podpory sa ISBN zadá ručne |
 | Ikony | Lucide (`@lucide/svelte`) | Importujú sa jednotlivo |
 | E2E testy | Playwright proti reálnemu backendu | Desktop aj mobil |

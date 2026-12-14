@@ -4,7 +4,7 @@ import json
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from polica.api.deps import CtxDep
@@ -152,6 +152,36 @@ def _filter_from_query(
     if unplaced:
         items.append({"field": "unplaced"})
     return filters.parse({"op": "and", "items": items})
+
+
+def work_filter(
+    filter: str | None = Query(None, max_length=20_000, description="Filter tree as JSON"),
+    q: str | None = Query(None, max_length=300),
+    format: list[Format] = Query(default_factory=list),
+    audience: Audience | None = None,
+    series_id: uuid.UUID | None = None,
+    creator_id: uuid.UUID | None = None,
+    room_id: uuid.UUID | None = None,
+    shelf_id: uuid.UUID | None = None,
+    list: list[uuid.UUID] = Query(default_factory=list),
+    unplaced: bool = False,
+) -> Group:
+    """The library filter from query parameters (same as ``/browse``)."""
+    return _filter_from_query(
+        filter,
+        q,
+        [str(f) for f in format],
+        audience,
+        series_id,
+        creator_id,
+        room_id,
+        shelf_id,
+        list,
+        unplaced,
+    )
+
+
+WorkFilter = Annotated[Group, Depends(work_filter)]
 
 
 @router.get("/browse", response_model=BrowsePage)

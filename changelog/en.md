@@ -49,6 +49,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Text from a photographed page (OCR in Slovak, Czech, English, German and Spanish): mark a paragraph with your finger or the mouse and the text goes into the quote.
 - Notes page: all quotes and notes in one place, search that ignores diacritics, filters by kind, person and tag, and download as Markdown.
 - Claude can read notes and quotes and propose new ones (e.g. a transcript of a photographed page) – as a proposal to approve.
+- Statistics: what your library holds (formats, languages, genres, authors, rooms, decades, growth, loans) and who read how much – by year and month, pages, average rating, most read authors and genres. Narrow them with the same filter as the library; Claude can summarise them too.
 
 ### Fixed
 

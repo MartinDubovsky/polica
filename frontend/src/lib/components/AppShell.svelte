@@ -2,6 +2,7 @@
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
@@ -61,6 +62,7 @@
 					{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping, show: true },
 					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
 					{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote, show: true },
+					{ href: `${base}/stats`, label: m.nav_stats(), icon: ChartColumn, show: true },
 					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
 					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
 					{

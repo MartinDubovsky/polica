@@ -74,7 +74,7 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
   hash-locked lockfile.
 - **Frontend:** SvelteKit + TypeScript, static adapter (SPA served by the
   backend), Tailwind with design tokens, Bits UI, Paraglide JS (i18n),
-  TanStack Virtual, LayerChart, API client generated from OpenAPI.
+  TanStack Virtual, own SVG charts, API client generated from OpenAPI.
 - **One container**, data in host directories: `/data` (DB, config, media),
   `/library` (ebook/audiobook files), `/backups`, `/dropin`, `/logs`.
 - Details and rationale: `docs/plan.md` sections 3–4.
@@ -147,6 +147,7 @@ backend/            Python package `polica` (FastAPI)
     oauth.py        OAuth clients, consent, grants and tokens for MCP
     photos.py       shelf photos: upload, straighten, shelf strips, bookcase view
     notes.py        notes, quotes, highlights (personal or shared), Markdown export
+    stats.py        statistics of the library and of its readers (same filter tree)
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)
