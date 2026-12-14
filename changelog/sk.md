@@ -49,7 +49,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 ### Opravené
 
 - Vyhľadávanie kníh v Google Books znova funguje. Doteraz každé hľadanie skončilo bez výsledku.
-- Obálky slovenských a českých kníh sa sťahujú z Obálok kníh, aj pri hľadaní podľa názvu.
+- Obálky kníh sú predvolene vypnuté, lebo odpovedajú len registrovaným knižniciam. Hľadanie preto zbytočne nečaká. Server s registrovanou IP adresou ich môže zapnúť.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.

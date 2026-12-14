@@ -45,7 +45,8 @@ class Settings(BaseSettings):
     google_books_enabled: bool = True
     google_books_api_key: str | None = None
     open_library_enabled: bool = True
-    obalky_knih_enabled: bool = True
+    # Obálky knih answers only registered libraries (IP address); off by default
+    obalky_knih_enabled: bool = False
     metadata_contact: str | None = None  # contact shown in User-Agent (Open Library asks for it)
     http_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 

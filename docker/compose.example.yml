@@ -33,6 +33,11 @@ services:
       # POLICA_MCP_ENABLED: "false"   # turn the Claude connector off
       # Optional: contact for the Open Library User-Agent (their API asks for one).
       # POLICA_METADATA_CONTACT: admin@example.org
+      # Optional: Google Books API key (without one the shared free quota runs out fast).
+      # POLICA_GOOGLE_BOOKS_API_KEY: your-key
+      # Obálky knih (CZ/SK covers) answers only libraries with an IP address
+      # registered at obalkyknih.cz; enable it only then.
+      # POLICA_OBALKY_KNIH_ENABLED: "true"
       # Optional email (password from a secret file):
       # POLICA_SMTP_HOST: smtp.example.org
       # POLICA_SMTP_USERNAME: polica@example.org

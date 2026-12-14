@@ -2,7 +2,7 @@
 
 * Google Books – best free coverage incl. Slovak/Czech; small cover thumbnails.
 * Open Library – open data, covers; strong for English books.
-* Obálky knih – covers for Czech and Slovak books (by ISBN only).
+* Obálky knih – covers for Czech and Slovak books; only for registered libraries.
 
 Each provider returns ``BookMetadata`` or an empty list; network errors are
 raised as ``UpstreamError`` and handled by the caller.
@@ -11,11 +11,18 @@ raised as ``UpstreamError`` and handled by the caller.
 import json
 import re
 from typing import Any, Protocol
-from urllib.parse import urlencode
 
 from polica import isbn as isbnlib
 from polica.metadata.http import SafeHttp
 from polica.metadata.model import MARC_TO_ISO, BookMetadata, parse_year
+
+
+def _with_keywords(url: str) -> str:
+    """Obálky knih requires the reader's search phrase; there is none here."""
+    url = url.replace("http://", "https://", 1)
+    if "keywords=" in url:
+        return url
+    return f"{url}{'&' if '?' in url else '?'}keywords="
 
 
 class Provider(Protocol):
@@ -178,35 +185,51 @@ class OpenLibrary:
 
 
 class ObalkyKnih:
-    """Covers for Czech and Slovak books.
+    """Covers for Czech and Slovak books (by ISBN only; off by default).
 
-    The metadata API (/api/books) answers only libraries with a registered IP
-    address, so only the public cover API is used: one image per ISBN, at most
-    170x240 px. A missing cover comes back as a tiny transparent GIF, which
-    ``SafeHttp.get_image`` drops. Covers are downloaded once and stored.
+    Obálky knih serves its API and its cover images only to registered libraries
+    (by IP address or catalogue URL); everyone else gets 404. Enable it only with
+    a registered IP address. Covers are downloaded once and stored.
     """
 
     name = "obalky_knih"
-    URL = "https://cache.obalkyknih.cz/api/cover"
+    URL = "https://cache.obalkyknih.cz/api/books"
+    MAX_BATCH = 10
 
     def __init__(self, http: SafeHttp) -> None:
         self.http = http
 
-    @classmethod
-    def cover_url(cls, isbn13: str) -> str:
-        multi = json.dumps({"isbn": isbn13}, separators=(",", ":"))
-        # keywords is mandatory; empty when there is no reader search phrase
-        return f"{cls.URL}?{urlencode({'multi': multi, 'type': 'medium', 'keywords': ''})}"
+    def covers(self, isbns: list[str]) -> dict[str, list[str]]:
+        """Cover URLs by ISBN-13, for up to MAX_BATCH books in one request."""
+        isbns = isbns[: self.MAX_BATCH]
+        multi = json.dumps([{"isbn": i} for i in isbns], separators=(",", ":"))
+        data = self.http.get_json(self.URL, {"multi": multi})
+        out: dict[str, list[str]] = {}
+        if not isinstance(data, list):
+            return out
+        for rec in data:
+            if not isinstance(rec, dict):
+                continue
+            bib = rec.get("bibinfo")
+            norm = isbnlib.normalize(str(bib.get("isbn", ""))) if isinstance(bib, dict) else None
+            urls = [
+                _with_keywords(url)
+                for key in ("cover_preview510_url", "cover_medium_url")
+                if (url := _str(rec.get(key)))
+            ]
+            if norm and norm[0] in isbns and urls:
+                out[norm[0]] = urls
+        return out
 
     def by_isbn(self, isbn13: str) -> BookMetadata | None:
-        url = self.cover_url(isbn13)
-        if not self.http.get_image(url):
+        urls = self.covers([isbn13]).get(isbn13)
+        if not urls:
             return None
         return BookMetadata(
             source="obalky_knih",
             isbn13=isbn13,
             isbn10=isbnlib.to_isbn10(isbn13),
-            cover_urls=[url],
+            cover_urls=urls,
         )
 
     def search(self, query: str, limit: int) -> list[BookMetadata]:

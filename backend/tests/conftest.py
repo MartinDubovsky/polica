@@ -31,6 +31,7 @@ def make_settings(root: Path) -> Settings:
         public_url="http://localhost",
         metadata_contact=None,
         google_books_api_key=None,
+        obalky_knih_enabled=True,
     )
 
 

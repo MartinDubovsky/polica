@@ -112,7 +112,7 @@ Princípy:
 | 2026-12-14 | MCP: `list_shelf_photos`, `get_shelf_photo` (obrázok max. 1568 px, JPEG), `set_shelf_photo_status` (jediný priamy zápis cez MCP) a prompt `process_shelf_photos` | |
 | 2026-12-14 | Na mobile je **zoomovanie vypnuté** (viewport `maximum-scale=1, user-scalable=no`, bez dvojklepnutia), polia formulárov majú na dotykových zariadeniach 16 px | Na želanie vlastníka: aplikácia sa správa ako natívna a pri ťuknutí do poľa sa nezväčší. Odchýlka od WCAG 1.4.4 (zväčšenie textu ostáva cez nastavenia písma v systéme); Safari na iPhone zväčšenie prstami povolí vždy |
 | 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
-| 2026-12-14 | Obálky knih len cez verejné **/api/cover** (obrázok podľa ISBN, najviac 170×240 px); obálku stiahneme raz a uložíme. Pri hľadaní podľa názvu sa obálka dopĺňa pre výsledky s ISBN (najviac 10) | Údajové API /api/books odpovedá len knižniciam s registrovanou IP adresou. Podmienky požadujú pri zobrazovaní v katalógu registráciu adresy (referer): pred verejným vydaním overiť |
+| 2026-12-14 | **Obálky knih predvolene vypnuté** (`POLICA_OBALKY_KNIH_ENABLED`); zapnúť len s IP adresou registrovanou v Obálkach knih. Keď sú zapnuté: /api/books s parametrom `multi`, pri hľadaní podľa názvu jedna dávka pre výsledky s ISBN; prázdny priehľadný obrázok sa neponúkne ako obálka | API aj obrázky obálok vydávajú len registrovaným knižniciam (IP adresa alebo adresa katalógu); ostatní dostanú 404 |
 
 ## 3. Architektúra a technológie
 
@@ -544,8 +544,8 @@ zvýrazneným chrbtom. Na mobile priamo z detailu a z výsledku skenovania.
 
 - **Poskytovatelia** (rozhranie pre doplnenie ďalších): Google Books (API kľúč
   v nastaveniach), Open Library (identifikácia aplikácie v User-Agent
-  s kontaktom z nastavení), Obálky knih (len obálky podľa ISBN cez verejné
-  /api/cover; prázdny priehľadný obrázok znamená, že obálka chýba).
+  s kontaktom z nastavení), Obálky knih (len obálky podľa ISBN; predvolene
+  vypnuté, fungujú len s IP adresou registrovanou v Obálkach knih).
 - **Podľa ISBN**: všetci poskytovatelia paralelne, výsledky sa zlúčia (pravidlá
   priority po poliach; obálka v najlepšej kvalite).
 - **Podľa názvu/autora**: kandidáti z Google Books a Open Library, používateľ
@@ -769,4 +769,4 @@ aby sa aplikácia dala používať čo najskôr.
 
 ## 19. Otvorené otázky
 
-- Podmienky použitia Obálky knih (registrácia adresy katalógu) – overiť pred verejným vydaním.
+- Obálky slovenských kníh bez registrácie v Obálkach knih: hľadať iný zdroj.

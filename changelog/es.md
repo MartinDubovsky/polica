@@ -49,7 +49,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 ### Corregido
 
 - La búsqueda de libros en Google Books vuelve a funcionar. Hasta ahora cada búsqueda salía vacía.
-- Las portadas de libros eslovacos y checos se descargan de Obálky knih, también al buscar por título.
+- Obálky knih está desactivado por defecto porque solo responde a bibliotecas registradas, así que las búsquedas ya no lo esperan. Un servidor con una dirección IP registrada puede activarlo.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.

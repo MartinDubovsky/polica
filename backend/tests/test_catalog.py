@@ -1,10 +1,10 @@
 import io
+import json
 from typing import Any
 
 import httpx
 from PIL import Image
 
-from polica.metadata.providers import ObalkyKnih
 from tests.conftest import Client, FakeUpstream
 
 
@@ -180,15 +180,24 @@ def test_quick_add_with_metadata_and_cover(
             ]
         },
     )
+    upstream.json(
+        "cache.obalkyknih.cz/api/books",
+        [
+            {
+                "bibinfo": {"isbn": "9788055604107"},
+                "cover_medium_url": "https://cache.obalkyknih.cz/file/cover/1/medium",
+            }
+        ],
+    )
     upstream.add(
-        "cache.obalkyknih.cz/api/cover",
+        "cache.obalkyknih.cz/file",
         lambda r: httpx.Response(200, content=_jpeg(), headers={"content-type": "image/jpeg"}),
     )
     meta = admin.get(_url(library, "metadata/isbn/80-556-0410-X")).json()
     assert meta["title"] == "Malý princ"
     assert meta["isbn13"] == "9788055604107"
     assert meta["published_year"] == 2015
-    assert meta["cover_urls"][0].startswith("https://cache.obalkyknih.cz/api/cover?")
+    assert meta["cover_urls"][0] == "https://cache.obalkyknih.cz/file/cover/1/medium?keywords="
 
     r = admin.post(
         _url(library, "books"),
@@ -262,29 +271,40 @@ def test_obalky_knih_covers(admin: Client, library: str, upstream: FakeUpstream)
         },
     )
 
-    def cover(request: httpx.Request) -> httpx.Response:
-        assert request.url.params["type"] == "medium"
-        assert request.url.params["keywords"] == ""
-        found = "9788055604107" in request.url.params["multi"]
-        # a missing cover is a tiny transparent GIF, not a 404
-        data = _jpeg() if found else _gif(1)
-        kind = "image/jpeg" if found else "image/gif"
-        return httpx.Response(200, content=data, headers={"content-type": kind})
+    def books(request: httpx.Request) -> httpx.Response:
+        asked = json.loads(request.url.params["multi"])
+        assert {"isbn": "9788055604107"} in asked
+        assert {"isbn": "9780747532699"} in asked
+        records = [
+            {
+                "bibinfo": {"isbn": "978-80-556-0410-7"},
+                "cover_preview510_url": "http://cache.obalkyknih.cz/file/cover/1/preview510",
+                "cover_medium_url": "https://cache.obalkyknih.cz/file/cover/1/medium",
+            },
+            {"bibinfo": {"isbn": "9780747532699"}, "flag_bare_record": 1},
+        ]
+        return httpx.Response(200, json=records)
 
-    upstream.add("cache.obalkyknih.cz/api/cover", cover)
+    upstream.add("cache.obalkyknih.cz/api/books", books)
+    # a cover the service has no image for comes back as a tiny transparent GIF
+    upstream.add(
+        "cache.obalkyknih.cz/file/cover/2",
+        lambda r: httpx.Response(200, content=_gif(1), headers={"content-type": "image/gif"}),
+    )
 
-    # title search: covers for results with an ISBN
+    # title search: covers for results with an ISBN, in one request
     results = admin.get(_url(library, "metadata/search?q=kniha")).json()
     by_title = {r["title"]: r["cover_urls"] for r in results}
-    assert by_title["Kniha s obálkou"][0].startswith("https://cache.obalkyknih.cz/api/cover?")
+    assert by_title["Kniha s obálkou"][:2] == [
+        "https://cache.obalkyknih.cz/file/cover/1/preview510?keywords=",
+        "https://cache.obalkyknih.cz/file/cover/1/medium?keywords=",
+    ]
     assert by_title["Kniha bez obálky"] == []
     assert by_title["Kniha bez ISBN"] == []
+    assert sum("obalkyknih.cz/api" in str(r.url) for r in upstream.requests) == 1
 
-    # ISBN lookup: the placeholder is not offered as a cover
-    meta = admin.get(_url(library, "metadata/isbn/9780747532699")).json()
-    assert meta["cover_urls"] == []
-    # and the cover preview of a placeholder is "not found"
-    url = ObalkyKnih.cover_url("9780747532699")
+    # the placeholder GIF is "not found", not a cover
+    url = "https://cache.obalkyknih.cz/file/cover/2/medium?keywords="
     assert admin.get(_url(library, "metadata/cover"), params={"url": url}).status_code == 404
 
 
