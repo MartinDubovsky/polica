@@ -22,6 +22,12 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Deseos «Quiero leer» y «Quiero comprar» con prioridad.
 - Ajustes de la biblioteca (miembros, invitaciones, personas) y de la cuenta (idioma, apariencia, contraseña, dispositivos con sesión).
 - Página «Acerca de» con esta lista de cambios.
+- Más filtros: cualquier condición sobre todos los campos, grupos «todas» (Y) / «alguna» (O) y «no es» (NO).
+- Filtros rápidos por autor, género y listas (en todas / en alguna, excluir una lista).
+- Listas de libros: compartidas con la biblioteca o personales, con tu propio orden; añade libros desde su página o en bloque.
+- Vistas: guarda filtros, orden, visualización y columnas y vuelve a ellos con un toque.
+- Búsqueda rápida (Ctrl+K): libros, autores, series, estantes y listas mientras escribes.
+- Acciones en bloque sobre los libros seleccionados: mover a un estante, añadir a una lista o quitar, cambiar datos y mover a la papelera; todo se puede deshacer.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.

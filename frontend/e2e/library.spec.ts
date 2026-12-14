@@ -64,3 +64,45 @@ test('map: room, bookcase and shelf', async ({ page }, info) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
 	await expect(section.getByText('Regál nemá police.')).toBeVisible();
 });
+
+test('lists, saved views and quick search', async ({ page }, info) => {
+	const title = `Veterný mlyn ${info.project.name}`;
+	const list = `Na víkend ${info.project.name}`;
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('tab', { name: 'Ručne' }).click();
+	await page.fill('#title', title);
+	await page.fill('#authors', 'Oto Príkladný');
+	await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
+	await page.waitForURL(/\/works\//);
+
+	// a new list straight from the book
+	await page.getByRole('button', { name: 'Do zoznamu' }).click();
+	await page.getByRole('menuitem', { name: /Nový zoznam/ }).click();
+	await page.getByRole('dialog').getByLabel('Názov').fill(list);
+	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	await expect(page.getByRole('link', { name: list })).toBeVisible();
+
+	// the list page shows it; opening it filters the library
+	await page.goto(`/l/${lib}/lists`);
+	await page.getByRole('link', { name: list }).click();
+	await expect(page.getByRole('heading', { level: 1, name: list })).toBeVisible();
+	await expect(page.getByText(title).first()).toBeVisible();
+
+	// save the current filter as a view and use it again
+	const view = `Víkend ${info.project.name}`;
+	await page.getByRole('button', { name: 'Uložiť pohľad' }).click();
+	await page.getByRole('dialog').getByLabel('Názov').fill(view);
+	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	await page.goto(`/l/${lib}`);
+	await page.getByRole('button', { name: view, exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: list })).toBeVisible();
+
+	// quick search suggests the book
+	await page.getByRole('combobox', { name: /Hľadať/ }).fill('veterny mlyn');
+	await page.getByRole('option', { name: new RegExp(title) }).click();
+	await page.waitForURL(/\/works\//);
+	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+});

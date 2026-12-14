@@ -92,6 +92,9 @@ def make_engine(url: str) -> Engine:
 
 class Database:
     def __init__(self, url: str) -> None:
+        from polica import search  # imports the models, which import this module
+
+        search.install()
         self.engine = make_engine(url)
         self.session_factory = sessionmaker(self.engine, expire_on_commit=False)
 

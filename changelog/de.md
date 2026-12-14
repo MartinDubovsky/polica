@@ -22,6 +22,12 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Wünsche „Möchte ich lesen“ und „Möchte ich kaufen“ mit Priorität.
 - Bibliothekseinstellungen (Mitglieder, Einladungen, Personen) und Kontoeinstellungen (Sprache, Erscheinungsbild, Passwort, angemeldete Geräte).
 - Seite „Über“ mit dieser Liste der Änderungen.
+- Weitere Filter: beliebige Bedingungen über alle Felder, Gruppen „alle“ (UND) / „mindestens eine“ (ODER) und „ist nicht“ (NICHT).
+- Schnellfilter nach Autor, Genre und Listen (in allen / in einer, Liste ausschließen).
+- Bücherlisten – für die Bibliothek oder persönlich, in eigener Reihenfolge; Bücher von der Buchseite oder gesammelt hinzufügen.
+- Ansichten: Filter, Sortierung, Darstellung und Spalten speichern und mit einem Tippen wieder aufrufen.
+- Schnellsuche (Strg+K): Bücher, Autoren, Reihen, Regalbretter und Listen schon beim Tippen.
+- Sammelaktionen für ausgewählte Bücher: auf ein Regalbrett verschieben, zu einer Liste hinzufügen oder entfernen, Angaben ändern und in den Papierkorb – alles rückgängig machbar.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.

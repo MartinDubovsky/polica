@@ -31,3 +31,5 @@ class HistoryEntry(IdMixin, Base):
     after: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
     revert_of: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)
     reverted_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)  # group id
+    # Set for changes of personal records (lists, views): only this user sees them.
+    owner_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, default=None)

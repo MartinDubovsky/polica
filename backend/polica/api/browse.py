@@ -1,18 +1,21 @@
 """Browsing: work cards with filters, work detail and the location tree."""
 
+import json
 import uuid
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from polica.api.deps import CtxDep
 from polica.api.entities import out_model, to_out
 from polica.models import Creator, Series
 from polica.services import browse as svc
-from polica.services import catalog, libraries
+from polica.services import bulk, catalog, filters, libraries, organize
 from polica.services.catalog import Audience, Format
 from polica.services.context import Role
+from polica.services.errors import InvalidInput
+from polica.services.filters import Group
 
 router = APIRouter(prefix="/libraries/{library_id}", tags=["browse"])
 
@@ -57,6 +60,12 @@ class ShelfPathOut(_Out):
     room: str
 
 
+class ListRef(_Out):
+    id: uuid.UUID
+    name: str
+    personal: bool
+
+
 class WorkDetail(BaseModel):
     work: WorkOut  # type: ignore[valid-type]
     series: SeriesOut | None  # type: ignore[valid-type]
@@ -64,6 +73,7 @@ class WorkDetail(BaseModel):
     editions: list[EditionOut]  # type: ignore[valid-type]
     items: list[ItemOut]  # type: ignore[valid-type]
     shelves: list[ShelfPathOut]
+    lists: list[ListRef]
 
 
 class ShelfNode(_Out):
@@ -98,10 +108,48 @@ class LocationTree(_Out):
     unplaced_items: int
 
 
+def _filter_from_query(
+    raw: str | None,
+    q: str | None,
+    formats: list[str],
+    audience: str | None,
+    series_id: uuid.UUID | None,
+    creator_id: uuid.UUID | None,
+    room_id: uuid.UUID | None,
+    shelf_id: uuid.UUID | None,
+    list_ids: list[uuid.UUID],
+    unplaced: bool,
+) -> Group:
+    """Simple query parameters (quick filters) AND the full filter tree."""
+    items: list[Any] = []
+    if raw:
+        try:
+            items.append(json.loads(raw))
+        except ValueError:
+            raise InvalidInput("invalid filter", field="filter") from None
+    if q and q.strip():
+        items.append({"field": "q", "values": [q.strip()]})
+    simple: list[tuple[str, list[Any]]] = [
+        ("format", list(formats)),
+        ("audience", [audience] if audience else []),
+        ("series", [str(series_id)] if series_id else []),
+        ("creator", [str(creator_id)] if creator_id else []),
+        ("room", [str(room_id)] if room_id else []),
+        ("shelf", [str(shelf_id)] if shelf_id else []),
+    ]
+    items += [{"field": f, "values": v} for f, v in simple if v]
+    # several lists: the work must be on all of them (the tree allows OR / NOT)
+    items += [{"field": "list", "values": [str(i)]} for i in list_ids]
+    if unplaced:
+        items.append({"field": "unplaced"})
+    return filters.parse({"op": "and", "items": items})
+
+
 @router.get("/browse", response_model=BrowsePage)
 def browse(
     library_id: uuid.UUID,
     ctx: CtxDep,
+    filter: str | None = Query(None, max_length=20_000, description="Filter tree as JSON"),
     q: str | None = Query(None, max_length=300),
     format: list[Format] = Query(default_factory=list),
     audience: Audience | None = None,
@@ -109,31 +157,118 @@ def browse(
     creator_id: uuid.UUID | None = None,
     room_id: uuid.UUID | None = None,
     shelf_id: uuid.UUID | None = None,
+    list: list[uuid.UUID] = Query(default_factory=list),
     unplaced: bool = False,
     sort: svc.Sort = "title",
     desc: bool = False,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0, le=1_000_000),
 ) -> BrowsePage:
-    """One page of works for the library view, filtered and sorted on the server."""
-    filters = svc.Filters(
-        q=q.strip() if q and q.strip() else None,
-        formats=list(format),
-        audience=audience,
-        series_id=series_id,
-        creator_id=creator_id,
-        room_id=room_id,
-        shelf_id=shelf_id,
-        unplaced=unplaced,
+    """One page of works for the library view, filtered and sorted on the server.
+
+    ``sort=list`` orders by the position on the (first) list given in ``list``.
+    """
+    group = _filter_from_query(
+        filter,
+        q,
+        [str(f) for f in format],
+        audience,
+        series_id,
+        creator_id,
+        room_id,
+        shelf_id,
+        list,
+        unplaced,
     )
     total, cards = svc.browse(
-        ctx, library_id, filters, sort=sort, descending=desc, limit=limit, offset=offset
+        ctx,
+        library_id,
+        group,
+        sort=sort,
+        descending=desc,
+        list_id=list[0] if list else None,
+        limit=limit,
+        offset=offset,
     )
     return BrowsePage(
         total=total,
         offset=offset,
         items=[WorkCard.model_validate(c, from_attributes=True) for c in cards],
     )
+
+
+class Hit(_Out):
+    id: uuid.UUID
+    name: str
+    detail: str | None
+
+
+class SearchResult(_Out):
+    works: list[WorkCard]
+    work_total: int
+    creators: list[Hit]
+    series: list[Hit]
+    shelves: list[Hit]
+    lists: list[Hit]
+
+
+@router.get("/search", response_model=SearchResult)
+def search(library_id: uuid.UUID, ctx: CtxDep, q: str = Query(min_length=1, max_length=300)) -> Any:
+    """Quick search across works, authors, series, shelves and lists."""
+    return SearchResult.model_validate(svc.global_search(ctx, library_id, q))
+
+
+class FacetOut(_Out):
+    value: str
+    label: str
+    count: int
+
+
+@router.get("/facets", response_model=list[FacetOut])
+def facets(
+    library_id: uuid.UUID,
+    ctx: CtxDep,
+    field: svc.FacetField,
+    q: str = Query("", max_length=300),
+    value: list[str] | None = Query(None, max_length=200),
+    limit: int = Query(30, ge=1, le=200),
+) -> Any:
+    """Values for a filter picker (authors, series, subjects, languages) with counts."""
+    return [
+        FacetOut.model_validate(f)
+        for f in svc.facets(ctx, library_id, field, q, values=value, limit=limit)
+    ]
+
+
+class BulkResult(BaseModel):
+    group_id: uuid.UUID
+    changed: int
+
+
+@router.post("/bulk", response_model=BulkResult)
+def bulk_action(library_id: uuid.UUID, body: bulk.BulkRequest, ctx: CtxDep) -> BulkResult:
+    """Apply one action to many works; undo it as one operation via history."""
+    changed = bulk.run(ctx, library_id, body)
+    return BulkResult(group_id=ctx.group_id, changed=changed)
+
+
+ListOut = out_model(organize.LIST)
+
+
+class ListWorks(BaseModel):
+    add: Annotated[list[uuid.UUID], Field(max_length=bulk.MAX_WORKS)] = Field(
+        default_factory=lambda: []
+    )
+    remove: Annotated[list[uuid.UUID], Field(max_length=bulk.MAX_WORKS)] = Field(
+        default_factory=lambda: []
+    )
+
+
+@router.post("/lists/{list_id}/works", response_model=ListOut)
+def list_works(library_id: uuid.UUID, list_id: uuid.UUID, body: ListWorks, ctx: CtxDep) -> Any:
+    """Add works to the end of a list and/or remove them."""
+    obj = organize.change_list_works(ctx, library_id, list_id, add=body.add, remove=body.remove)
+    return to_out(ListOut, organize.LIST, ctx, obj)
 
 
 @router.get("/works/{work_id}/detail", response_model=WorkDetail)
@@ -154,6 +289,10 @@ def work_detail(library_id: uuid.UUID, work_id: uuid.UUID, ctx: CtxDep) -> Any:
         items=[to_out(ItemOut, catalog.ITEM, ctx, i) for i in h.items],
         shelves=[
             ShelfPathOut.model_validate(p) for p in svc.shelf_paths(ctx, library_id, shelf_ids)
+        ],
+        lists=[
+            ListRef(id=x.id, name=x.name, personal=x.owner_user_id is not None)
+            for x in organize.lists_of_work(ctx, library_id, work_id)
         ],
     )
 

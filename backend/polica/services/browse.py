@@ -2,48 +2,43 @@
 
 ``browse`` returns one page of work "cards" (title, authors, cover, formats…)
 with server-side filtering, sorting and a total count, so the UI can show a
-virtualised list of tens of thousands of works. Text search uses folded
-(diacritics-insensitive) LIKE matching for now; FTS5 replaces it in M3.
+virtualised list of tens of thousands of works. Text search uses the FTS5
+index (``polica.search``); filters use the filter tree (``services.filters``).
 """
 
 import uuid
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, and_, exists, func, select
+from sqlalchemy import and_, func, or_, select
 
-from polica import isbn as isbnlib
 from polica.models import (
     Bookcase,
     Creator,
     Edition,
     EditionWork,
     Item,
+    ListEntry,
     Room,
     Series,
     Shelf,
     Wish,
     Work,
     WorkContributor,
+    WorkList,
+    WorkSubject,
 )
+from polica.search import matching_works
+from polica.services import entities
 from polica.services.context import Ctx, Role
+from polica.services.errors import InvalidInput
+from polica.services.filters import Group, compile_filter
+from polica.services.organize import LIST
 from polica.text import fold
 
-Sort = Literal["title", "added", "year", "author"]
-
-
-@dataclass
-class Filters:
-    q: str | None = None
-    formats: list[str] = field(default_factory=list)
-    audience: str | None = None
-    series_id: uuid.UUID | None = None
-    creator_id: uuid.UUID | None = None
-    room_id: uuid.UUID | None = None
-    shelf_id: uuid.UUID | None = None
-    unplaced: bool = False  # works with a physical copy that has no shelf
+Sort = Literal["title", "added", "year", "author", "list"]
 
 
 @dataclass
@@ -63,113 +58,56 @@ class Card:
     created_at: datetime
 
 
-def _like(term: str) -> str:
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
-def _alive_editions_of_work() -> Any:
-    return (
-        select(Edition.id)
-        .join(EditionWork, EditionWork.edition_id == Edition.id)
-        .where(EditionWork.work_id == Work.id, Edition.deleted_at.is_(None))
-    )
-
-
-def _conditions(f: Filters) -> list[ColumnElement[bool]]:
-    conds: list[ColumnElement[bool]] = []
-    if f.q:
-        norm = isbnlib.normalize(f.q)
-        if norm is not None:
-            conds.append(_alive_editions_of_work().where(Edition.isbn13 == norm[0]).exists())
-        else:
-            for term in fold(f.q).split()[:8]:
-                pattern = _like(term)
-                author_match = exists(
-                    select(WorkContributor.work_id)
-                    .join(Creator, Creator.id == WorkContributor.creator_id)
-                    .where(
-                        WorkContributor.work_id == Work.id,
-                        Creator.name_key.like(pattern, escape="\\"),
-                    )
-                )
-                conds.append(Work.title_key.like(pattern, escape="\\") | author_match)
-    if f.formats:
-        conds.append(_alive_editions_of_work().where(Edition.format.in_(f.formats)).exists())
-    if f.audience:
-        conds.append(Work.audience == f.audience)
-    if f.series_id:
-        conds.append(Work.series_id == f.series_id)
-    if f.creator_id:
-        conds.append(
-            exists(
-                select(WorkContributor.work_id).where(
-                    WorkContributor.work_id == Work.id,
-                    WorkContributor.creator_id == f.creator_id,
-                )
-            )
-        )
-    item_on_work = (
-        select(Item.id)
-        .join(EditionWork, EditionWork.edition_id == Item.edition_id)
-        .where(EditionWork.work_id == Work.id, Item.deleted_at.is_(None))
-    )
-    if f.shelf_id:
-        conds.append(item_on_work.where(Item.shelf_id == f.shelf_id).exists())
-    if f.room_id:
-        shelves = (
-            select(Shelf.id)
-            .join(Bookcase, Bookcase.id == Shelf.bookcase_id)
-            .where(Bookcase.room_id == f.room_id)
-        )
-        conds.append(item_on_work.where(Item.shelf_id.in_(shelves)).exists())
-    if f.unplaced:
-        conds.append(
-            item_on_work.where(
-                Item.kind == "physical", Item.shelf_id.is_(None), Item.ownership == "owned"
-            ).exists()
-        )
-    return conds
-
-
 def browse(
     ctx: Ctx,
     library_id: uuid.UUID,
-    filters: Filters,
+    group: Group | None,
     *,
     sort: Sort = "title",
     descending: bool = False,
+    list_id: uuid.UUID | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> tuple[int, list[Card]]:
+    """One page of works matching the filter tree, with the total count."""
     ctx.require(library_id, Role.viewer)
-    where = and_(Work.library_id == library_id, Work.deleted_at.is_(None), *_conditions(filters))
+    where = and_(
+        Work.library_id == library_id,
+        Work.deleted_at.is_(None),
+        compile_filter(ctx, library_id, group),
+    )
     total = ctx.db.scalar(select(func.count()).select_from(Work).where(where)) or 0
 
-    first_author = (
-        select(Creator.name_key)
-        .join(WorkContributor, WorkContributor.creator_id == Creator.id)
-        .where(WorkContributor.work_id == Work.id, WorkContributor.role == "author")
-        .order_by(WorkContributor.position)
-        .limit(1)
-        .scalar_subquery()
-    )
+    stmt = select(Work).where(where)
     key: Any
-    if sort == "added":
+    if sort == "list":
+        if list_id is None:
+            raise InvalidInput("sorting by list order needs a list", field="list")
+        entities.load(ctx, LIST, library_id, list_id)  # visible to the user
+        stmt = stmt.join(
+            ListEntry, and_(ListEntry.work_id == Work.id, ListEntry.list_id == list_id)
+        )
+        key = ListEntry.position
+    elif sort == "added":
         key = Work.id  # UUIDv7: creation order
     elif sort == "year":
         key = Work.first_published_year
     elif sort == "author":
-        key = first_author
+        key = (
+            select(Creator.name_key)
+            .join(WorkContributor, WorkContributor.creator_id == Creator.id)
+            .where(WorkContributor.work_id == Work.id, WorkContributor.role == "author")
+            .order_by(WorkContributor.position)
+            .limit(1)
+            .scalar_subquery()
+        )
     else:
         key = Work.title_key
     order = [key.desc().nulls_last() if descending else key.asc().nulls_last()]
-    if sort != "added":
+    if sort not in ("added", "list"):
         order += [Work.title_key, Work.id]
 
-    works = list(
-        ctx.db.scalars(select(Work).where(where).order_by(*order).limit(limit).offset(offset))
-    )
+    works = list(ctx.db.scalars(stmt.order_by(*order).limit(limit).offset(offset)))
     return total, _cards(ctx, works)
 
 
@@ -360,3 +298,174 @@ def shelf_paths(ctx: Ctx, library_id: uuid.UUID, shelf_ids: set[uuid.UUID]) -> l
         .where(Shelf.library_id == library_id, Shelf.id.in_(shelf_ids))
     )
     return [ShelfPath(*row) for row in rows]
+
+
+# ---------------------------------------------------------------- global search
+
+
+@dataclass
+class Hit:
+    id: uuid.UUID
+    name: str
+    detail: str | None = None
+
+
+@dataclass
+class SearchResult:
+    works: list[Card]
+    work_total: int
+    creators: list[Hit]
+    series: list[Hit]
+    shelves: list[Hit]
+    lists: list[Hit]
+
+
+def _matches(terms: list[str], *texts: str | None) -> bool:
+    hay = fold(" ".join(t for t in texts if t))
+    return all(t in hay for t in terms)
+
+
+def global_search(ctx: Ctx, library_id: uuid.UUID, q: str, limit: int = 8) -> SearchResult:
+    """Quick search across works, authors, series, shelves and lists (Ctrl+K)."""
+    ctx.require(library_id, Role.viewer)
+    terms = fold(q).split()[:8]
+    empty = SearchResult([], 0, [], [], [], [])
+    if not terms:
+        return empty
+
+    ids = matching_works(library_id, q)
+    works: list[Work] = []
+    total = 0
+    if ids is not None:
+        alive = and_(Work.library_id == library_id, Work.deleted_at.is_(None))
+        found = list(ctx.db.scalars(ids.limit(200)))
+        by_id = {w.id: w for w in ctx.db.scalars(select(Work).where(alive, Work.id.in_(found)))}
+        ranked = [by_id[i] for i in found if i in by_id]
+        works, total = ranked[:limit], len(ranked)
+
+    creator_cond = [Creator.name_key.like(f"%{t}%", escape="\\") for t in map(_escape, terms)]
+    creators = [
+        Hit(c.id, c.name)
+        for c in ctx.db.scalars(
+            select(Creator)
+            .where(Creator.library_id == library_id, Creator.deleted_at.is_(None), *creator_cond)
+            .order_by(Creator.name_key)
+            .limit(limit)
+        )
+    ]
+    series = [
+        Hit(sid, name)
+        for sid, name in ctx.db.execute(
+            select(Series.id, Series.name)
+            .where(Series.library_id == library_id, Series.deleted_at.is_(None))
+            .order_by(Series.name)
+        )
+        if _matches(terms, name)
+    ][:limit]
+    shelves = []
+    for shelf_id, shelf, bookcase, room in ctx.db.execute(
+        select(Shelf.id, Shelf.name, Bookcase.name, Room.name)
+        .join(Bookcase, Bookcase.id == Shelf.bookcase_id)
+        .join(Room, Room.id == Bookcase.room_id)
+        .where(
+            Shelf.library_id == library_id,
+            Shelf.deleted_at.is_(None),
+            Bookcase.deleted_at.is_(None),
+            Room.deleted_at.is_(None),
+        )
+        .order_by(Room.position, Bookcase.position, Shelf.position)
+    ):
+        if _matches(terms, shelf, bookcase, room):
+            shelves.append(Hit(shelf_id, shelf, f"{room} › {bookcase}"))
+    lists = [
+        Hit(lid, name)
+        for lid, name in ctx.db.execute(
+            select(WorkList.id, WorkList.name)
+            .where(
+                WorkList.library_id == library_id,
+                WorkList.deleted_at.is_(None),
+                or_(
+                    WorkList.owner_user_id.is_(None),
+                    WorkList.owner_user_id == ctx.actor.user_id,
+                ),
+            )
+            .order_by(WorkList.name)
+        )
+        if _matches(terms, name)
+    ][:limit]
+    return SearchResult(_cards(ctx, works), total, creators, series, shelves[:limit], lists)
+
+
+def _escape(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+# ---------------------------------------------------------------- facets
+
+FacetField = Literal["creator", "series", "subject", "language"]
+
+
+@dataclass
+class Facet:
+    value: str
+    label: str
+    count: int
+
+
+def facets(
+    ctx: Ctx,
+    library_id: uuid.UUID,
+    field: FacetField,
+    q: str = "",
+    values: list[str] | None = None,
+    limit: int = 30,
+) -> list[Facet]:
+    """Values a filter can pick from, with the number of works for each.
+
+    ``q`` narrows the values (diacritics-insensitive); ``values`` returns exactly
+    those values instead, so the UI can show labels for a saved filter.
+    """
+    ctx.require(library_id, Role.viewer)
+    alive = and_(Work.library_id == library_id, Work.deleted_at.is_(None))
+    count = func.count(func.distinct(Work.id))
+    stmt: Any
+    match field:
+        case "creator":
+            stmt = (
+                select(Creator.id, Creator.name, count)
+                .join(WorkContributor, WorkContributor.creator_id == Creator.id)
+                .join(Work, Work.id == WorkContributor.work_id)
+                .where(alive, Creator.deleted_at.is_(None))
+                .group_by(Creator.id, Creator.name)
+            )
+        case "series":
+            stmt = (
+                select(Series.id, Series.name, count)
+                .join(Work, Work.series_id == Series.id)
+                .where(alive, Series.deleted_at.is_(None))
+                .group_by(Series.id, Series.name)
+            )
+        case "subject":
+            stmt = (
+                select(WorkSubject.name, WorkSubject.name, count)
+                .join(Work, Work.id == WorkSubject.work_id)
+                .where(alive)
+                .group_by(WorkSubject.name)
+            )
+        case "language":
+            stmt = (
+                select(Edition.language, Edition.language, count)
+                .join(EditionWork, EditionWork.edition_id == Edition.id)
+                .join(Work, Work.id == EditionWork.work_id)
+                .where(alive, Edition.deleted_at.is_(None), Edition.language.is_not(None))
+                .group_by(Edition.language)
+            )
+    rows = [Facet(str(v), str(label), n) for v, label, n in ctx.db.execute(stmt)]
+    if values is not None:
+        wanted = set(values)
+        return [f for f in rows if f.value in wanted]
+    terms = fold(q).split()
+    if terms:
+        rows = [f for f in rows if _matches(terms, f.label)]
+    rows.sort(key=lambda f: (-f.count, fold(f.label)))
+    return rows[: max(1, min(limit, 200))]

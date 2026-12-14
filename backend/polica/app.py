@@ -13,7 +13,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from polica import migrate
+from polica import migrate, search
 from polica.api import auth, browse, catalog, entities, errors, libraries, middleware, system
 from polica.api.deps import AppState
 from polica.api.errors import error_body
@@ -41,6 +41,10 @@ def create_app(
         login_guard=LoginGuard(settings),
         metadata=metadata or MetadataService(settings),
     )
+    with state.database.session_factory() as db:
+        if search.ensure_index(db):
+            db.commit()
+            log.info("search index rebuilt")
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:

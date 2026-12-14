@@ -7,11 +7,11 @@
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import Info from '@lucide/svelte/icons/info';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
+	import ListIcon from '@lucide/svelte/icons/list';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MapIcon from '@lucide/svelte/icons/map';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
-	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Trash from '@lucide/svelte/icons/trash';
 	import UserIcon from '@lucide/svelte/icons/user';
@@ -24,6 +24,7 @@
 	import { logout, session } from '#lib/session.svelte.ts';
 	import Flower from './Flower.svelte';
 	import Logo from './Logo.svelte';
+	import SearchBox from './SearchBox.svelte';
 
 	let { children }: { children: Snippet } = $props();
 
@@ -36,6 +37,7 @@
 			? [
 					{ href: base, label: m.nav_library(), icon: LibraryBig, show: true, exact: true },
 					{ href: `${base}/add`, label: m.nav_add(), icon: Plus, show: canEdit() },
+					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
 					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
 					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
 					{ href: `${base}/history`, label: m.nav_history(), icon: ClockFading, show: true },
@@ -49,42 +51,6 @@
 			? page.url.pathname === item.href || page.url.pathname.startsWith(`${item.href}/works`)
 			: page.url.pathname.startsWith(item.href);
 
-	// Global search: searches the current library (Ctrl+K or / to focus).
-	let searchEl: HTMLInputElement | undefined = $state();
-	let query = $state(page.url.searchParams.get('q') ?? '');
-	let timer: ReturnType<typeof setTimeout> | undefined;
-
-	$effect(() => {
-		// keep the box in sync when navigating (e.g. back button)
-		query = page.url.searchParams.get('q') ?? '';
-	});
-
-	function search(value: string, immediate = false) {
-		if (!lib) return;
-		clearTimeout(timer);
-		timer = setTimeout(
-			() => {
-				const onLibrary = page.url.pathname === base;
-				const url = new URL(onLibrary ? page.url.href : base, page.url.origin);
-				if (value.trim()) url.searchParams.set('q', value.trim());
-				else url.searchParams.delete('q');
-				void goto(url.pathname + url.search, { replace: onLibrary, reset: !onLibrary });
-			},
-			immediate ? 0 : 250
-		);
-	}
-
-	function onkeydown(e: KeyboardEvent) {
-		const target = e.target as HTMLElement;
-		const typing =
-			['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable;
-		if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
-			e.preventDefault();
-			searchEl?.focus();
-			searchEl?.select();
-		}
-	}
-
 	async function signOut() {
 		await logout();
 		await goto('/login', { replace: true });
@@ -92,8 +58,6 @@
 
 	let moreOpen = $state(false);
 </script>
-
-<svelte:window {onkeydown} />
 
 <a
 	href="#main"
@@ -199,34 +163,7 @@
 			{/if}
 
 			{#if lib}
-				<form
-					role="search"
-					class="relative ml-auto w-full max-w-md"
-					onsubmit={(e) => {
-						e.preventDefault();
-						search(query, true);
-					}}
-				>
-					<Search
-						size={18}
-						class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-on-surface-variant"
-						aria-hidden="true"
-					/>
-					<input
-						bind:this={searchEl}
-						class="input rounded-full pl-10"
-						type="search"
-						placeholder={m.search_placeholder()}
-						aria-label={m.search_placeholder()}
-						bind:value={query}
-						oninput={() => search(query)}
-					/>
-					<kbd
-						class="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-sm border border-outline-variant px-1.5 text-label-sm text-on-surface-variant md:block"
-					>
-						Ctrl K
-					</kbd>
-				</form>
+				{#key lib.id}<SearchBox libraryId={lib.id} />{/key}
 			{:else}
 				<div class="ml-auto"></div>
 			{/if}

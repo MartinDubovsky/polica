@@ -80,10 +80,16 @@ Princípy:
 | 2026-12-14 | **Changelog v štyroch jazykoch** (SK, EN, DE, ES) – `changelog/<jazyk>.md` | Zobrazuje sa v aplikácii v jazyku používateľa; test kontroluje, že všetky jazyky majú rovnaké verzie |
 | 2026-12-14 | Dizajn z Google Stitch: dizajnový systém „Forget-Me-Not“ (Fraunces + Nunito Sans, pastelová modrá) | Podklady v `docs/design/` |
 | 2026-12-14 | Frontend na **SvelteKit 3 / Svelte 5 / Vite 8**, ikony **Lucide**, písma priamo v aplikácii (bez CDN) | Aktuálne verzie bez známych zraniteľností; žiadne požiadavky na cudzie servery |
-| 2026-12-14 | Prehliadanie cez jeden endpoint `/browse` – filtrovanie, triedenie a stránkovanie na serveri; hľadanie zatiaľ bez diakritiky cez LIKE, **FTS5 v M3** | Plynulé aj pri desiatkach tisíc kníh |
+| 2026-12-14 | Prehliadanie cez jeden endpoint `/browse` – filtrovanie, triedenie a stránkovanie na serveri; hľadanie bez diakritiky (od M3 cez FTS5) | Plynulé aj pri desiatkach tisíc kníh |
 | 2026-12-14 | Náhľady obálok z externých zdrojov idú **cez server** (prekódované do WebP) | Prísne CSP nepovolí obrázky z cudzích domén; prehliadač nekontaktuje tretie strany |
 | 2026-12-14 | CSP pre SPA s **hashmi inline skriptov** (bez `unsafe-inline` pre skripty) | |
 | 2026-12-14 | Rozhranie **tyká** (SK „ty“, DE „du“, ES „tú“) | Domáca aplikácia; jednotný tón |
+| 2026-12-14 | Fulltext **SQLite FTS5** (`works_fts`) s textom bez diakritiky, aktualizovaný automaticky pri každom zápise; pri štarte sa skontroluje a v prípade potreby prestavia | Rýchle hľadanie aj pri desiatkach tisíc kníh bez ďalšej služby |
+| 2026-12-14 | **Filter = strom** (JSON): skupiny `and`/`or`, ľubovoľný uzol `negate`; podmienka platí pri zhode s ktoroukoľvek hodnotou, prázdne hodnoty = „vyplnené“; max. hĺbka 5, 100 podmienok | Jeden model pre knižnicu, pohľady a neskôr kalendár, štatistiky aj export |
+| 2026-12-14 | Rýchle filtre v URL a „Ďalšie filtre“ sa pre API a pohľady **skladajú do jedného stromu**; pri otvorení pohľadu sa strom znovu rozloží na rýchle filtre | Zdieľateľné odkazy, pohľady sa dajú upravovať rovnako ako ručné filtre |
+| 2026-12-14 | **Osobné záznamy** (osobné zoznamy a pohľady): vidí ich len autor – aj v histórii; zapisovať do vlastných môže aj čitateľ, spoločné vyžadujú editora | Súkromie v rámci domácnosti |
+| 2026-12-14 | Zoznam ukladá diela **s poradím** ako súčasť zoznamu (jedna zmena v histórii) | Vrátenie zmeny vráti celé poradie |
+| 2026-12-14 | **Hromadné úpravy** sú jedna operácia v histórii – dajú sa vrátiť naraz | |
 
 ## 3. Architektúra a technológie
 
@@ -700,10 +706,10 @@ aby sa aplikácia dala používať čo najskôr.
 
 | Míľnik | Obsah |
 |---|---|
-| **M0 Základ** | Repozitár, štruktúra, CI, Docker, konfigurácia, logovanie, verzia + changelog, kostra frontendu s dizajnovými tokenmi a prekladmi |
-| **M1 Účty a knižnice** | Používatelia, prihlásenie, knižnice, členstvá a roly, osoby a kontakty, pozvánky |
-| **M2 Katalóg** | Dielo/vydanie/exemplár, séria, doplnkové údaje, externé zdroje, obálky, skenovanie ISBN, „Už to máme?“, duplicity, želania |
-| **M3 Prehliadanie** | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
+| **M0 Základ** ✅ | Repozitár, štruktúra, CI, Docker, konfigurácia, logovanie, verzia + changelog, kostra frontendu s dizajnovými tokenmi a prekladmi |
+| **M1 Účty a knižnice** ✅ | Používatelia, prihlásenie, knižnice, členstvá a roly, osoby a kontakty, pozvánky |
+| **M2 Katalóg** ✅ | Dielo/vydanie/exemplár, séria, doplnkové údaje, externé zdroje, obálky, skenovanie ISBN, „Už to máme?“, duplicity, želania |
+| **M3 Prehliadanie** ✅ | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
 | **M4 Čítanie a výpožičky** | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
 | **M5 MCP a návrhy** | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
 | **M6 Mapa a fotky** | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |

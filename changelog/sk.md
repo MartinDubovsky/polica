@@ -22,6 +22,12 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Želania „Chcem čítať“ a „Chcem kúpiť“ s prioritou.
 - Nastavenia knižnice (členovia, pozvánky, osoby) a účtu (jazyk, vzhľad, heslo, prihlásené zariadenia).
 - Stránka „O aplikácii“ so zoznamom zmien.
+- Ďalšie filtre: ľubovoľné podmienky nad všetkými poľami, skupiny „všetky“ (A) / „aspoň jedna“ (ALEBO) a „nie je“ (NIE).
+- Rýchle filtre podľa autora, žánru a zoznamov (vo všetkých / v ktoromkoľvek, vylúčiť zoznam).
+- Zoznamy kníh – spoločné pre knižnicu alebo osobné, s poradím; pridanie z detailu knihy aj hromadne.
+- Pohľady: ulož si filtre, triedenie, zobrazenie a stĺpce a vráť sa k nim jedným ťuknutím.
+- Rýchle hľadanie (Ctrl+K): knihy, autori, série, police a zoznamy rovno pri písaní.
+- Hromadné úpravy vybraných kníh: presun na policu, pridanie do zoznamu alebo odobratie, zmena údajov a kôš – všetko s možnosťou vrátiť späť.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.

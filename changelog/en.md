@@ -22,6 +22,12 @@ Versions are named by their release date (YYYY.MM.DD).
 - “Want to read” and “Want to buy” wishes with priority.
 - Library settings (members, invitations, people) and account settings (language, appearance, password, signed-in devices).
 - “About” page with this list of changes.
+- More filters: any conditions over all fields, groups of “all” (AND) / “any” (OR) and “is not” (NOT).
+- Quick filters by author, genre and lists (on all / on any, exclude a list).
+- Book lists – shared with the library or personal, in your own order; add books from the book page or in bulk.
+- Views: save filters, sorting, display and columns and get back to them with one tap.
+- Quick search (Ctrl+K): books, authors, series, shelves and lists as you type.
+- Bulk actions on selected books: move to a shelf, add to or remove from a list, change details and move to trash – all of it can be undone.
 
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.

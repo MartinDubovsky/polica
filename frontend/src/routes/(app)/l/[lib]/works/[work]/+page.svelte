@@ -2,11 +2,14 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
+	import ListPlus from '@lucide/svelte/icons/list-plus';
+	import Lock from '@lucide/svelte/icons/lock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Trash from '@lucide/svelte/icons/trash';
+	import { DropdownMenu } from 'bits-ui';
 	import { goto, invalidate } from '$app/navigation';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Confirm from '#lib/components/Confirm.svelte';
@@ -25,6 +28,8 @@
 		workRoleLabel
 	} from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
+	import { changeListWorks, getLists, type WorkList } from '#lib/lists.ts';
+	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
@@ -165,6 +170,42 @@
 		}
 	}
 
+	// lists
+	let allLists = $state<WorkList[]>([]);
+	let newListOpen = $state(false);
+	let newListName = $state('');
+	const loadLists = () =>
+		getLists(lib.id)
+			.then((l) => (allLists = l))
+			.catch(() => {});
+
+	async function toggleList(l: WorkList, on: boolean) {
+		try {
+			await changeListWorks(lib.id, l.id, on ? { add: [w.id] } : { remove: [w.id] });
+			toast(on ? m.list_added_to({ name: l.name }) : m.list_removed_from({ name: l.name }));
+			await reload();
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
+	async function createList(e: SubmitEvent) {
+		e.preventDefault();
+		try {
+			const l = await api(
+				client.POST('/api/v1/libraries/{library_id}/lists', {
+					params: { path: { library_id: lib.id } },
+					body: { name: newListName.trim(), personal: !canEdit(), work_ids: [w.id] }
+				})
+			);
+			newListOpen = false;
+			toast(m.list_added_to({ name: l.name }));
+			await reload();
+		} catch (err) {
+			toast(errorMessage(err), { tone: 'error' });
+		}
+	}
+
 	const duration = (s: number | null | undefined) =>
 		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
 </script>
@@ -193,7 +234,7 @@
 		<div class="min-w-0">
 			{#if d.series}
 				<a
-					href="/l/{lib.id}?q={encodeURIComponent(d.series.name ?? '')}"
+					href="/l/{lib.id}?series={d.series.id}&sort=year"
 					class="text-label-md text-primary-deep hover:underline"
 				>
 					{d.series.name}{w.series_position != null
@@ -208,7 +249,7 @@
 			<p class="mt-3 text-body-lg text-on-surface">
 				{#each authors as a, i (a.creator_id)}{i > 0 ? ', ' : ''}<a
 						class="hover:underline"
-						href="/l/{lib.id}?q={encodeURIComponent(creator(a.creator_id))}"
+						href="/l/{lib.id}?author={a.creator_id}"
 					>
 						{creator(a.creator_id)}
 					</a>{/each}
@@ -228,9 +269,12 @@
 				{#if w.audience}<span class="badge bg-violet-container text-on-violet-container">
 						{audienceLabel(w.audience)}
 					</span>{/if}
-				{#each w.subjects ?? [] as s (s)}<span class="badge bg-primary-tint text-on-primary-tint">
+				{#each w.subjects ?? [] as s (s)}<a
+						class="badge bg-primary-tint text-on-primary-tint hover:underline"
+						href="/l/{lib.id}?subject={encodeURIComponent(s)}"
+					>
 						{s}
-					</span>{/each}
+					</a>{/each}
 			</div>
 
 			<div class="mt-5 flex flex-wrap gap-2">
@@ -255,6 +299,49 @@
 						<Pencil size={16} aria-hidden="true" />{m.edit()}
 					</button>
 				{/if}
+				<DropdownMenu.Root onOpenChange={(o) => o && loadLists()}>
+					<DropdownMenu.Trigger class="btn-ghost">
+						<ListPlus size={16} aria-hidden="true" />{m.lists_add_to()}
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Portal>
+						<DropdownMenu.Content
+							class="z-50 max-h-80 min-w-56 overflow-y-auto rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
+							sideOffset={6}
+							align="start"
+						>
+							{#each allLists as l (l.id)}
+								<DropdownMenu.CheckboxItem
+									checked={d.lists.some((x) => x.id === l.id)}
+									onCheckedChange={(on) => toggleList(l, on)}
+									class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								>
+									{#snippet children({ checked })}
+										<span
+											class="inline-flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-outline {checked
+												? 'border-primary-deep bg-primary-deep text-on-primary-deep'
+												: ''}"
+										>
+											{checked ? '✓' : ''}
+										</span>
+										<span class="truncate">{l.name}</span>
+									{/snippet}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+							{#if allLists.length}<DropdownMenu.Separator
+									class="my-1 h-px bg-outline-variant"
+								/>{/if}
+							<DropdownMenu.Item
+								class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								onSelect={() => {
+									newListName = '';
+									newListOpen = true;
+								}}
+							>
+								<Plus size={16} aria-hidden="true" />{m.list_new()}…
+							</DropdownMenu.Item>
+						</DropdownMenu.Content>
+					</DropdownMenu.Portal>
+				</DropdownMenu.Root>
 				<a class="btn-ghost" href="/l/{lib.id}/history?entity={w.id}">
 					<ClockFading size={16} aria-hidden="true" />{m.nav_history()}
 				</a>
@@ -264,6 +351,17 @@
 					</button>
 				{/if}
 			</div>
+
+			{#if d.lists.length}
+				<p class="mt-4 flex flex-wrap items-center gap-2 text-body-md text-on-surface-variant">
+					<span>{m.lists_on()}</span>
+					{#each d.lists as l (l.id)}
+						<a class="chip min-h-8" href="/l/{lib.id}?list={l.id}&sort=list">
+							{#if l.personal}<Lock size={13} aria-label={m.personal()} />{/if}{l.name}
+						</a>
+					{/each}
+				</p>
+			{/if}
 
 			{#if w.description}
 				<p class="mt-6 max-w-prose text-body-lg whitespace-pre-line text-on-surface">
@@ -457,3 +555,18 @@
 		onconfirm={deleteWork}
 	/>
 {/if}
+
+<Modal bind:open={newListOpen} title={m.list_new()}>
+	<form id="work-new-list" onsubmit={createList}>
+		<label class="flex flex-col gap-1.5">
+			<span class="text-label-lg">{m.name()}</span>
+			<input class="input" required maxlength="200" bind:value={newListName} />
+		</label>
+	</form>
+	{#snippet footer()}
+		<button class="btn-ghost" onclick={() => (newListOpen = false)}>{m.cancel()}</button>
+		<button class="btn-primary" form="work-new-list" disabled={!newListName.trim()}>
+			{m.save()}
+		</button>
+	{/snippet}
+</Modal>

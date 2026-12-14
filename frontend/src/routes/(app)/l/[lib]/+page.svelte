@@ -3,9 +3,9 @@
 	import ArrowUpNarrowWide from '@lucide/svelte/icons/arrow-up-narrow-wide';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
-	import Trash from '@lucide/svelte/icons/trash';
 	import X from '@lucide/svelte/icons/x';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { DropdownMenu } from 'bits-ui';
@@ -13,13 +13,31 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
-	import Confirm from '#lib/components/Confirm.svelte';
+	import BulkBar from '#lib/components/BulkBar.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import FacetFilter from '#lib/components/FacetFilter.svelte';
+	import FilterRows from '#lib/components/FilterRows.svelte';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
+	import ListFilter from '#lib/components/ListFilter.svelte';
+	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
+	import ViewPills from '#lib/components/ViewPills.svelte';
+	import {
+		clean,
+		compose,
+		countConditions,
+		decompose,
+		emptyGroup,
+		QUICK_PARAMS,
+		readAdvanced,
+		readQuick,
+		type Group
+	} from '#lib/filters.ts';
 	import { audienceLabel, books, errorMessage, FORMATS, formatLabel } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
+	import { getLists, type WorkList } from '#lib/lists.ts';
+	import { getLocations, type LocationTree } from '#lib/locations.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
@@ -28,51 +46,96 @@
 	const lib = $derived(data.library);
 
 	type Card = Schemas['WorkCard'];
-	type Sort = 'title' | 'added' | 'year' | 'author';
+	type Sort = 'title' | 'added' | 'year' | 'author' | 'list';
 	const PAGE = 120;
 
 	// ------------------------------------------------------------ filters in the URL
 	const params = $derived(page.url.searchParams);
-	const q = $derived(params.get('q') ?? '');
-	const formats = $derived(params.getAll('format'));
-	const roomId = $derived(params.get('room') ?? '');
-	const shelfId = $derived(params.get('shelf') ?? '');
-	const unplaced = $derived(params.get('unplaced') === '1');
-	const sort = $derived((params.get('sort') ?? 'title') as Sort);
+	const quick = $derived(readQuick(params));
+	const advanced = $derived(readAdvanced(params));
+	const tree = $derived(compose(quick, advanced));
+	const advancedCount = $derived(countConditions(clean(advanced)));
+	const singleList = $derived(quick.lists.length === 1 ? quick.lists[0]! : null);
+	const sortParam = $derived((params.get('sort') ?? 'title') as Sort);
+	const sort = $derived<Sort>(sortParam === 'list' && !singleList ? 'title' : sortParam);
 	const desc = $derived(params.get('desc') === '1');
 	const view = $derived(params.get('view') === 'table' ? 'table' : 'grid');
-	const filtered = $derived(!!q || formats.length > 0 || !!roomId || !!shelfId || unplaced);
+	const filtered = $derived(tree.items.length > 0);
 
-	function setParam(name: string, value: string | string[] | null) {
+	function setParams(changes: Record<string, string | string[] | null>) {
 		const url = new URL(page.url.href);
-		url.searchParams.delete(name);
-		for (const v of Array.isArray(value) ? value : value ? [value] : [])
-			url.searchParams.append(name, v);
+		for (const [name, value] of Object.entries(changes)) {
+			url.searchParams.delete(name);
+			for (const v of Array.isArray(value) ? value : value ? [value] : [])
+				url.searchParams.append(name, v);
+		}
 		void goto(url.pathname + url.search, { replace: true, reset: false });
 	}
+	const setParam = (name: string, value: string | string[] | null) => setParams({ [name]: value });
 
 	function toggleFormat(f: string) {
-		setParam('format', formats.includes(f) ? formats.filter((x) => x !== f) : [...formats, f]);
+		setParam(
+			'format',
+			quick.formats.includes(f) ? quick.formats.filter((x) => x !== f) : [...quick.formats, f]
+		);
 	}
 
 	function clearFilters() {
-		void goto(`/l/${lib.id}${view === 'table' ? '?view=table' : ''}`, {
-			replace: true,
-			reset: false
-		});
+		setParams(Object.fromEntries(QUICK_PARAMS.map((p) => [p, null])));
 	}
 
-	// ------------------------------------------------------------ rooms for the filter
-	let rooms = $state<Schemas['RoomNode'][]>([]);
+	// ------------------------------------------------------------ choices for the filters
+	let locations = $state<LocationTree | null>(null);
+	let lists = $state<WorkList[]>([]);
+	const rooms = $derived(locations?.rooms ?? []);
+	const currentList = $derived(lists.find((l) => l.id === singleList) ?? null);
+	const loadLists = () =>
+		getLists(lib.id)
+			.then((l) => (lists = l))
+			.catch(() => (lists = []));
 	$effect(() => {
-		api(
-			client.GET('/api/v1/libraries/{library_id}/locations', {
-				params: { path: { library_id: lib.id } }
-			})
-		)
-			.then((t) => (rooms = t.rooms))
-			.catch(() => (rooms = []));
+		getLocations(lib.id)
+			.then((t) => (locations = t))
+			.catch(() => (locations = null));
+		void loadLists();
 	});
+	const shelfName = $derived.by(() => {
+		for (const r of rooms)
+			for (const b of r.bookcases)
+				for (const s of b.shelves)
+					if (s.id === quick.shelf) return `${r.name} › ${b.name} › ${s.name}`;
+		return null;
+	});
+
+	// ------------------------------------------------------------ more filters
+	let moreOpen = $state(false);
+	let draft = $state<Group>(emptyGroup());
+	function openMore() {
+		draft = structuredClone($state.snapshot(advanced)) as Group;
+		if (!draft.items.length) draft.items.push({ field: 'creator', values: [], negate: false });
+		moreOpen = true;
+	}
+	function applyMore() {
+		const g = clean($state.snapshot(draft) as Group);
+		setParam('f', g.items.length ? JSON.stringify(g) : null);
+		moreOpen = false;
+	}
+
+	// ------------------------------------------------------------ saved views
+	function applyView(v: Schemas['ViewOut']) {
+		const url = new URL(page.url.pathname, page.url.origin);
+		for (const [k, vals] of Object.entries(decompose(v.filter as Group | null)))
+			for (const x of vals) url.searchParams.append(k, x);
+		if (v.sort !== 'title') url.searchParams.set('sort', v.sort);
+		if (v.descending) url.searchParams.set('desc', '1');
+		if (v.mode === 'table') url.searchParams.set('view', 'table');
+		const cols = v.columns.filter((c): c is Column => (COLUMNS as readonly string[]).includes(c));
+		if (cols.length) {
+			columns = cols;
+			localStorage.setItem('polica.columns', JSON.stringify(cols));
+		}
+		void goto(url.pathname + url.search, { replace: true, reset: false });
+	}
 
 	// ------------------------------------------------------------ paged data
 	let total = $state<number | null>(null);
@@ -81,14 +144,17 @@
 	const inflight = new Set<number>();
 
 	const query = $derived({
-		q: q || undefined,
-		format: formats as (typeof FORMATS)[number][],
-		room_id: roomId || undefined,
-		shelf_id: shelfId || undefined,
-		unplaced: unplaced || undefined,
+		filter: tree.items.length ? JSON.stringify(tree) : undefined,
+		list: sort === 'list' && singleList ? [singleList] : [],
 		sort,
 		desc: desc || undefined
 	});
+	const reload = () => {
+		generation++;
+		inflight.clear();
+		pages = {};
+		void fetchPage(0, generation);
+	};
 
 	async function fetchPage(index: number, gen: number) {
 		if (inflight.has(index) || pages[index]) return;
@@ -124,6 +190,11 @@
 		untrack(() => fetchPage(0, gen));
 	});
 
+	const seriesName = $derived(
+		quick.series.length
+			? (pages[0]?.find((w) => w.series_id === quick.series[0])?.series_name ?? null)
+			: null
+	);
 	const itemAt = (i: number): Card | undefined => pages[Math.floor(i / PAGE)]?.[i % PAGE];
 
 	// ------------------------------------------------------------ layout + virtualisation
@@ -199,9 +270,8 @@
 		localStorage.setItem('polica.columns', JSON.stringify(columns));
 	}
 
-	// ------------------------------------------------------------ selection + bulk delete
+	// ------------------------------------------------------------ selection + bulk actions
 	let selected = $state(new Set<string>());
-	let confirmDelete = $state(false);
 
 	function toggleSelect(id: string) {
 		const next = new Set(selected);
@@ -210,46 +280,48 @@
 		selected = next;
 	}
 
-	async function deleteSelected() {
-		const ids = [...selected];
-		let done = 0;
-		for (const id of ids) {
-			try {
-				await api(
-					client.DELETE('/api/v1/libraries/{library_id}/works/{entity_id}', {
-						params: { path: { library_id: lib.id, entity_id: id }, query: { cascade: true } }
-					})
-				);
-				done++;
-			} catch (e) {
-				toast(errorMessage(e), { tone: 'error' });
-			}
-		}
-		selected = new Set();
-		generation++;
-		pages = {};
-		void fetchPage(0, generation);
-		toast(m.moved_to_trash({ count: done }), {
-			action: { label: m.open_trash(), run: () => goto(`/l/${lib.id}/trash`) }
-		});
+	async function createList(name: string): Promise<WorkList> {
+		const l = await api(
+			client.POST('/api/v1/libraries/{library_id}/lists', {
+				params: { path: { library_id: lib.id } },
+				body: { name, personal: !canEdit() }
+			})
+		);
+		await loadLists();
+		return l;
 	}
 
-	const sortLabels: Record<Sort, () => string> = {
-		title: m.sort_title,
-		author: m.sort_author,
-		year: m.sort_year,
-		added: m.sort_added
-	};
+	const sortLabels = $derived<[Sort, string][]>([
+		['title', m.sort_title()],
+		['author', m.sort_author()],
+		['year', m.sort_year()],
+		['added', m.sort_added()],
+		...(singleList ? [['list', m.sort_list()] as [Sort, string]] : [])
+	]);
 </script>
 
 <svelte:head><title>{m.nav_library()} · {lib.name} · Polica</title></svelte:head>
 
 <div class="page">
 	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_library()}</h1>
+		<div class="min-w-0">
+			{#if currentList}
+				<p class="text-label-lg text-on-surface-variant">
+					<a class="hover:underline" href="/l/{lib.id}/lists">{m.nav_lists()}</a>
+				</p>
+				<h1 class="text-display-sm text-on-surface md:text-display-lg">{currentList.name}</h1>
+				{#if currentList.description}
+					<p class="mt-1 max-w-prose text-body-md text-on-surface-variant">
+						{currentList.description}
+					</p>
+				{/if}
+			{:else}
+				<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_library()}</h1>
+			{/if}
 			<p class="mt-1 text-body-md text-on-surface-variant tabular-nums" aria-live="polite">
-				{#if total !== null}{books(total)}{#if q}&nbsp;· {m.search_for({ q })}{/if}{/if}
+				{#if total !== null}{books(total)}{#if quick.q}&nbsp;· {m.search_for({
+							q: quick.q
+						})}{/if}{/if}
 			</p>
 		</div>
 		{#if canEdit()}
@@ -259,42 +331,88 @@
 		{/if}
 	</div>
 
+	<ViewPills
+		libraryId={lib.id}
+		current={{ filter: tree, sort, descending: desc, mode: view, columns }}
+		onapply={applyView}
+	/>
+
 	<!-- Filters -->
 	<div class="mb-5 flex flex-wrap items-center gap-2" role="toolbar" aria-label={m.filters()}>
-		{#each FORMATS as f (f)}
-			<button class="chip" aria-pressed={formats.includes(f)} onclick={() => toggleFormat(f)}>
-				<FormatIcon format={f} />
-				{formatLabel(f)}
-			</button>
-		{/each}
-		{#if rooms.length}
-			<select
-				class="chip pr-8"
-				aria-label={m.filter_room()}
-				value={roomId}
-				onchange={(e) => setParam('room', e.currentTarget.value || null)}
-			>
-				<option value="">{m.filter_any_room()}</option>
-				{#each rooms as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
-			</select>
-		{/if}
-		{#if shelfId}
-			<button class="chip" aria-pressed="true" onclick={() => setParam('shelf', null)}>
-				{m.filter_one_shelf()}<X size={14} aria-hidden="true" />
-			</button>
-		{/if}
-		<button
-			class="chip"
-			aria-pressed={unplaced}
-			onclick={() => setParam('unplaced', unplaced ? null : '1')}
+		<div
+			class="relative -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0"
 		>
-			{m.filter_unplaced()}
-		</button>
-		{#if filtered}
-			<button class="btn-ghost min-h-8 px-2 text-label-md" onclick={clearFilters}>
-				<X size={16} aria-hidden="true" />{m.clear_filters()}
+			{#each FORMATS as f (f)}
+				<button
+					class="chip"
+					aria-pressed={quick.formats.includes(f)}
+					onclick={() => toggleFormat(f)}
+				>
+					<FormatIcon format={f} />
+					{formatLabel(f)}
+				</button>
+			{/each}
+			<FacetFilter
+				libraryId={lib.id}
+				facet="creator"
+				label={m.filter_field_creator()}
+				values={quick.authors}
+				onchange={(v) => setParam('author', v)}
+			/>
+			<FacetFilter
+				libraryId={lib.id}
+				facet="subject"
+				label={m.filter_field_subject()}
+				values={quick.subjects}
+				onchange={(v) => setParam('subject', v)}
+			/>
+			{#if rooms.length}
+				<select
+					class="chip pr-8"
+					aria-label={m.filter_room()}
+					value={quick.room}
+					onchange={(e) => setParam('room', e.currentTarget.value || null)}
+				>
+					<option value="">{m.filter_any_room()}</option>
+					{#each rooms as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+				</select>
+			{/if}
+			<ListFilter
+				{lists}
+				include={quick.lists}
+				exclude={quick.notLists}
+				any={quick.listsAny}
+				manageHref="/l/{lib.id}/lists"
+				onchange={(v) =>
+					setParams({ list: v.include, xlist: v.exclude, listop: v.any ? 'or' : null })}
+			/>
+			<button
+				class="chip"
+				aria-pressed={quick.unplaced}
+				onclick={() => setParam('unplaced', quick.unplaced ? null : '1')}
+			>
+				{m.filter_unplaced()}
 			</button>
-		{/if}
+			{#if quick.shelf}
+				<button class="chip" aria-pressed="true" onclick={() => setParam('shelf', null)}>
+					{shelfName ?? m.filter_one_shelf()}<X size={14} aria-hidden="true" />
+				</button>
+			{/if}
+			{#if quick.series.length}
+				<button class="chip" aria-pressed="true" onclick={() => setParam('series', null)}>
+					{seriesName ?? m.filter_field_series()}<X size={14} aria-hidden="true" />
+				</button>
+			{/if}
+			<button class="chip" aria-pressed={advancedCount > 0} onclick={openMore}>
+				<ListFilterIcon size={16} aria-hidden="true" />{m.filter_more()}
+				{#if advancedCount}<span class="tabular-nums">({advancedCount})</span>{/if}
+			</button>
+			{#if filtered}
+				<button class="btn-ghost min-h-8 px-2 text-label-md" onclick={clearFilters}>
+					<X size={16} aria-hidden="true" />{m.clear_filters()}
+				</button>
+			{/if}
+		</div>
 
 		<div class="ml-auto flex items-center gap-1">
 			<select
@@ -304,9 +422,7 @@
 				onchange={(e) =>
 					setParam('sort', e.currentTarget.value === 'title' ? null : e.currentTarget.value)}
 			>
-				{#each Object.entries(sortLabels) as [value, label] (value)}<option {value}>
-						{label()}
-					</option>{/each}
+				{#each sortLabels as [value, label] (value)}<option {value}>{label}</option>{/each}
 			</select>
 			<button
 				class="btn-icon"
@@ -378,17 +494,18 @@
 	</div>
 
 	{#if selected.size > 0}
-		<div
-			class="sticky top-[72px] z-20 mb-4 flex items-center gap-3 rounded-md border border-primary bg-primary-tint px-4 py-2 text-on-primary-tint animate-enter"
-		>
-			<span class="text-label-lg tabular-nums">{m.selected_count({ count: selected.size })}</span>
-			<button class="btn-ghost min-h-8 px-2" onclick={() => (selected = new Set())}>
-				{m.clear_selection()}
-			</button>
-			<button class="btn-danger ml-auto min-h-8" onclick={() => (confirmDelete = true)}>
-				<Trash size={16} aria-hidden="true" />{m.move_to_trash()}
-			</button>
-		</div>
+		<BulkBar
+			libraryId={lib.id}
+			selected={[...selected]}
+			{lists}
+			{currentList}
+			onclear={() => (selected = new Set())}
+			ondone={() => {
+				reload();
+				void loadLists();
+			}}
+			onnewlist={createList}
+		/>
 	{/if}
 
 	<div bind:clientWidth={width}>
@@ -533,11 +650,20 @@
 	</div>
 </div>
 
-<Confirm
-	bind:open={confirmDelete}
-	title={m.move_to_trash()}
-	text={m.confirm_bulk_trash({ count: selected.size })}
-	confirmLabel={m.move_to_trash()}
-	danger
-	onconfirm={deleteSelected}
-/>
+<Modal bind:open={moreOpen} title={m.filter_more()} description={m.filter_more_text()} wide>
+	<div class="mb-4 flex flex-wrap items-center gap-2 text-body-md">
+		<span>{m.filter_show_books_matching()}</span>
+		<select class="input min-h-9 w-auto py-1" aria-label={m.filter_match()} bind:value={draft.op}>
+			<option value="and">{m.filter_all()}</option>
+			<option value="or">{m.filter_any()}</option>
+		</select>
+	</div>
+	<FilterRows group={draft} libraryId={lib.id} {lists} {locations} />
+	{#snippet footer()}
+		<button class="btn-ghost mr-auto" onclick={() => (draft = emptyGroup())}>
+			{m.clear_filters()}
+		</button>
+		<button class="btn-ghost" onclick={() => (moreOpen = false)}>{m.cancel()}</button>
+		<button class="btn-primary" onclick={applyMore}>{m.filter_apply()}</button>
+	{/snippet}
+</Modal>

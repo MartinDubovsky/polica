@@ -21,7 +21,7 @@ from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import func, inspect, select
+from sqlalchemy import func, inspect, or_, select
 from sqlalchemy.orm import Session
 
 from polica.db import Base, utcnow
@@ -71,6 +71,11 @@ class EntitySpec:
     # Records that block deletion (entity name, count) or are deleted with it.
     in_use: Callable[[Ctx, Any], list[tuple[str, int]]] | None = None
     dependants: Callable[[Ctx, Any], list[tuple["EntitySpec", Any]]] | None = None
+    # Records that can be personal: this column holds the owning user (None = shared).
+    # Personal records are invisible to everyone else; a member with ``write_role`` may
+    # manage their own, shared ones need ``shared_role``. Input key ``personal`` sets it.
+    owner_field: str | None = None
+    shared_role: Role = Role.editor
 
     @property
     def fields(self) -> list[str]:
@@ -102,6 +107,41 @@ def get_spec(name: str) -> EntitySpec:
         raise InvalidInput("unknown entity type", entity=name) from None
 
 
+# ---------------------------------------------------------------- ownership
+
+
+def owner_of(spec: EntitySpec, obj: Any) -> uuid.UUID | None:
+    return getattr(obj, spec.owner_field) if spec.owner_field else None
+
+
+def _check_visible(ctx: Ctx, spec: EntitySpec, obj: Any) -> None:
+    owner = owner_of(spec, obj)
+    if owner is not None and owner != ctx.actor.user_id:
+        raise NotFound(f"{spec.name} not found", entity=spec.name)
+
+
+def _require_write(
+    ctx: Ctx, spec: EntitySpec, library_id: uuid.UUID, obj: Any, data: dict[str, Any]
+) -> None:
+    ctx.require(library_id, spec.write_role)
+    if not spec.owner_field:
+        return
+    shared_now = obj is not None and owner_of(spec, obj) is None
+    shared_next = "personal" in data and not data["personal"]
+    if obj is None and not data.get("personal"):
+        shared_next = True
+    if shared_now or shared_next:
+        ctx.require(library_id, spec.shared_role)
+    elif ctx.actor.user_id is None:
+        raise InvalidInput("personal records need a user", field="personal")
+
+
+def apply_personal(ctx: Ctx, spec: EntitySpec, obj: Any, data: dict[str, Any]) -> None:
+    """Helper for ``nested_apply`` of specs with an ``owner_field``."""
+    if "personal" in data and spec.owner_field:
+        setattr(obj, spec.owner_field, ctx.actor.user_id if data["personal"] else None)
+
+
 # ---------------------------------------------------------------- reading
 
 
@@ -119,6 +159,7 @@ def load(
         raise NotFound(f"{spec.name} not found", entity=spec.name)
     if obj.deleted_at is not None and not include_deleted:  # type: ignore[attr-defined]
         raise NotFound(f"{spec.name} not found", entity=spec.name)
+    _check_visible(ctx, spec, obj)
     return obj
 
 
@@ -136,6 +177,9 @@ def list_page(
     model: Any = spec.model
     stmt = select(model).where(model.library_id == library_id)
     stmt = stmt.where(model.deleted_at.is_not(None) if deleted else model.deleted_at.is_(None))
+    if spec.owner_field:
+        owner = getattr(model, spec.owner_field)
+        stmt = stmt.where(or_(owner.is_(None), owner == ctx.actor.user_id))
     if after is not None:
         stmt = stmt.where(model.id > after)
     stmt = stmt.order_by(model.id).limit(max(1, min(limit, 500)))
@@ -226,6 +270,9 @@ def _record(
         before=before,
         after=after,
         revert_of=revert_of,
+        owner_user_id=(
+            owner_of(spec, ctx.db.get(spec.model, entity_id)) if spec.owner_field else None
+        ),
     )
     ctx.db.add(entry)
     return entry
@@ -242,8 +289,8 @@ def create(
     *,
     revert_of: uuid.UUID | None = None,
 ) -> Any:
-    ctx.require(library_id, spec.write_role)
     clean = _parse(spec.create_schema, data, partial=False)
+    _require_write(ctx, spec, library_id, None, clean)
     _validate_refs(ctx, spec, library_id, clean)
     if spec.validate:
         spec.validate(ctx, library_id, clean, None)
@@ -270,6 +317,7 @@ def update(
     if expected_version is not None and obj.version != expected_version:
         raise Conflict("record was changed", current_version=obj.version)
     clean = _parse(spec.update_schema, data, partial=True)
+    _require_write(ctx, spec, library_id, obj, clean)
     _validate_refs(ctx, spec, library_id, clean)
     if spec.validate:
         spec.validate(ctx, library_id, clean, obj)
@@ -305,6 +353,7 @@ def delete(
     """Soft delete (moves the record to trash)."""
     ctx.require(library_id, spec.write_role)
     obj = load(ctx, spec, library_id, entity_id)
+    _require_write(ctx, spec, library_id, obj, {})
     if expected_version is not None and obj.version != expected_version:
         raise Conflict("record was changed", current_version=obj.version)
     if spec.in_use:
@@ -337,6 +386,7 @@ def restore(
 ) -> Any:
     ctx.require(library_id, spec.write_role)
     obj = load(ctx, spec, library_id, entity_id, include_deleted=True)
+    _require_write(ctx, spec, library_id, obj, {})
     if obj.deleted_at is None:
         return obj
     # References may point at records that were deleted meanwhile.
@@ -361,7 +411,13 @@ def history_for(
     before: datetime | None = None,
 ) -> list[HistoryEntry]:
     ctx.require(library_id, Role.viewer)
-    stmt = select(HistoryEntry).where(HistoryEntry.library_id == library_id)
+    stmt = select(HistoryEntry).where(
+        HistoryEntry.library_id == library_id,
+        or_(
+            HistoryEntry.owner_user_id.is_(None),
+            HistoryEntry.owner_user_id == ctx.actor.user_id,
+        ),
+    )
     if entity_type:
         stmt = stmt.where(HistoryEntry.entity_type == entity_type)
     if entity_id:
