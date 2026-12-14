@@ -112,6 +112,7 @@ Princípy:
 | 2026-12-14 | MCP: `list_shelf_photos`, `get_shelf_photo` (obrázok max. 1568 px, JPEG), `set_shelf_photo_status` (jediný priamy zápis cez MCP) a prompt `process_shelf_photos` | |
 | 2026-12-14 | Na mobile je **zoomovanie vypnuté** (viewport `maximum-scale=1, user-scalable=no`, bez dvojklepnutia), polia formulárov majú na dotykových zariadeniach 16 px | Na želanie vlastníka: aplikácia sa správa ako natívna a pri ťuknutí do poľa sa nezväčší. Odchýlka od WCAG 1.4.4 (zväčšenie textu ostáva cez nastavenia písma v systéme); Safari na iPhone zväčšenie prstami povolí vždy |
 | 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
+| 2026-12-14 | Obálky knih len cez verejné **/api/cover** (obrázok podľa ISBN, najviac 170×240 px); obálku stiahneme raz a uložíme. Pri hľadaní podľa názvu sa obálka dopĺňa pre výsledky s ISBN (najviac 10) | Údajové API /api/books odpovedá len knižniciam s registrovanou IP adresou. Podmienky požadujú pri zobrazovaní v katalógu registráciu adresy (referer): pred verejným vydaním overiť |
 
 ## 3. Architektúra a technológie
 
@@ -543,7 +544,8 @@ zvýrazneným chrbtom. Na mobile priamo z detailu a z výsledku skenovania.
 
 - **Poskytovatelia** (rozhranie pre doplnenie ďalších): Google Books (API kľúč
   v nastaveniach), Open Library (identifikácia aplikácie v User-Agent
-  s kontaktom z nastavení), Obálky knih (overiť podmienky použitia).
+  s kontaktom z nastavení), Obálky knih (len obálky podľa ISBN cez verejné
+  /api/cover; prázdny priehľadný obrázok znamená, že obálka chýba).
 - **Podľa ISBN**: všetci poskytovatelia paralelne, výsledky sa zlúčia (pravidlá
   priority po poliach; obálka v najlepšej kvalite).
 - **Podľa názvu/autora**: kandidáti z Google Books a Open Library, používateľ
@@ -767,4 +769,4 @@ aby sa aplikácia dala používať čo najskôr.
 
 ## 19. Otvorené otázky
 
-- Podmienky použitia API Obálky knih – overiť pred implementáciou M2.
+- Podmienky použitia Obálky knih (registrácia adresy katalógu) – overiť pred verejným vydaním.

@@ -49,6 +49,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 ### Behoben
 
 - Die Buchsuche in Google Books funktioniert wieder. Bisher blieb jede Suche ohne Ergebnis.
+- Cover slowakischer und tschechischer Bücher werden von Obálky knih geladen, auch bei der Suche nach Titel.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.

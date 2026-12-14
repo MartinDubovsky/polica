@@ -4,6 +4,7 @@ from typing import Any
 import httpx
 from PIL import Image
 
+from polica.metadata.providers import ObalkyKnih
 from tests.conftest import Client, FakeUpstream
 
 
@@ -180,20 +181,14 @@ def test_quick_add_with_metadata_and_cover(
         },
     )
     upstream.add(
-        "cache.obalkyknih.cz/api",
-        lambda r: httpx.Response(
-            200, json=[{"cover_medium_url": "https://cache.obalkyknih.cz/file/cover/1/medium"}]
-        ),
-    )
-    upstream.add(
-        "cache.obalkyknih.cz/file",
+        "cache.obalkyknih.cz/api/cover",
         lambda r: httpx.Response(200, content=_jpeg(), headers={"content-type": "image/jpeg"}),
     )
     meta = admin.get(_url(library, "metadata/isbn/80-556-0410-X")).json()
     assert meta["title"] == "Malý princ"
     assert meta["isbn13"] == "9788055604107"
     assert meta["published_year"] == 2015
-    assert meta["cover_urls"][0].startswith("https://cache.obalkyknih.cz/")
+    assert meta["cover_urls"][0].startswith("https://cache.obalkyknih.cz/api/cover?")
 
     r = admin.post(
         _url(library, "books"),
@@ -235,6 +230,62 @@ def test_quick_add_with_metadata_and_cover(
     assert admin.post(_url(library, f"history/{second}/revert")).status_code == 200
     assert admin.post(_url(library, f"history/{added['group_id']}/revert")).status_code == 200
     assert admin.get(_url(library, "works")).json()["items"] == []
+
+
+def _gif(size: int) -> bytes:
+    buf = io.BytesIO()
+    Image.new("P", (size, size)).save(buf, "GIF", transparency=0)
+    return buf.getvalue()
+
+
+def test_obalky_knih_covers(admin: Client, library: str, upstream: FakeUpstream) -> None:
+    upstream.json(
+        "googleapis.com/books",
+        {
+            "items": [
+                {
+                    "id": "g1",
+                    "volumeInfo": {
+                        "title": "Kniha s obálkou",
+                        "industryIdentifiers": [{"type": "ISBN_13", "identifier": "9788055604107"}],
+                    },
+                },
+                {
+                    "id": "g2",
+                    "volumeInfo": {
+                        "title": "Kniha bez obálky",
+                        "industryIdentifiers": [{"type": "ISBN_13", "identifier": "9780747532699"}],
+                    },
+                },
+                {"id": "g3", "volumeInfo": {"title": "Kniha bez ISBN"}},
+            ]
+        },
+    )
+
+    def cover(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["type"] == "medium"
+        assert request.url.params["keywords"] == ""
+        found = "9788055604107" in request.url.params["multi"]
+        # a missing cover is a tiny transparent GIF, not a 404
+        data = _jpeg() if found else _gif(1)
+        kind = "image/jpeg" if found else "image/gif"
+        return httpx.Response(200, content=data, headers={"content-type": kind})
+
+    upstream.add("cache.obalkyknih.cz/api/cover", cover)
+
+    # title search: covers for results with an ISBN
+    results = admin.get(_url(library, "metadata/search?q=kniha")).json()
+    by_title = {r["title"]: r["cover_urls"] for r in results}
+    assert by_title["Kniha s obálkou"][0].startswith("https://cache.obalkyknih.cz/api/cover?")
+    assert by_title["Kniha bez obálky"] == []
+    assert by_title["Kniha bez ISBN"] == []
+
+    # ISBN lookup: the placeholder is not offered as a cover
+    meta = admin.get(_url(library, "metadata/isbn/9780747532699")).json()
+    assert meta["cover_urls"] == []
+    # and the cover preview of a placeholder is "not found"
+    url = ObalkyKnih.cover_url("9780747532699")
+    assert admin.get(_url(library, "metadata/cover"), params={"url": url}).status_code == 404
 
 
 def test_upload_rejects_non_image(admin: Client, library: str) -> None:

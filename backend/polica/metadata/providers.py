@@ -2,7 +2,7 @@
 
 * Google Books – best free coverage incl. Slovak/Czech; small cover thumbnails.
 * Open Library – open data, covers; strong for English books.
-* Obálky knih – covers (and some data) for Czech and Slovak books.
+* Obálky knih – covers for Czech and Slovak books (by ISBN only).
 
 Each provider returns ``BookMetadata`` or an empty list; network errors are
 raised as ``UpstreamError`` and handled by the caller.
@@ -11,6 +11,7 @@ raised as ``UpstreamError`` and handled by the caller.
 import json
 import re
 from typing import Any, Protocol
+from urllib.parse import urlencode
 
 from polica import isbn as isbnlib
 from polica.metadata.http import SafeHttp
@@ -177,38 +178,35 @@ class OpenLibrary:
 
 
 class ObalkyKnih:
-    """Covers for Czech and Slovak books. Terms of use: verify before public release."""
+    """Covers for Czech and Slovak books.
+
+    The metadata API (/api/books) answers only libraries with a registered IP
+    address, so only the public cover API is used: one image per ISBN, at most
+    170x240 px. A missing cover comes back as a tiny transparent GIF, which
+    ``SafeHttp.get_image`` drops. Covers are downloaded once and stored.
+    """
 
     name = "obalky_knih"
-    URL = "https://cache.obalkyknih.cz/api/books"
+    URL = "https://cache.obalkyknih.cz/api/cover"
 
     def __init__(self, http: SafeHttp) -> None:
         self.http = http
 
+    @classmethod
+    def cover_url(cls, isbn13: str) -> str:
+        multi = json.dumps({"isbn": isbn13}, separators=(",", ":"))
+        # keywords is mandatory; empty when there is no reader search phrase
+        return f"{cls.URL}?{urlencode({'multi': multi, 'type': 'medium', 'keywords': ''})}"
+
     def by_isbn(self, isbn13: str) -> BookMetadata | None:
-        data = self.http.get_json(
-            self.URL, {"multi": json.dumps([{"isbn": isbn13}], separators=(",", ":"))}
-        )
-        if not isinstance(data, list) or not data or not isinstance(data[0], dict):
-            return None
-        rec = data[0]
-        covers = [
-            url
-            for key in (
-                "cover_preview510_url",
-                "cover_medium_url",
-                "cover_thumbnail_url",
-                "cover_icon_url",
-            )
-            if (url := _str(rec.get(key)))
-        ]
-        if not covers:
+        url = self.cover_url(isbn13)
+        if not self.http.get_image(url):
             return None
         return BookMetadata(
             source="obalky_knih",
             isbn13=isbn13,
             isbn10=isbnlib.to_isbn10(isbn13),
-            cover_urls=[u.replace("http://", "https://", 1) for u in covers],
+            cover_urls=[url],
         )
 
     def search(self, query: str, limit: int) -> list[BookMetadata]:

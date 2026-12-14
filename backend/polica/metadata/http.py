@@ -3,11 +3,13 @@
 Redirects are followed manually so that every hop is checked against the list.
 """
 
+import io
 import logging
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 import httpx
+from PIL import Image
 
 from polica.services.errors import InvalidInput, UpstreamError
 
@@ -27,6 +29,8 @@ ALLOWED_HOSTS: tuple[str, ...] = (
 MAX_JSON_BYTES = 5 * 1024 * 1024
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 MAX_REDIRECTS = 3
+# Images smaller than this are placeholders ("no cover"), not real covers.
+MIN_COVER_SIDE = 20
 
 
 def host_allowed(url: str) -> bool:
@@ -117,4 +121,14 @@ class SafeHttp:
             raise UpstreamError("upstream error", status=resp.status_code)
         if not resp.headers.get("content-type", "").startswith("image/"):
             return None
+        if _is_placeholder(resp.content):
+            return None
         return resp.content
+
+
+def _is_placeholder(data: bytes) -> bool:
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            return min(img.size) < MIN_COVER_SIDE
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return False  # not decodable here; the image store validates it properly

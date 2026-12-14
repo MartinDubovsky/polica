@@ -29,6 +29,10 @@ FIELD_PRIORITY: dict[str, tuple[str, ...]] = {
 }
 # Covers: Obálky knih has the best scans for CZ/SK books, then Open Library, then Google.
 COVER_PRIORITY = ("obalky_knih", "open_library", "google_books")
+# Title search: how many results with an ISBN get a cover from Obálky knih, and in how
+# many parallel requests.
+OBALKY_SEARCH_COVERS = 10
+OBALKY_WORKERS = 5
 
 
 class MetadataService:
@@ -77,7 +81,28 @@ class MetadataService:
                     continue
                 seen.add(key)
                 out.append(item)
-        return out[: limit * 2]
+        out = out[: limit * 2]
+        self._add_obalky_covers(out)
+        return out
+
+    def _add_obalky_covers(self, results: list[BookMetadata]) -> None:
+        """Obálky knih cannot search by title: ask for the covers of results with an ISBN."""
+        obalky = next((p for p in self.providers if isinstance(p, ObalkyKnih)), None)
+        todo = [r for r in results if r.isbn13][:OBALKY_SEARCH_COVERS]
+        if obalky is None or not todo:
+            return
+
+        def cover(isbn13: str) -> BookMetadata | None:
+            try:
+                return obalky.by_isbn(isbn13)
+            except ServiceError:
+                return None
+
+        with ThreadPoolExecutor(max_workers=OBALKY_WORKERS) as pool:
+            found = list(pool.map(cover, [r.isbn13 or "" for r in todo]))
+        for result, hit in zip(todo, found, strict=True):
+            if hit:
+                result.cover_urls = [*hit.cover_urls, *result.cover_urls]
 
     def _run[T](self, fn: Callable[[Provider], T | None]) -> list[T | None]:
         def safe(p: Provider) -> T | None:

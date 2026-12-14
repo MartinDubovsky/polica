@@ -49,6 +49,7 @@ Versions are named by their release date (YYYY.MM.DD).
 ### Fixed
 
 - Book lookups in Google Books work again. Until now every search came back empty.
+- Covers of Slovak and Czech books are downloaded from Obálky knih, also when searching by title.
 
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.
