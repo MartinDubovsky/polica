@@ -62,6 +62,8 @@ class AddBook(BaseModel):
     edition_id: uuid.UUID | None = None
     edition: dict[str, Any] | None = None  # fields of EditionCreate; "isbn" accepted
     cover_url: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    # an uploaded cover (a photo of the book); wins over cover_url
+    cover_id: uuid.UUID | None = None
     item: dict[str, Any] | None = None  # fields of ItemCreate
 
 
@@ -130,6 +132,8 @@ def add_book(
             EditionCreate.model_validate(edition_data)
         except ValidationError as exc:
             raise InvalidInput("invalid edition", errors=exc.errors(include_url=False)) from exc
+        if payload.cover_id and "cover_id" not in edition_data:
+            edition_data["cover_id"] = payload.cover_id
         if payload.cover_url and fetch_cover and "cover_id" not in edition_data:
             cover_id = fetch_cover(payload.cover_url)
             if cover_id:

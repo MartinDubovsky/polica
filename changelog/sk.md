@@ -56,6 +56,19 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - E-mail (voliteľný, ak správca servera nastaví SMTP): raz denne súhrn toho, čo je nové – každá vec príde len raz; v nastaveniach účtu sa dá vypnúť. Pozvánku do knižnice s e-mailovou adresou Polica rovno pošle. Správca servera vidí nastavenie e-mailu a môže poslať skúšobný e-mail.
 - Export celej knižnice v nastaveniach knižnice: jeden ZIP so všetkými záznamami (JSON aj tabuľky CSV) a obrázkami, ktorý sa dá otvoriť aj bez Polica. Pri zakladaní novej knižnice ho môžeš naimportovať – napríklad na presun na iný server; celý import sa dá vrátiť v histórii.
 - Import kníh z tabuľky CSV (Excel, Google Tabuľky, iná aplikácia): stĺpce priradíš poliam knihy (Polica navrhne priradenie podľa hlavičiek), skontroluješ, koľko kníh pribudne, čo sa preskočí ako duplicita a ktoré riadky majú chybu, a pridáš. Autori, série a police sa nájdu podľa mena; celý import sa dá vrátiť jedným krokom.
+- Pridanie knihy podľa obálky: odfoť prednú stranu, Polica z nej prečíta názov a autora, vyhľadá knihu a tvoja fotka bude jej obálkou.
+- Obálku môžeš odfotiť mobilom, vybrať zo súboru, pretiahnuť myšou alebo vložiť cez Ctrl+V. Stačí označiť jej štyri rohy – šikmo odfotenú obálku narovnáme.
+- Skenovanie ISBN funguje aj na iPhone a iPade a v prehliadačoch bez vlastnej čítačky čiarových kódov.
+- Výber viacerých kníh: Ctrl (na Macu Cmd) + klik, Shift + klik pre rozsah, na mobile dlhé podržanie; „Vybrať všetko“ (Ctrl+A) označí všetky nájdené knihy, Esc výber zruší.
+- Tabuľka knižnice má ďalšie stĺpce – žánre, vydavateľ, ISBN, jazyk, strany, miesto, kto čítal, naposledy dočítané, hodnotenie a dátum pridania; podľa stĺpcov sa dá triediť.
+
+### Vylepšené
+
+- Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
+- Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.
+- Plynulé prechody medzi stránkami a jemnejšie animácie (rešpektujú nastavenie „obmedziť pohyb“).
+- Výberové krúžky neprekrývajú obálky; vybraná kniha sa jemne zmenší a dostane rámik. Hromadné úpravy sú v plávajúcom paneli dole.
+- Jednotné zaoblenia prepínačov a menu (vnútorné a vonkajšie rohy k sebe sedia).
 
 ### Opravené
 

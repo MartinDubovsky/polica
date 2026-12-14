@@ -349,7 +349,7 @@
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
 						<DropdownMenu.Content
-							class="z-50 max-h-80 min-w-56 overflow-y-auto rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
+							class="menu max-h-[min(20rem,var(--bits-floating-available-height,20rem))] overflow-y-auto"
 							sideOffset={6}
 							align="start"
 						>
@@ -357,7 +357,7 @@
 								<DropdownMenu.CheckboxItem
 									checked={d.lists.some((x) => x.id === l.id)}
 									onCheckedChange={(on) => toggleList(l, on)}
-									class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+									class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 								>
 									{#snippet children({ checked })}
 										<span
@@ -375,7 +375,7 @@
 									class="my-1 h-px bg-outline-variant"
 								/>{/if}
 							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 								onSelect={() => {
 									newListName = '';
 									newListOpen = true;
@@ -418,232 +418,247 @@
 				</p>
 			{/if}
 
-			<ReadingsSection
-				libraryId={lib.id}
-				workId={w.id}
-				readings={d.readings}
-				{people}
-				{me}
-				onchange={reload}
-			/>
-
-			<NotesSection
-				libraryId={lib.id}
-				workId={w.id}
-				notes={d.notes}
-				editions={d.editions}
-				{people}
-				{me}
-				onchange={reload}
-			/>
-
-			<!-- editions and copies -->
-			<section class="mt-8" aria-labelledby="editions-h">
-				<div class="mb-3 flex items-center justify-between">
-					<h2 id="editions-h" class="text-headline-md">{m.editions_and_copies()}</h2>
-					{#if canEdit()}
-						<button
-							class="btn-ghost"
-							onclick={() => (editionDialog = { open: true, edition: null })}
-						>
-							<Plus size={16} aria-hidden="true" />{m.add_edition()}
-						</button>
-					{/if}
+			<!-- on very wide screens the notes get a column of their own -->
+			<div
+				class="3xl:grid 3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] 3xl:items-start 3xl:gap-x-10"
+			>
+				<div class="min-w-0 3xl:col-start-1">
+					<ReadingsSection
+						libraryId={lib.id}
+						workId={w.id}
+						readings={d.readings}
+						{people}
+						{me}
+						onchange={reload}
+					/>
 				</div>
-				<div class="flex flex-col gap-3">
-					{#each d.editions as e (e.id)}
-						{@const digital = e.format === 'ebook' || e.format === 'audiobook'}
-						<article class="card p-4">
-							<div class="flex flex-wrap items-start justify-between gap-2">
-								<div class="min-w-0">
-									<div class="flex items-center gap-2 text-label-lg text-on-surface">
-										<FormatIcon format={e.format ?? ''} size={18} />{formatLabel(e.format ?? '')}
-										{#if e.edition_statement}<span class="text-on-surface-variant">
-												· {e.edition_statement}
-											</span>{/if}
-									</div>
-									<div class="mt-1 text-body-md text-on-surface-variant">
-										{[
-											e.publisher,
-											e.published_year,
-											e.language?.toUpperCase(),
-											e.page_count ? m.n_pages({ n: e.page_count }) : null,
-											duration(e.duration_seconds),
-											e.binding
-										]
-											.filter(Boolean)
-											.join(' · ')}
-									</div>
-									{#if e.isbn13}<div
-											class="mt-0.5 text-body-sm text-on-surface-variant tabular-nums"
-										>
-											ISBN {e.isbn13}
-										</div>{/if}
-								</div>
-								{#if canEdit()}
-									<div class="flex gap-1">
-										<button
-											class="btn-icon"
-											aria-label={m.edit_edition()}
-											onclick={() => (editionDialog = { open: true, edition: e })}
-										>
-											<Pencil size={16} />
-										</button>
-										<button
-											class="btn-icon"
-											aria-label={m.delete_edition()}
-											onclick={() =>
-												remove(
-													'/api/v1/libraries/{library_id}/editions/{entity_id}',
-													'/api/v1/libraries/{library_id}/editions/{entity_id}/restore',
-													e.id,
-													e.version
-												)}
-										>
-											<Trash size={16} />
-										</button>
-									</div>
-								{/if}
-							</div>
-
-							<ul
-								class="mt-3 flex flex-col divide-y divide-outline-variant border-t border-outline-variant"
-							>
-								{#each itemsOf(e.id) as it (it.id)}
-									<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-										<span class="badge bg-surface-container text-on-surface">
-											{ownershipLabel(it.ownership ?? 'owned')}
-										</span>
-										{#if shelfPath(it.shelf_id)}
-											<a
-												class="inline-flex items-center gap-1 text-body-md text-primary-deep hover:underline"
-												href={bookcaseHref(lib.id, bookcaseOf(it.shelf_id)!, it.id)}
-												title={m.where_is_it()}
-											>
-												<MapPin size={15} aria-hidden="true" />{shelfPath(it.shelf_id)}
-											</a>
-										{:else if !digital}
-											<span class="text-body-md text-on-surface-variant">{m.no_location()}</span>
-										{/if}
-										{#if it.condition}<span class="text-body-sm text-on-surface-variant">
-												{conditionLabel(it.condition)}
-											</span>{/if}
-										{#if it.signed}<span
-												class="badge bg-warning-container text-on-warning-container"
-											>
-												{m.field_signed()}
-											</span>{/if}
-										{#if it.first_edition}<span
-												class="badge bg-warning-container text-on-warning-container"
-											>
-												{m.field_first_edition()}
-											</span>{/if}
-										{#if it.acquired_on}<span class="text-body-sm text-on-surface-variant">
-												{formatDate(it.acquired_on)}
-											</span>{/if}
-										{#if openLoan(it.id)}
-											{@const ln = openLoan(it.id)!}
-											<span
-												class="badge {ln.due_on && ln.due_on < todayIso
-													? 'bg-error-container text-on-error-container'
-													: 'bg-warning-container text-on-warning-container'}"
-											>
-												{ln.direction === 'out'
-													? m.loan_lent_to({ name: personName(ln.person_id) })
-													: m.loan_borrowed_from({
-															name: personName(ln.person_id)
-														})}{#if ln.due_on}&nbsp;·
-													{m.loan_until({ date: formatDay(ln.due_on) })}{/if}
-											</span>
-										{/if}
-										{#if it.note}<span class="w-full text-body-sm text-on-surface-variant">
-												{it.note}
-											</span>{/if}
-										{#if canEdit()}
-											<span class="ml-auto flex gap-1">
-												{#if openLoan(it.id)}
-													{@const ln = openLoan(it.id)!}
-													<button
-														class="btn-ghost min-h-8 px-2 text-label-md"
-														onclick={() => returnLoan(ln)}
-													>
-														<Undo2 size={15} aria-hidden="true" />{m.loan_mark_returned()}
-													</button>
-													<button
-														class="btn-icon size-8"
-														aria-label={m.loan_edit()}
-														onclick={() =>
-															(loanDialog = {
-																open: true,
-																itemId: it.id,
-																loan: ln,
-																direction: 'out'
-															})}
-													>
-														<HandHelping size={15} />
-													</button>
-												{:else if !digital}
-													<button
-														class="btn-ghost min-h-8 px-2 text-label-md"
-														onclick={() =>
-															(loanDialog = {
-																open: true,
-																itemId: it.id,
-																loan: null,
-																direction: ['borrowed', 'library_loan'].includes(it.ownership ?? '')
-																	? 'in'
-																	: 'out'
-															})}
-													>
-														<HandHelping size={15} aria-hidden="true" />{(it.ownership ??
-															'owned') === 'owned'
-															? m.loan_lend()
-															: m.loan_record()}
-													</button>
-												{/if}
-												<button
-													class="btn-icon size-8"
-													aria-label={m.edit_copy()}
-													onclick={() =>
-														(itemDialog = { open: true, editionId: e.id, digital, item: it })}
-												>
-													<Pencil size={15} />
-												</button>
-												<button
-													class="btn-icon size-8"
-													aria-label={m.delete_copy()}
-													onclick={() =>
-														remove(
-															'/api/v1/libraries/{library_id}/items/{entity_id}',
-															'/api/v1/libraries/{library_id}/items/{entity_id}/restore',
-															it.id,
-															it.version
-														)}
-												>
-													<Trash size={15} />
-												</button>
-											</span>
-										{/if}
-									</li>
-								{:else}
-									<li class="py-2.5 text-body-md text-on-surface-variant">{m.no_copies()}</li>
-								{/each}
-							</ul>
+				<div class="min-w-0 3xl:col-start-2 3xl:row-span-2 3xl:row-start-1">
+					<NotesSection
+						libraryId={lib.id}
+						workId={w.id}
+						notes={d.notes}
+						editions={d.editions}
+						{people}
+						{me}
+						onchange={reload}
+					/>
+				</div>
+				<div class="min-w-0 3xl:col-start-1">
+					<!-- editions and copies -->
+					<section class="mt-8" aria-labelledby="editions-h">
+						<div class="mb-3 flex items-center justify-between">
+							<h2 id="editions-h" class="text-headline-md">{m.editions_and_copies()}</h2>
 							{#if canEdit()}
 								<button
-									class="btn-ghost mt-1 -ml-2 min-h-8 px-2 text-label-md"
-									onclick={() =>
-										(itemDialog = { open: true, editionId: e.id, digital, item: null })}
+									class="btn-ghost"
+									onclick={() => (editionDialog = { open: true, edition: null })}
 								>
-									<Plus size={15} aria-hidden="true" />{m.add_copy()}
+									<Plus size={16} aria-hidden="true" />{m.add_edition()}
 								</button>
 							{/if}
-						</article>
-					{:else}
-						<p class="text-body-md text-on-surface-variant">{m.no_editions()}</p>
-					{/each}
+						</div>
+						<div class="flex flex-col gap-3">
+							{#each d.editions as e (e.id)}
+								{@const digital = e.format === 'ebook' || e.format === 'audiobook'}
+								<article class="card p-4">
+									<div class="flex flex-wrap items-start justify-between gap-2">
+										<div class="min-w-0">
+											<div class="flex items-center gap-2 text-label-lg text-on-surface">
+												<FormatIcon format={e.format ?? ''} size={18} />{formatLabel(
+													e.format ?? ''
+												)}
+												{#if e.edition_statement}<span class="text-on-surface-variant">
+														· {e.edition_statement}
+													</span>{/if}
+											</div>
+											<div class="mt-1 text-body-md text-on-surface-variant">
+												{[
+													e.publisher,
+													e.published_year,
+													e.language?.toUpperCase(),
+													e.page_count ? m.n_pages({ n: e.page_count }) : null,
+													duration(e.duration_seconds),
+													e.binding
+												]
+													.filter(Boolean)
+													.join(' · ')}
+											</div>
+											{#if e.isbn13}<div
+													class="mt-0.5 text-body-sm text-on-surface-variant tabular-nums"
+												>
+													ISBN {e.isbn13}
+												</div>{/if}
+										</div>
+										{#if canEdit()}
+											<div class="flex gap-1">
+												<button
+													class="btn-icon"
+													aria-label={m.edit_edition()}
+													onclick={() => (editionDialog = { open: true, edition: e })}
+												>
+													<Pencil size={16} />
+												</button>
+												<button
+													class="btn-icon"
+													aria-label={m.delete_edition()}
+													onclick={() =>
+														remove(
+															'/api/v1/libraries/{library_id}/editions/{entity_id}',
+															'/api/v1/libraries/{library_id}/editions/{entity_id}/restore',
+															e.id,
+															e.version
+														)}
+												>
+													<Trash size={16} />
+												</button>
+											</div>
+										{/if}
+									</div>
+
+									<ul
+										class="mt-3 flex flex-col divide-y divide-outline-variant border-t border-outline-variant"
+									>
+										{#each itemsOf(e.id) as it (it.id)}
+											<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+												<span class="badge bg-surface-container text-on-surface">
+													{ownershipLabel(it.ownership ?? 'owned')}
+												</span>
+												{#if shelfPath(it.shelf_id)}
+													<a
+														class="inline-flex items-center gap-1 text-body-md text-primary-deep hover:underline"
+														href={bookcaseHref(lib.id, bookcaseOf(it.shelf_id)!, it.id)}
+														title={m.where_is_it()}
+													>
+														<MapPin size={15} aria-hidden="true" />{shelfPath(it.shelf_id)}
+													</a>
+												{:else if !digital}
+													<span class="text-body-md text-on-surface-variant">
+														{m.no_location()}
+													</span>
+												{/if}
+												{#if it.condition}<span class="text-body-sm text-on-surface-variant">
+														{conditionLabel(it.condition)}
+													</span>{/if}
+												{#if it.signed}<span
+														class="badge bg-warning-container text-on-warning-container"
+													>
+														{m.field_signed()}
+													</span>{/if}
+												{#if it.first_edition}<span
+														class="badge bg-warning-container text-on-warning-container"
+													>
+														{m.field_first_edition()}
+													</span>{/if}
+												{#if it.acquired_on}<span class="text-body-sm text-on-surface-variant">
+														{formatDate(it.acquired_on)}
+													</span>{/if}
+												{#if openLoan(it.id)}
+													{@const ln = openLoan(it.id)!}
+													<span
+														class="badge {ln.due_on && ln.due_on < todayIso
+															? 'bg-error-container text-on-error-container'
+															: 'bg-warning-container text-on-warning-container'}"
+													>
+														{ln.direction === 'out'
+															? m.loan_lent_to({ name: personName(ln.person_id) })
+															: m.loan_borrowed_from({
+																	name: personName(ln.person_id)
+																})}{#if ln.due_on}&nbsp;·
+															{m.loan_until({ date: formatDay(ln.due_on) })}{/if}
+													</span>
+												{/if}
+												{#if it.note}<span class="w-full text-body-sm text-on-surface-variant">
+														{it.note}
+													</span>{/if}
+												{#if canEdit()}
+													<span class="ml-auto flex gap-1">
+														{#if openLoan(it.id)}
+															{@const ln = openLoan(it.id)!}
+															<button
+																class="btn-ghost min-h-8 px-2 text-label-md"
+																onclick={() => returnLoan(ln)}
+															>
+																<Undo2 size={15} aria-hidden="true" />{m.loan_mark_returned()}
+															</button>
+															<button
+																class="btn-icon size-8"
+																aria-label={m.loan_edit()}
+																onclick={() =>
+																	(loanDialog = {
+																		open: true,
+																		itemId: it.id,
+																		loan: ln,
+																		direction: 'out'
+																	})}
+															>
+																<HandHelping size={15} />
+															</button>
+														{:else if !digital}
+															<button
+																class="btn-ghost min-h-8 px-2 text-label-md"
+																onclick={() =>
+																	(loanDialog = {
+																		open: true,
+																		itemId: it.id,
+																		loan: null,
+																		direction: ['borrowed', 'library_loan'].includes(
+																			it.ownership ?? ''
+																		)
+																			? 'in'
+																			: 'out'
+																	})}
+															>
+																<HandHelping size={15} aria-hidden="true" />{(it.ownership ??
+																	'owned') === 'owned'
+																	? m.loan_lend()
+																	: m.loan_record()}
+															</button>
+														{/if}
+														<button
+															class="btn-icon size-8"
+															aria-label={m.edit_copy()}
+															onclick={() =>
+																(itemDialog = { open: true, editionId: e.id, digital, item: it })}
+														>
+															<Pencil size={15} />
+														</button>
+														<button
+															class="btn-icon size-8"
+															aria-label={m.delete_copy()}
+															onclick={() =>
+																remove(
+																	'/api/v1/libraries/{library_id}/items/{entity_id}',
+																	'/api/v1/libraries/{library_id}/items/{entity_id}/restore',
+																	it.id,
+																	it.version
+																)}
+														>
+															<Trash size={15} />
+														</button>
+													</span>
+												{/if}
+											</li>
+										{:else}
+											<li class="py-2.5 text-body-md text-on-surface-variant">{m.no_copies()}</li>
+										{/each}
+									</ul>
+									{#if canEdit()}
+										<button
+											class="btn-ghost mt-1 -ml-2 min-h-8 px-2 text-label-md"
+											onclick={() =>
+												(itemDialog = { open: true, editionId: e.id, digital, item: null })}
+										>
+											<Plus size={15} aria-hidden="true" />{m.add_copy()}
+										</button>
+									{/if}
+								</article>
+							{:else}
+								<p class="text-body-md text-on-surface-variant">{m.no_editions()}</p>
+							{/each}
+						</div>
+					</section>
 				</div>
-			</section>
+			</div>
 		</div>
 	</div>
 </div>

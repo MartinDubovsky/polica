@@ -140,7 +140,7 @@ def test_work_detail_and_locations(admin: Client, library: str) -> None:
 def test_browse_idor(admin: Client, library: str, outsider: Client) -> None:
     data = _setup(admin, library)
     work_id = data["prince"]["id"]
-    for path in ("browse", "locations", f"works/{work_id}/detail", "wishes/overview"):
+    for path in ("browse", "browse/ids", "locations", f"works/{work_id}/detail", "wishes/overview"):
         assert outsider.get(_url(library, path)).status_code == 404, path
     own = outsider.get("/api/v1/libraries").json()[0]["id"]
     assert outsider.get(_url(own, f"works/{work_id}/detail")).status_code == 404
@@ -187,3 +187,24 @@ def test_wishes_overview(admin: Client, library: str, outsider: Client) -> None:
     assert rows[0]["work"]["authors"] == ["Antoine de Saint-Exupéry"]
     own = outsider.get("/api/v1/libraries").json()[0]["id"]
     assert outsider.get(_url(own, "wishes/overview")).json() == []
+
+
+def test_browse_details_for_table_columns(admin: Client, library: str) -> None:
+    data = _setup(admin, library)
+    plain = admin.get(_url(library, "browse")).json()["items"]
+    assert all(w["details"] is None for w in plain)
+    items = admin.get(_url(library, "browse"), params={"details": "true"}).json()["items"]
+    prince = next(w for w in items if w["id"] == data["prince"]["id"])
+    d = prince["details"]
+    assert d["isbns"] == ["9788055604107"]
+    assert d["locations"] == ["Obývačka › Biely regál › Tretia"]
+    assert d["read_by"] == []
+    assert d["added"]
+
+
+def test_browse_ids_for_select_all(admin: Client, library: str) -> None:
+    data = _setup(admin, library)
+    every = admin.get(_url(library, "browse/ids")).json()
+    assert every["total"] == len(every["ids"]) == admin.get(_url(library, "browse")).json()["total"]
+    some = admin.get(_url(library, "browse/ids"), params={"q": "princ"}).json()
+    assert some["ids"] == [data["prince"]["id"]]

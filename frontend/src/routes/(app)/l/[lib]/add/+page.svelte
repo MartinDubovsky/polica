@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Camera from '@lucide/svelte/icons/camera';
 	import Check from '@lucide/svelte/icons/check';
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import MapPin from '@lucide/svelte/icons/map-pin';
@@ -7,9 +8,10 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import BookForm from '#lib/components/BookForm.svelte';
+	import CoverInput from '#lib/components/CoverInput.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -24,7 +26,7 @@
 	let { data }: PageProps = $props();
 	const lib = $derived(data.library);
 
-	type Mode = 'scan' | 'search' | 'manual';
+	type Mode = 'scan' | 'cover' | 'search' | 'manual';
 	let mode = $state<Mode>(page.url.searchParams.get('scan') ? 'scan' : 'search');
 
 	// the book being added: metadata (or an empty form) + "do we have it?" result
@@ -110,8 +112,8 @@
 	// search by title / author in external sources
 	let q = $state('');
 	let results = $state<Schemas['BookMetadata'][] | null>(null);
-	async function searchMeta(e: SubmitEvent) {
-		e.preventDefault();
+	async function searchMeta(e?: SubmitEvent) {
+		e?.preventDefault();
 		if (q.trim().length < 2) return;
 		error = '';
 		looking = true;
@@ -167,16 +169,62 @@
 		}
 	}
 
+	// adding a book by a photo of its cover: read the text on it, then search
+	let photo = $state<string | null>(null);
+	let reading = $state(false);
+	async function coverTaken(mediaId: string) {
+		photo = mediaId;
+		error = '';
+		results = null;
+		reading = true;
+		q = '';
+		try {
+			const info = await api(
+				client.GET('/api/v1/libraries/{library_id}/ocr', {
+					params: { path: { library_id: lib.id } }
+				})
+			);
+			const langs = (['sk', 'cs', 'en', 'de'] as const).filter((l) => info.languages.includes(l));
+			if (langs.length) {
+				const out = await api(
+					client.POST('/api/v1/libraries/{library_id}/ocr', {
+						params: { path: { library_id: lib.id } },
+						body: { media_id: mediaId, languages: langs.slice(0, 3) }
+					})
+				);
+				q = coverQuery(out.text);
+			}
+		} catch {
+			/* no text: the search stays empty */
+		} finally {
+			reading = false;
+		}
+		if (q) await searchMeta();
+		else error = m.cover_no_text();
+	}
+
+	/** The words worth searching for: OCR of a cover is noisy (decorations, logos). */
+	function coverQuery(text: string): string {
+		return text
+			.split(/\s+/)
+			.map((w) => w.replace(/[^\p{L}\p{N}'’-]/gu, ''))
+			.filter((w) => /\p{L}{2,}/u.test(w))
+			.slice(0, 8)
+			.join(' ');
+	}
+
 	function setMode(next: Mode) {
 		mode = next;
 		error = '';
 		results = null;
 		holdings = [];
+		photo = null;
 		candidate = next === 'manual' ? { meta: null, key: ++key } : null;
 	}
 
 	const tabs: { mode: Mode; label: () => string; icon: typeof Search }[] = [
 		{ mode: 'scan', label: m.add_mode_scan, icon: ScanBarcode },
+		{ mode: 'cover', label: m.add_mode_cover, icon: Camera },
 		{ mode: 'search', label: m.add_mode_search, icon: Search },
 		{ mode: 'manual', label: m.add_mode_manual, icon: PenLine }
 	];
@@ -245,6 +293,46 @@
 					{/if}
 				</div>
 			</div>
+		{:else if mode === 'cover' && !photo}
+			<div class="mb-6 grid items-start gap-6 sm:grid-cols-[minmax(0,14rem)_1fr]">
+				<div class="mx-auto w-48 sm:w-full">
+					<CoverInput libraryId={lib.id} big onchange={coverTaken} />
+				</div>
+				<p class="max-w-prose text-body-lg text-on-surface-variant">{m.cover_mode_intro()}</p>
+			</div>
+		{:else if mode === 'cover' && photo && !candidate}
+			<div class="mb-6 flex items-start gap-4">
+				<img
+					src={mediaUrl(lib.id, photo, '200')}
+					alt={m.cover_yours()}
+					class="aspect-[2/3] w-16 shrink-0 rounded-sm object-cover shadow-cover animate-fade"
+				/>
+				<div class="flex min-w-0 flex-1 flex-col gap-2">
+					<form class="flex gap-2" role="search" onsubmit={searchMeta}>
+						<label class="sr-only" for="cover-q">{m.add_mode_search()}</label>
+						<input
+							id="cover-q"
+							class="input"
+							placeholder={reading ? m.cover_reading() : m.meta_search_placeholder()}
+							disabled={reading}
+							bind:value={q}
+						/>
+						<button class="btn-primary" type="submit" disabled={reading}>{m.search()}</button>
+					</form>
+					<p class="text-body-sm text-on-surface-variant">{m.cover_text_hint()}</p>
+					<div class="flex flex-wrap gap-2">
+						<button class="btn-ghost -ml-3 min-h-9" onclick={() => setMode('cover')}>
+							<Camera size={16} aria-hidden="true" />{m.cover_another()}
+						</button>
+						<button
+							class="btn-ghost min-h-9"
+							onclick={() => (candidate = { meta: null, key: ++key })}
+						>
+							<PenLine size={16} aria-hidden="true" />{m.add_mode_manual()}
+						</button>
+					</div>
+				</div>
+			</div>
 		{:else if mode === 'search' && !candidate}
 			<form class="mb-6 flex gap-2" role="search" onsubmit={searchMeta}>
 				<label class="sr-only" for="meta-q">{m.add_mode_search()}</label>
@@ -255,12 +343,16 @@
 
 		{#if error}<div class="mb-4"><Alert tone="warning">{error}</Alert></div>{/if}
 
-		{#if looking}
+		{#if looking || reading}
 			<Spinner />
-		{:else if mode === 'search' && !candidate && results}
+		{:else if (mode === 'search' || mode === 'cover') && !candidate && results}
 			{#if results.length === 0}
 				<EmptyState title={m.no_results()} text={m.meta_no_results()}>
-					<button class="btn-outline" onclick={() => setMode('manual')}>
+					<button
+						class="btn-outline"
+						onclick={() =>
+							mode === 'cover' ? (candidate = { meta: null, key: ++key }) : setMode('manual')}
+					>
 						{m.add_mode_manual()}
 					</button>
 				</EmptyState>
@@ -335,7 +427,7 @@
 							</button>
 						{/if}
 					</div>
-					<BookForm libraryId={lib.id} meta={candidate.meta} onadded={added} />
+					<BookForm libraryId={lib.id} meta={candidate.meta} {photo} onadded={added} />
 				</div>
 			{/key}
 		{/if}

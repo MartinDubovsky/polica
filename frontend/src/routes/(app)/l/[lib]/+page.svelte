@@ -1,7 +1,10 @@
 <script lang="ts">
 	import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
 	import ArrowUpNarrowWide from '@lucide/svelte/icons/arrow-up-narrow-wide';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import Check from '@lucide/svelte/icons/check';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import Download from '@lucide/svelte/icons/download';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -21,11 +24,13 @@
 	import ExportDialog from '#lib/components/ExportDialog.svelte';
 	import FacetFilter from '#lib/components/FacetFilter.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
+	import Flower from '#lib/components/Flower.svelte';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
 	import ListFilter from '#lib/components/ListFilter.svelte';
 	import ReadFilter from '#lib/components/ReadFilter.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import Spinner from '#lib/components/Spinner.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
+	import SelectBox from '#lib/components/SelectBox.svelte';
 	import ViewPills from '#lib/components/ViewPills.svelte';
 	import {
 		clean,
@@ -38,12 +43,20 @@
 		readQuick,
 		type Group
 	} from '#lib/filters.ts';
-	import { audienceLabel, books, errorMessage, FORMATS, formatLabel } from '#lib/i18n.ts';
+	import {
+		audienceLabel,
+		books,
+		errorMessage,
+		formatDate,
+		formatLabel,
+		formatNumber,
+		FORMATS
+	} from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { getLists, type WorkList } from '#lib/lists.ts';
-	import { getLocations, type LocationTree } from '#lib/locations.ts';
+	import type { LocationTree } from '#lib/locations.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getPeople, type Person } from '#lib/people.ts';
+	import type { Person } from '#lib/people.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -98,24 +111,21 @@
 	}
 
 	// ------------------------------------------------------------ choices for the filters
-	let locations = $state<LocationTree | null>(null);
-	let lists = $state<WorkList[]>([]);
-	let people = $state<Person[]>([]);
+	// loaded with the page (+page.ts), so the filter bar is complete at once
+	let locations = $state<LocationTree | null>(untrack(() => data.locations));
+	let lists = $state<WorkList[]>(untrack(() => data.lists));
+	let people = $state<Person[]>(untrack(() => data.people));
+	$effect(() => {
+		locations = data.locations;
+		lists = data.lists;
+		people = data.people;
+	});
 	const rooms = $derived(locations?.rooms ?? []);
 	const currentList = $derived(lists.find((l) => l.id === singleList) ?? null);
 	const loadLists = () =>
 		getLists(lib.id)
 			.then((l) => (lists = l))
 			.catch(() => (lists = []));
-	$effect(() => {
-		getLocations(lib.id)
-			.then((t) => (locations = t))
-			.catch(() => (locations = null));
-		void loadLists();
-		getPeople(lib.id)
-			.then((p) => (people = p))
-			.catch(() => (people = []));
-	});
 	const shelfName = $derived.by(() => {
 		for (const r of rooms)
 			for (const b of r.bookcases)
@@ -146,12 +156,65 @@
 		if (v.sort !== 'title') url.searchParams.set('sort', v.sort);
 		if (v.descending) url.searchParams.set('desc', '1');
 		if (v.mode === 'table') url.searchParams.set('view', 'table');
-		const cols = v.columns.filter((c): c is Column => (COLUMNS as readonly string[]).includes(c));
+		const cols = COLUMNS.filter((c) => v.columns.includes(c));
 		if (cols.length) {
 			columns = cols;
 			localStorage.setItem('polica.columns', JSON.stringify(cols));
 		}
 		void goto(url.pathname + url.search, { replace: true, reset: false });
+	}
+
+	// ------------------------------------------------------------ table columns
+	type ColumnDef = {
+		label: () => string;
+		/** share of the free width (the title has 2.4) */
+		width: number;
+		sort?: Sort;
+		numeric?: boolean;
+		/** needs the details of the works (browse?details=true) */
+		details?: boolean;
+	};
+	const COLUMN_DEFS = {
+		authors: { label: m.col_authors, width: 1.3, sort: 'author' },
+		series: { label: m.col_series, width: 1.1 },
+		year: { label: m.col_year, width: 0.55, sort: 'year', numeric: true },
+		formats: { label: m.col_formats, width: 0.75 },
+		copies: { label: m.col_copies, width: 0.6, numeric: true },
+		audience: { label: m.col_audience, width: 0.8 },
+		subjects: { label: m.export_col_subjects, width: 1.2, details: true },
+		publisher: { label: m.export_col_publisher, width: 1, details: true },
+		isbn: { label: m.export_col_isbn, width: 1, details: true, numeric: true },
+		language: { label: m.export_col_language, width: 0.6, details: true },
+		pages: { label: m.export_col_pages, width: 0.55, details: true, numeric: true },
+		location: { label: m.export_col_location, width: 1.5, details: true },
+		read_by: { label: m.export_col_read_by, width: 1.1, details: true },
+		last_read: { label: m.export_col_last_read, width: 0.9, details: true, numeric: true },
+		rating: { label: m.export_col_rating, width: 0.7, details: true, numeric: true },
+		added: { label: m.export_col_added, width: 0.8, sort: 'added', details: true, numeric: true }
+	} satisfies Record<string, ColumnDef>;
+	type Column = keyof typeof COLUMN_DEFS;
+	const COLUMNS = Object.keys(COLUMN_DEFS) as Column[];
+	const def = (c: Column): ColumnDef => COLUMN_DEFS[c];
+	const stored: unknown = JSON.parse(localStorage.getItem('polica.columns') ?? 'null');
+	let columns = $state<Column[]>(
+		Array.isArray(stored)
+			? COLUMNS.filter((c) => stored.includes(c))
+			: ['authors', 'series', 'year', 'formats', 'copies']
+	);
+	function toggleColumn(c: Column) {
+		columns = columns.includes(c)
+			? columns.filter((x) => x !== c)
+			: COLUMNS.filter((x) => x === c || columns.includes(x));
+		localStorage.setItem('polica.columns', JSON.stringify(columns));
+	}
+	const needDetails = $derived(view === 'table' && columns.some((c) => def(c).details));
+	// the checkbox, cover and title columns, then the chosen ones (desktop only)
+	const template = $derived(
+		`2rem 2.5rem minmax(0,2.4fr) ${columns.map((c) => `minmax(0,${def(c).width}fr)`).join(' ')}`
+	);
+	function sortBy(key: Sort) {
+		if (sort === key) setParam('desc', desc ? null : '1');
+		else setParams({ sort: key === 'title' ? null : key, desc: null });
 	}
 
 	// ------------------------------------------------------------ paged data
@@ -164,7 +227,8 @@
 		filter: tree.items.length ? JSON.stringify(tree) : undefined,
 		list: sort === 'list' && singleList ? [singleList] : [],
 		sort,
-		desc: desc || undefined
+		desc: desc || undefined,
+		details: needDetails || undefined
 	});
 	const reload = () => {
 		generation++;
@@ -260,41 +324,100 @@
 		});
 	});
 
-	// ------------------------------------------------------------ table columns
-	const COLUMNS = ['authors', 'series', 'year', 'formats', 'copies', 'audience'] as const;
-	type Column = (typeof COLUMNS)[number];
-	const columnLabel: Record<Column, () => string> = {
-		authors: m.col_authors,
-		series: m.col_series,
-		year: m.col_year,
-		formats: m.col_formats,
-		copies: m.col_copies,
-		audience: m.col_audience
-	};
-	let columns = $state<Column[]>(
-		JSON.parse(localStorage.getItem('polica.columns') ?? 'null') ?? [
-			'authors',
-			'series',
-			'year',
-			'formats',
-			'copies'
-		]
-	);
-	function toggleColumn(c: Column) {
-		columns = columns.includes(c)
-			? columns.filter((x) => x !== c)
-			: COLUMNS.filter((x) => x === c || columns.includes(x));
-		localStorage.setItem('polica.columns', JSON.stringify(columns));
-	}
-
 	// ------------------------------------------------------------ selection + bulk actions
+	// Ctrl/Cmd+click or the tick selects a book, Shift+click a range, a long
+	// press on a touch screen starts selecting; while some books are selected a
+	// plain click selects too. Escape clears the selection.
 	let selected = $state(new Set<string>());
+	let anchor: number | null = null;
+	const selecting = $derived(selected.size > 0);
 
-	function toggleSelect(id: string) {
+	function toggleSelect(id: string, index: number) {
 		const next = new Set(selected);
 		if (next.has(id)) next.delete(id);
 		else next.add(id);
 		selected = next;
+		anchor = index;
+	}
+
+	function selectRange(from: number, to: number) {
+		const next = new Set(selected);
+		for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+			const w = itemAt(i);
+			if (w) next.add(w.id);
+		}
+		selected = next;
+	}
+
+	/** The tick or a modified click: returns true when the click was used for selecting. */
+	function select(e: MouseEvent, id: string, index: number, plain = false): boolean {
+		if (!canEdit()) return false;
+		if (e.shiftKey && anchor !== null) selectRange(anchor, index);
+		else if (plain || e.ctrlKey || e.metaKey || selecting) toggleSelect(id, index);
+		else return false;
+		e.preventDefault();
+		e.stopPropagation();
+		return true;
+	}
+
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+	let pressStart: { x: number; y: number } | null = null;
+	let pressed = false;
+	function pressDown(e: PointerEvent, id: string, index: number) {
+		if (e.pointerType !== 'touch' || !canEdit()) return;
+		pressStart = { x: e.clientX, y: e.clientY };
+		pressed = false;
+		pressTimer = setTimeout(() => {
+			pressed = true;
+			toggleSelect(id, index);
+			navigator.vibrate?.(10);
+		}, 450);
+	}
+	function pressMove(e: PointerEvent) {
+		if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 8)
+			pressCancel();
+	}
+	function pressCancel() {
+		clearTimeout(pressTimer);
+		pressStart = null;
+	}
+	function open(e: MouseEvent, id: string, index: number) {
+		if (pressed) {
+			// the long press already selected the book; this is its release
+			pressed = false;
+			e.preventDefault();
+			return;
+		}
+		select(e, id, index);
+	}
+
+	/** Every book matching the filter, not only the loaded ones. */
+	async function selectAll() {
+		if (!canEdit()) return;
+		try {
+			const res = await api(
+				client.GET('/api/v1/libraries/{library_id}/browse/ids', {
+					params: { path: { library_id: lib.id }, query: { filter: query.filter } }
+				})
+			);
+			selected = new Set(res.ids);
+			if (res.total > res.ids.length)
+				toast(m.select_all_limited({ count: formatNumber(res.ids.length) }));
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
+	function keydown(e: KeyboardEvent) {
+		if (e.defaultPrevented) return;
+		const t = e.target as HTMLElement | null;
+		if (t?.closest('[role="dialog"], [role="menu"], input, textarea, select, [contenteditable]'))
+			return;
+		if (e.key === 'Escape' && selecting) selected = new Set();
+		else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && canEdit() && total) {
+			e.preventDefault();
+			void selectAll();
+		}
 	}
 
 	async function createList(name: string): Promise<WorkList> {
@@ -318,6 +441,7 @@
 </script>
 
 <svelte:head><title>{m.nav_library()} · {lib.name} · Polica</title></svelte:head>
+<svelte:window onkeydown={keydown} />
 
 <div class="page">
 	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -335,7 +459,7 @@
 			{:else}
 				<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_library()}</h1>
 			{/if}
-			<p class="mt-1 text-body-md text-on-surface-variant tabular-nums" aria-live="polite">
+			<p class="mt-1 min-h-6 text-body-md text-on-surface-variant tabular-nums" aria-live="polite">
 				{#if total !== null}{books(total)}{#if quick.q}&nbsp;· {m.search_for({
 							q: quick.q
 						})}{/if}{/if}
@@ -446,6 +570,40 @@
 		</div>
 
 		<div class="ml-auto flex items-center gap-1">
+			{#if view === 'table'}
+				<DropdownMenu.Root>
+					<DropdownMenu.Trigger class="btn-icon" aria-label={m.columns()} title={m.columns()}>
+						<Columns3 size={20} />
+					</DropdownMenu.Trigger>
+					<DropdownMenu.Portal>
+						<DropdownMenu.Content
+							class="menu max-h-[min(32rem,var(--bits-floating-available-height,70dvh))] min-w-52 overflow-y-auto"
+							align="end"
+							sideOffset={6}
+						>
+							{#each COLUMNS as c (c)}
+								<DropdownMenu.CheckboxItem
+									checked={columns.includes(c)}
+									onCheckedChange={() => toggleColumn(c)}
+									closeOnSelect={false}
+									class="menu-item"
+								>
+									{#snippet children({ checked })}
+										<span
+											class="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-150 {checked
+												? 'border-primary-deep bg-primary-deep text-on-primary-deep'
+												: 'border-outline'}"
+										>
+											{#if checked}<Check size={12} strokeWidth={3} aria-hidden="true" />{/if}
+										</span>
+										{def(c).label()}
+									{/snippet}
+								</DropdownMenu.CheckboxItem>
+							{/each}
+						</DropdownMenu.Content>
+					</DropdownMenu.Portal>
+				</DropdownMenu.Root>
+			{/if}
 			<select
 				class="chip pr-8"
 				aria-label={m.sort_by()}
@@ -463,86 +621,21 @@
 			>
 				{#if desc}<ArrowDownWideNarrow size={20} />{:else}<ArrowUpNarrowWide size={20} />{/if}
 			</button>
-			<div
-				class="flex rounded-md border border-outline-variant p-0.5"
-				role="group"
-				aria-label={m.view_mode()}
-			>
-				<button
-					class="btn-icon size-8"
-					aria-pressed={view === 'grid'}
-					aria-label={m.view_grid()}
-					class:bg-primary-tint={view === 'grid'}
-					onclick={() => setParam('view', null)}
-				>
-					<LayoutGrid size={18} />
-				</button>
-				<button
-					class="btn-icon size-8"
-					aria-pressed={view === 'table'}
-					aria-label={m.view_table()}
-					class:bg-primary-tint={view === 'table'}
-					onclick={() => setParam('view', 'table')}
-				>
-					<Rows3 size={18} />
-				</button>
-			</div>
-			{#if view === 'table'}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger class="btn-icon" aria-label={m.columns()} title={m.columns()}>
-						<Columns3 size={20} />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Portal>
-						<DropdownMenu.Content
-							class="z-50 min-w-48 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-							align="end"
-							sideOffset={6}
-						>
-							{#each COLUMNS as c (c)}
-								<DropdownMenu.CheckboxItem
-									checked={columns.includes(c)}
-									onCheckedChange={() => toggleColumn(c)}
-									closeOnSelect={false}
-									class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-								>
-									{#snippet children({ checked })}
-										<span
-											class="inline-flex size-4 items-center justify-center rounded-[4px] border border-outline {checked
-												? 'border-primary-deep bg-primary-deep text-on-primary-deep'
-												: ''}"
-										>
-											{checked ? '✓' : ''}
-										</span>
-										{columnLabel[c]()}
-									{/snippet}
-								</DropdownMenu.CheckboxItem>
-							{/each}
-						</DropdownMenu.Content>
-					</DropdownMenu.Portal>
-				</DropdownMenu.Root>
-			{/if}
+			<Segmented
+				size="sm"
+				label={m.view_mode()}
+				options={[
+					{ value: 'grid', label: m.view_grid(), icon: LayoutGrid, iconOnly: true },
+					{ value: 'table', label: m.view_table(), icon: Rows3, iconOnly: true }
+				]}
+				value={view}
+				onchange={(v) => setParam('view', v === 'grid' ? null : v)}
+			/>
 		</div>
 	</div>
 
-	{#if selected.size > 0}
-		<BulkBar
-			libraryId={lib.id}
-			selected={[...selected]}
-			{lists}
-			{currentList}
-			onclear={() => (selected = new Set())}
-			ondone={() => {
-				reload();
-				void loadLists();
-			}}
-			onnewlist={createList}
-		/>
-	{/if}
-
-	<div bind:clientWidth={width}>
-		{#if total === null}
-			<Spinner />
-		{:else if total === 0}
+	<div bind:clientWidth={width} class="min-h-[50dvh]">
+		{#if total === 0}
 			{#if filtered}
 				<EmptyState title={m.no_results()} text={m.no_results_text()}>
 					<button class="btn-outline" onclick={clearFilters}>{m.clear_filters()}</button>
@@ -554,132 +647,263 @@
 					{/if}
 				</EmptyState>
 			{/if}
-		{:else}
+		{:else if width > 0}
 			{#if view === 'table'}
 				<div
-					class="hidden grid-cols-[2.5rem_3rem_minmax(0,2fr)_repeat(var(--cols),minmax(0,1fr))] items-center gap-3 border-b border-outline-variant px-2 pb-2 text-label-sm text-on-surface-variant uppercase md:grid"
-					style="--cols: {columns.length}"
+					class="sticky top-(--header-h) z-10 hidden items-center gap-x-5 border-b border-outline-variant bg-background px-2 py-2.5 text-label-sm text-on-surface-variant uppercase md:grid"
+					style="grid-template-columns: {template}"
 				>
-					<span></span><span></span><span>{m.col_title()}</span>
-					{#each columns as c (c)}<span>{columnLabel[c]()}</span>{/each}
+					<span></span><span></span>
+					{@render headerCell(m.col_title(), 'title', false)}
+					{#each columns as c (c)}{@render headerCell(
+							def(c).label(),
+							def(c).sort,
+							def(c).numeric
+						)}{/each}
 				</div>
 			{/if}
-			<div
-				bind:this={listEl}
-				class="relative w-full"
-				style="height: {$virtualizer.getTotalSize()}px"
-			>
-				{#each rows as row (row.key)}
-					<div
-						class="absolute top-0 left-0 w-full"
-						style="height: {row.size}px; transform: translateY({row.start -
-							$virtualizer.options.scrollMargin}px)"
-					>
-						{#if view === 'grid'}
-							<div class="grid gap-4" style="grid-template-columns: repeat({cols}, minmax(0, 1fr))">
-								{#each Array.from({ length: cols }, (_, c) => row.index * cols + c) as i (i)}
-									{#if i < (total ?? 0)}
-										{@const w = itemAt(i)}
-										{#if w}
-											<div class="group relative">
-												<a
-													href="/l/{lib.id}/works/{w.id}"
-													class="block rounded-lg transition-transform duration-180 ease-gentle hover:-translate-y-0.5"
-												>
-													<Cover libraryId={lib.id} coverId={w.cover_id} title={w.title} />
-													<div class="mt-2 px-0.5">
-														<div class="line-clamp-2 font-headline text-title-md text-on-surface">
-															{w.title}
-														</div>
-														<div
-															class="mt-0.5 flex items-center gap-1.5 text-body-sm text-on-surface-variant"
-														>
-															<span class="truncate">{w.authors.join(', ')}</span>
-															{#each w.formats.filter((f) => f !== 'print_book') as f (f)}<FormatIcon
-																	format={f}
-																/>{/each}
-														</div>
-													</div>
-												</a>
-												{#if canEdit()}
-													<input
-														type="checkbox"
-														class="absolute top-2 left-2 size-5 cursor-pointer accent-primary-deep opacity-0 group-hover:opacity-100 checked:opacity-100 focus:opacity-100"
-														aria-label={m.select_book({ title: w.title })}
-														checked={selected.has(w.id)}
-														onchange={() => toggleSelect(w.id)}
-													/>
-												{/if}
-											</div>
-										{:else}
-											<div>
-												<div
-													class="aspect-[2/3] animate-pulse rounded-cover bg-surface-container-low"
-												></div>
-												<div
-													class="mt-2 h-4 w-3/4 animate-pulse rounded bg-surface-container-low"
-												></div>
-											</div>
-										{/if}
-									{/if}
-								{/each}
-							</div>
-						{:else}
-							{@const w = itemAt(row.index)}
-							{#if w}
+			{#if total === null}
+				<!-- the same geometry as the books, so nothing moves when they arrive -->
+				<div aria-hidden="true">
+					{#if view === 'grid'}
+						<div class="grid gap-4" style="grid-template-columns: repeat({cols}, minmax(0, 1fr))">
+							{#each Array.from({ length: cols * 2 }, (_, i) => i) as i (i)}
+								{@render cardSkeleton()}
+							{/each}
+						</div>
+					{:else}
+						{#each Array.from({ length: 10 }, (_, i) => i) as i (i)}
+							<div style="height: {rowHeight}px">{@render rowSkeleton()}</div>
+						{/each}
+					{/if}
+				</div>
+			{:else}
+				<div
+					bind:this={listEl}
+					class="relative w-full"
+					style="height: {$virtualizer.getTotalSize()}px"
+				>
+					{#each rows as row (row.key)}
+						<div
+							class="absolute top-0 left-0 w-full"
+							style="height: {row.size}px; transform: translateY({row.start -
+								$virtualizer.options.scrollMargin}px)"
+						>
+							{#if view === 'grid'}
 								<div
-									class="grid h-full grid-cols-[2.5rem_3rem_minmax(0,1fr)] items-center gap-3 border-b border-outline-variant px-2 hover:bg-surface-container-low md:grid-cols-[2.5rem_3rem_minmax(0,2fr)_repeat(var(--cols),minmax(0,1fr))]"
-									style="--cols: {columns.length}"
+									class="grid gap-4"
+									style="grid-template-columns: repeat({cols}, minmax(0, 1fr))"
 								>
-									{#if canEdit()}
-										<input
-											type="checkbox"
-											class="size-4 cursor-pointer accent-primary-deep"
-											aria-label={m.select_book({ title: w.title })}
-											checked={selected.has(w.id)}
-											onchange={() => toggleSelect(w.id)}
-										/>
-									{:else}<span></span>{/if}
-									<Cover
-										libraryId={lib.id}
-										coverId={w.cover_id}
-										title={w.title}
-										size="200"
-										class="w-9"
-									/>
-									<a href="/l/{lib.id}/works/{w.id}" class="min-w-0">
-										<div class="truncate text-label-lg text-on-surface">{w.title}</div>
-										<div class="truncate text-body-sm text-on-surface-variant md:hidden">
-											{w.authors.join(', ')}
-										</div>
-									</a>
-									{#each columns as c (c)}
-										<div class="hidden truncate text-body-md text-on-surface-variant md:block">
-											{#if c === 'authors'}{w.authors.join(', ')}
-											{:else if c === 'series'}{w.series_name ?? ''}{w.series_position != null
-													? ` #${w.series_position}`
-													: ''}
-											{:else if c === 'year'}<span class="tabular-nums">{w.year ?? ''}</span>
-											{:else if c === 'formats'}<span class="flex gap-1.5">
-													{#each w.formats as f (f)}<FormatIcon format={f} size={16} />{/each}
-												</span>
-											{:else if c === 'copies'}<span class="tabular-nums">{w.item_count}</span>
-											{:else if c === 'audience'}{w.audience ? audienceLabel(w.audience) : ''}{/if}
-										</div>
+									{#each Array.from({ length: cols }, (_, c) => row.index * cols + c) as i (i)}
+										{#if i < (total ?? 0)}
+											{@const w = itemAt(i)}
+											{#if w}{@render card(w, i)}{:else}{@render cardSkeleton()}{/if}
+										{/if}
 									{/each}
 								</div>
 							{:else}
-								<div
-									class="h-full animate-pulse border-b border-outline-variant bg-surface-container-low/50"
-								></div>
+								{@const w = itemAt(row.index)}
+								{#if w}{@render tableRow(w, row.index)}{:else}{@render rowSkeleton()}{/if}
 							{/if}
-						{/if}
-					</div>
-				{/each}
-			</div>
+						</div>
+					{/each}
+				</div>
+			{/if}
 		{/if}
 	</div>
+	<!-- room for the floating selection bar, so it never covers the last books -->
+	{#if selecting}<div class="h-20" aria-hidden="true"></div>{/if}
 </div>
+
+{#if selecting}
+	<BulkBar
+		libraryId={lib.id}
+		selected={[...selected]}
+		{lists}
+		{currentList}
+		total={total ?? 0}
+		onselectall={selectAll}
+		onclear={() => (selected = new Set())}
+		ondone={() => {
+			reload();
+			void loadLists();
+		}}
+		onnewlist={createList}
+	/>
+{/if}
+
+{#snippet headerCell(label: string, key: Sort | undefined, numeric: boolean | undefined)}
+	{#if key}
+		<button
+			class="-mx-1 flex min-w-0 items-center gap-1 rounded-sm px-1 py-0.5 uppercase transition-colors duration-150 hover:text-on-surface {numeric
+				? 'justify-end'
+				: ''} {sort === key ? 'text-on-surface' : ''}"
+			aria-label={m.sort_by_column({ column: label })}
+			onclick={() => sortBy(key)}
+		>
+			<span class="truncate">{label}</span>
+			{#if sort === key}
+				{#if desc}<ArrowDown size={13} aria-hidden="true" />{:else}<ArrowUp
+						size={13}
+						aria-hidden="true"
+					/>{/if}
+			{/if}
+		</button>
+	{:else}
+		<span class="truncate {numeric ? 'text-right' : ''}">{label}</span>
+	{/if}
+{/snippet}
+
+{#snippet cardSkeleton()}
+	<div>
+		<div class="aspect-[2/3] animate-pulse rounded-cover bg-surface-container-low"></div>
+		<div class="mt-2 h-4 w-3/4 animate-pulse rounded-sm bg-surface-container-low"></div>
+		<div class="mt-1.5 h-3 w-1/2 animate-pulse rounded-sm bg-surface-container-low"></div>
+	</div>
+{/snippet}
+
+{#snippet rowSkeleton()}
+	<div class="flex h-full items-center gap-3 border-b border-outline-variant px-2 md:gap-x-5">
+		<div class="w-8 shrink-0"></div>
+		<div class="aspect-[2/3] w-9 shrink-0 animate-pulse rounded-sm bg-surface-container-low"></div>
+		<div class="h-4 w-1/3 animate-pulse rounded-sm bg-surface-container-low"></div>
+	</div>
+{/snippet}
+
+{#snippet card(w: Card, i: number)}
+	{@const on = selected.has(w.id)}
+	<div class="group relative">
+		<a
+			href="/l/{lib.id}/works/{w.id}"
+			class="block rounded-cover select-none [-webkit-touch-callout:none]"
+			aria-label={w.title}
+			draggable="false"
+			onclick={(e) => open(e, w.id, i)}
+			onpointerdown={(e) => pressDown(e, w.id, i)}
+			onpointermove={pressMove}
+			onpointerup={pressCancel}
+			onpointercancel={pressCancel}
+		>
+			<div
+				class="origin-bottom transition-transform duration-250 ease-settle {on
+					? 'scale-[0.93]'
+					: 'group-hover:-translate-y-1'}"
+			>
+				<Cover
+					libraryId={lib.id}
+					coverId={w.cover_id}
+					title={w.title}
+					class="transition-shadow duration-200 {on
+						? 'ring-2 ring-primary-deep ring-offset-2 ring-offset-background'
+						: 'group-hover:shadow-pop'}"
+				/>
+			</div>
+		</a>
+		<div class="mt-2 flex items-start gap-2 px-0.5">
+			<a
+				href="/l/{lib.id}/works/{w.id}"
+				class="min-w-0 flex-1"
+				tabindex="-1"
+				aria-hidden="true"
+				onclick={(e) => open(e, w.id, i)}
+			>
+				<div class="line-clamp-2 font-headline text-title-md text-on-surface">{w.title}</div>
+				<div class="mt-0.5 flex items-center gap-1.5 text-body-sm text-on-surface-variant">
+					<span class="truncate">{w.authors.join(', ')}</span>
+					{#each w.formats.filter((f) => f !== 'print_book') as f (f)}<FormatIcon
+							format={f}
+						/>{/each}
+				</div>
+			</a>
+			{#if canEdit()}
+				<SelectBox
+					class="mt-0.5"
+					checked={on}
+					visible={selecting}
+					label={m.select_book({ title: w.title })}
+					onclick={(e) => select(e, w.id, i, true)}
+				/>
+			{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet tableRow(w: Card, i: number)}
+	{@const on = selected.has(w.id)}
+	{@const d = w.details}
+	<!-- The title is the link (keyboard); a click anywhere else on the row opens the book too. -->
+	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+	<div
+		class="group grid h-full cursor-pointer grid-cols-[2rem_2.5rem_minmax(0,1fr)] items-center gap-3 border-b md:gap-x-5 border-outline-variant px-2 transition-colors duration-150 md:[grid-template-columns:var(--template)] {on
+			? 'bg-primary-tint/60'
+			: 'hover:bg-surface-container-low'}"
+		style="--template: {template}"
+		onclick={(e) => {
+			if ((e.target as HTMLElement).closest('a, button')) return;
+			if (pressed) {
+				pressed = false;
+				return;
+			}
+			if (!select(e, w.id, i)) void goto(`/l/${lib.id}/works/${w.id}`);
+		}}
+		onpointerdown={(e) => pressDown(e, w.id, i)}
+		onpointermove={pressMove}
+		onpointerup={pressCancel}
+		onpointercancel={pressCancel}
+	>
+		{#if canEdit()}
+			<SelectBox
+				checked={on}
+				label={m.select_book({ title: w.title })}
+				onclick={(e) => select(e, w.id, i, true)}
+			/>
+		{:else}<span></span>{/if}
+		<Cover libraryId={lib.id} coverId={w.cover_id} title={w.title} size="200" class="w-9" />
+		<a href="/l/{lib.id}/works/{w.id}" class="min-w-0" onclick={(e) => open(e, w.id, i)}>
+			<div class="truncate text-label-lg text-on-surface group-hover:underline">{w.title}</div>
+			<div class="truncate text-body-sm text-on-surface-variant md:hidden">
+				{w.authors.join(', ')}
+			</div>
+		</a>
+		{#each columns as c (c)}
+			<div
+				class="hidden truncate text-body-md text-on-surface-variant md:block {def(c).numeric
+					? 'text-right tabular-nums'
+					: ''}"
+			>
+				{#if c === 'authors'}{w.authors.join(', ')}
+				{:else if c === 'series'}{w.series_name ?? ''}{w.series_position != null
+						? ` #${w.series_position}`
+						: ''}
+				{:else if c === 'year'}{w.year ?? ''}
+				{:else if c === 'formats'}<span class="flex gap-1.5">
+						{#each w.formats as f (f)}<FormatIcon format={f} size={16} />{/each}
+					</span>
+				{:else if c === 'copies'}{w.item_count}
+				{:else if c === 'audience'}{w.audience ? audienceLabel(w.audience) : ''}
+				{:else if !d}<span
+						class="inline-block h-3 w-2/3 animate-pulse rounded-sm bg-surface-container-low"
+					></span>
+				{:else if c === 'subjects'}{d.subjects.join(', ')}
+				{:else if c === 'publisher'}{d.publishers.join(', ')}
+				{:else if c === 'isbn'}{d.isbns[0] ?? ''}
+				{:else if c === 'language'}{d.languages.map((l) => l.toUpperCase()).join(', ')}
+				{:else if c === 'pages'}{d.pages ? formatNumber(d.pages) : ''}
+				{:else if c === 'location'}<span title={d.locations.join('\n')}>
+						{d.locations[0] ?? ''}
+					</span>{#if d.locations.length > 1}<span class="ml-1 text-body-sm">
+							+{d.locations.length - 1}
+						</span>{/if}
+				{:else if c === 'read_by'}{d.read_by.join(', ')}
+				{:else if c === 'last_read'}{d.last_read ? formatDate(d.last_read) : ''}
+				{:else if c === 'rating'}{#if d.rating}<span class="inline-flex items-center gap-1">
+							{formatNumber(d.rating)}<Flower size={14} />
+						</span>{/if}
+				{:else if c === 'added'}{formatDate(d.added)}{/if}
+			</div>
+		{/each}
+	</div>
+{/snippet}
 
 <Modal bind:open={moreOpen} title={m.filter_more()} description={m.filter_more_text()} wide>
 	<div class="mb-4 flex flex-wrap items-center gap-2 text-body-md">

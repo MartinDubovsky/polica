@@ -434,3 +434,59 @@ test('import books from CSV, export the library and import it as a new one', asy
 	await page.goto(`/l/${copy}?q=${encodeURIComponent(title)}`);
 	await expect(page.getByText(title).first()).toBeVisible();
 });
+
+test('select books, choose table columns and paste a cover', async ({ page }, info) => {
+	test.skip(info.project.name !== 'desktop', 'mouse, keyboard and clipboard');
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	// a cover pasted from the clipboard (Ctrl+V) while adding a book by hand
+	const titles = ['Kvapka rosy výberová', 'Kvapka dažďa výberová'];
+	for (const [i, title] of titles.entries()) {
+		await page.goto(`/l/${lib}/add`);
+		await page.getByRole('tab', { name: 'Ručne' }).click();
+		await page.fill('#title', title);
+		if (i === 0) {
+			await page.evaluate(async () => {
+				const canvas = document.createElement('canvas');
+				canvas.width = 200;
+				canvas.height = 300;
+				const ctx = canvas.getContext('2d')!;
+				ctx.fillStyle = '#3c6189';
+				ctx.fillRect(0, 0, 200, 300);
+				const blob = await new Promise<Blob>((ok) => canvas.toBlob((b) => ok(b!), 'image/png'));
+				const data = new DataTransfer();
+				data.items.add(new File([blob], 'cover.png', { type: 'image/png' }));
+				window.dispatchEvent(
+					new ClipboardEvent('paste', { clipboardData: data, cancelable: true })
+				);
+			});
+			await page.getByRole('dialog').getByRole('button', { name: 'Použiť obálku' }).click();
+			await expect(page.getByRole('radio', { name: 'Tvoja fotka' })).toBeVisible();
+		}
+		await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
+		await page.waitForURL(/\/works\//);
+		if (i === 0) await expect(page.locator('img[src*="/media/"]').first()).toBeVisible();
+	}
+
+	// Ctrl+click selects instead of opening, Ctrl+A selects everything found
+	await page.goto(`/l/${lib}?q=vyberova`);
+	await page
+		.getByRole('link', { name: titles[0], exact: true })
+		.click({ modifiers: ['ControlOrMeta'] });
+	const bar = page.getByRole('toolbar', { name: 'Hromadné úpravy' });
+	await expect(bar.getByText('Vybrané: 1')).toBeVisible();
+	expect(page.url()).toContain('?q=vyberova');
+	await page.keyboard.press('ControlOrMeta+a');
+	await expect(bar.getByText('Vybrané: 2')).toBeVisible();
+	await bar.getByRole('button', { name: 'Zrušiť výber' }).click();
+	await expect(bar).toBeHidden();
+
+	// more columns in the table
+	await page.goto(`/l/${lib}?q=vyberova&view=table`);
+	await page.getByRole('button', { name: 'Stĺpce' }).click();
+	await page.getByRole('menuitemcheckbox', { name: 'Pridané' }).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('button', { name: /Pridané/ })).toBeVisible();
+	await expect(page.getByText(/\d{1,2}\. \d{1,2}\. \d{4}/).first()).toBeVisible();
+});

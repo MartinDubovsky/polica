@@ -14,7 +14,9 @@ self-hosted home library manager. Read this file fully before any change.
   boxes, the photo queue for Claude), the bookcase page, and notes, quotes and
   highlights with page photos and OCR (Tesseract), statistics, CSV export and
   the print view, automatic backups, notifications and email, full library
-  export/import and CSV import. Next is M9. The plan lives in
+  export/import and CSV import. M9 (polish towards 1.0) is in progress: wide
+  layouts, multi-select, table columns, covers from photos, barcode scanning
+  on iPhone. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -172,6 +174,7 @@ docs/plan.md        plan and decision log (Slovak)
 docs/design/        design system and screen mock-ups from Google Stitch
 frontend/           SvelteKit SPA (adapter-static), served by the backend
   src/lib/          API client, state, i18n helpers, components (`#lib/...`)
+    barcode.ts      ISBN barcode reader (native BarcodeDetector or zxing-wasm)
   src/routes/       pages; `(app)/l/[lib]/...` are the library screens
   messages/         translations sk/en/de/es (Paraglide)
   e2e/              Playwright tests against the real backend
@@ -223,6 +226,11 @@ npm run format               # prettier
 npm run build                # static build into build/ (served via POLICA_STATIC_DIR)
 npm run test:e2e             # Playwright; run `npm run build` first
 ```
+
+Design conventions: radii are concentric (inner = outer − padding; use the
+`menu`/`menu-item` utilities, `Segmented` for switches); collections fill the
+width, forms and text stay narrow and left-aligned; reserve space for content
+that loads later (no layout jumps).
 
 Frontend conventions: SvelteKit 3 uses `#lib/...` imports with explicit
 extensions (`.ts`, `.svelte`, paraglide `.js`); Svelte 5 runes only; every text

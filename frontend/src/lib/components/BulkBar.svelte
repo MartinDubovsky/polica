@@ -1,13 +1,16 @@
 <script lang="ts">
+	import CheckCheck from '@lucide/svelte/icons/check-check';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import ListMinus from '@lucide/svelte/icons/list-minus';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Trash from '@lucide/svelte/icons/trash';
+	import X from '@lucide/svelte/icons/x';
 	import { DropdownMenu } from 'bits-ui';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import { AUDIENCES, audienceLabel, errorMessage } from '#lib/i18n.ts';
 	import type { WorkList } from '#lib/lists.ts';
+	import { rise } from '#lib/motion.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import Confirm from './Confirm.svelte';
@@ -22,6 +25,8 @@
 		selected,
 		lists,
 		currentList,
+		total,
+		onselectall,
 		onclear,
 		ondone,
 		onnewlist
@@ -30,6 +35,9 @@
 		selected: string[];
 		lists: WorkList[];
 		currentList: WorkList | null;
+		/** books matching the filter; "select all" is offered while fewer are selected */
+		total: number;
+		onselectall: () => void;
 		onclear: () => void;
 		ondone: () => void;
 		onnewlist: (name: string) => Promise<WorkList>;
@@ -138,41 +146,64 @@
 
 	let confirmTrash = $state(false);
 	const count = $derived(selected.length);
-	const itemClass =
-		'flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low';
+	// pill buttons inside the pill bar: the radii stay concentric
+	const action = 'btn-ghost min-h-9 shrink-0 rounded-full px-3 max-sm:min-w-10 max-sm:px-0';
 </script>
 
+<!-- Floats above the books (and above the mobile bottom bar), so selecting never moves the page. -->
 <div
-	class="sticky top-[72px] z-20 mb-4 flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary-tint px-3 py-2 text-on-primary-tint animate-enter"
-	role="toolbar"
-	aria-label={m.bulk_actions()}
+	class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:bottom-6 lg:left-60 print:hidden"
+	transition:rise|global
 >
-	<span class="px-1 text-label-lg tabular-nums">{m.selected_count({ count })}</span>
-	<button class="btn-ghost min-h-8 px-2" onclick={onclear}>{m.clear_selection()}</button>
-	<div class="ml-auto flex flex-wrap items-center gap-1">
+	<div
+		class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-outline-variant bg-surface p-1.5 shadow-pop [scrollbar-width:none]"
+		role="toolbar"
+		aria-label={m.bulk_actions()}
+	>
+		<span
+			class="flex min-h-9 shrink-0 items-center rounded-full bg-primary-deep px-3.5 text-label-lg text-on-primary-deep tabular-nums"
+			aria-live="polite"
+		>
+			{m.selected_count({ count })}
+		</span>
+		{#if total > count}
+			<button class={action} disabled={busy} title="Ctrl+A" onclick={onselectall}>
+				<CheckCheck size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+					{m.select_all()}
+				</span>
+			</button>
+		{/if}
+		<button class={action} title="Esc" onclick={onclear}>
+			<X size={16} aria-hidden="true" /><span class="max-sm:sr-only">{m.clear_selection()}</span>
+		</button>
+		<span class="mx-0.5 h-5 w-px shrink-0 bg-outline-variant" aria-hidden="true"></span>
 		<button
-			class="btn-ghost min-h-8 px-2"
+			class={action}
 			disabled={busy}
 			onclick={() => {
 				shelf = null;
 				moveOpen = true;
 			}}
 		>
-			<FolderInput size={16} aria-hidden="true" />{m.bulk_move()}
+			<FolderInput size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+				{m.bulk_move()}
+			</span>
 		</button>
 		<DropdownMenu.Root>
-			<DropdownMenu.Trigger class="btn-ghost min-h-8 px-2" disabled={busy}>
-				<ListPlus size={16} aria-hidden="true" />{m.bulk_add_to_list()}
+			<DropdownMenu.Trigger class={action} disabled={busy}>
+				<ListPlus size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+					{m.bulk_add_to_list()}
+				</span>
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Portal>
 				<DropdownMenu.Content
-					class="z-50 max-h-80 min-w-56 overflow-y-auto rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-					sideOffset={6}
-					align="end"
+					class="menu max-h-[min(20rem,var(--bits-floating-available-height,20rem))] overflow-y-auto"
+					sideOffset={8}
+					side="top"
 				>
 					{#each lists as l (l.id)}
 						<DropdownMenu.Item
-							class={itemClass}
+							class="menu-item"
 							onSelect={() =>
 								run({ action: 'add_to_list', list_id: l.id }, (n) =>
 									m.bulk_added_to_list({ count: n, name: l.name })
@@ -183,7 +214,7 @@
 					{/each}
 					{#if lists.length}<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />{/if}
 					<DropdownMenu.Item
-						class={itemClass}
+						class="menu-item"
 						onSelect={() => {
 							newListName = '';
 							newListOpen = true;
@@ -196,21 +227,29 @@
 		</DropdownMenu.Root>
 		{#if currentList}
 			<button
-				class="btn-ghost min-h-8 px-2"
+				class={action}
 				disabled={busy}
 				onclick={() =>
 					run({ action: 'remove_from_list', list_id: currentList.id }, (n) =>
 						m.bulk_removed_from_list({ count: n, name: currentList.name })
 					)}
 			>
-				<ListMinus size={16} aria-hidden="true" />{m.bulk_remove_from_list()}
+				<ListMinus size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+					{m.bulk_remove_from_list()}
+				</span>
 			</button>
 		{/if}
-		<button class="btn-ghost min-h-8 px-2" disabled={busy} onclick={openFields}>
-			<PenLine size={16} aria-hidden="true" />{m.bulk_edit_fields()}
+		<button class={action} disabled={busy} onclick={openFields}>
+			<PenLine size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+				{m.bulk_edit_fields()}
+			</span>
 		</button>
-		<button class="btn-danger min-h-8" disabled={busy} onclick={() => (confirmTrash = true)}>
-			<Trash size={16} aria-hidden="true" />{m.move_to_trash()}
+		<button
+			class="{action} text-error hover:bg-error-container hover:text-on-error-container"
+			disabled={busy}
+			onclick={() => (confirmTrash = true)}
+		>
+			<Trash size={16} aria-hidden="true" /><span class="max-sm:sr-only">{m.move_to_trash()}</span>
 		</button>
 	</div>
 </div>

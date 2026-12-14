@@ -163,7 +163,7 @@
 					id="{uid}-{i}"
 					role="option"
 					aria-selected={i === active}
-					class="flex cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-body-md {i ===
+					class="flex cursor-pointer items-center justify-between gap-3 rounded-inset px-3 py-2 text-body-md {i ===
 					active
 						? 'bg-surface-container-low'
 						: ''}"

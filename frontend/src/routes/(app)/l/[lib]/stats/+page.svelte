@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import BarList, { type BarRow } from '#lib/components/stats/BarList.svelte';
 	import ColumnChart, { type ColumnSeries } from '#lib/components/stats/ColumnChart.svelte';
@@ -191,20 +192,13 @@
 	</div>
 
 	<div class="mt-4 mb-5 flex flex-wrap items-center gap-2">
-		<div class="flex rounded-md border border-outline-variant p-0.5" role="tablist">
-			{#each TABS as [value, label] (value)}
-				<button
-					role="tab"
-					aria-selected={tab === value}
-					class="rounded-sm px-3 py-1.5 text-label-lg {tab === value
-						? 'bg-primary-tint text-on-primary-tint'
-						: 'text-on-surface-variant'}"
-					onclick={() => setParams({ tab: value === 'library' ? null : value })}
-				>
-					{label()}
-				</button>
-			{/each}
-		</div>
+		<Segmented
+			tabs
+			label={m.nav_stats()}
+			options={TABS.map(([value, l]) => ({ value, label: l() }))}
+			value={tab}
+			onchange={(v) => setParams({ tab: v === 'library' ? null : v })}
+		/>
 		{#if tab === 'reading'}
 			<select
 				class="input w-auto"

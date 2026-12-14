@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
 	import {
 		AUDIENCES,
 		audienceLabel,
@@ -12,7 +12,7 @@
 	} from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import Alert from './Alert.svelte';
-	import Flower from './Flower.svelte';
+	import CoverInput from './CoverInput.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
 
 	type Meta = Schemas['BookMetadata'];
@@ -21,10 +21,13 @@
 	let {
 		libraryId,
 		meta,
+		photo = null,
 		onadded
 	}: {
 		libraryId: string;
 		meta: Meta | null;
+		/** a cover photo already taken (adding a book by its cover) */
+		photo?: string | null;
 		onadded: (added: Schemas['AddedBook'], title: string) => void;
 	} = $props();
 
@@ -50,6 +53,8 @@
 	let year = $state(initial?.published_year ? String(initial.published_year) : '');
 	let language = $state(initial?.language ?? '');
 	let pages = $state(initial?.page_count ? String(initial.page_count) : '');
+	// our own cover (photo, image) wins over one from a book database
+	let coverId = $state<string | null>(untrack(() => photo));
 	let coverUrl = $state<string | null>(initial?.cover_urls?.[0] ?? null);
 	let haveIt = $state(true);
 	let ownership = $state<(typeof OWNERSHIP)[number]>('owned');
@@ -111,7 +116,8 @@
 							description: opt(description),
 							metadata_source: meta?.source
 						},
-						cover_url: coverUrl,
+						cover_id: coverId,
+						cover_url: coverId ? null : coverUrl,
 						item: haveIt
 							? {
 									kind: digital ? 'digital' : 'physical',
@@ -142,31 +148,35 @@
 		<!-- cover choice -->
 		<div>
 			<span class="label">{m.field_cover()}</span>
-			{#if coverUrl}
-				<img
-					src={coverPreview(coverUrl)}
-					alt=""
-					class="aspect-[2/3] w-full rounded-cover object-cover shadow-cover"
-				/>
-			{:else}
-				<div
-					class="flex aspect-[2/3] w-full items-center justify-center rounded-cover bg-primary-tint"
-				>
-					<Flower size={40} tone="soft" />
-				</div>
-			{/if}
-			{#if (meta?.cover_urls?.length ?? 0) > 0}
+			<CoverInput {libraryId} bind:coverId fallback={coverUrl ? coverPreview(coverUrl) : null} />
+			{#if (meta?.cover_urls?.length ?? 0) > 0 || coverId}
 				<div class="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label={m.field_cover()}>
+					{#if coverId}
+						<button
+							type="button"
+							role="radio"
+							aria-checked="true"
+							aria-label={m.cover_yours()}
+							title={m.cover_yours()}
+							class="w-10 overflow-hidden rounded-sm border-2 border-primary-deep"
+						>
+							<img
+								src={mediaUrl(libraryId, coverId, '200')}
+								alt=""
+								class="aspect-[2/3] w-full object-cover"
+							/>
+						</button>
+					{/if}
 					{#each meta?.cover_urls ?? [] as url, i (url)}
 						<button
 							type="button"
 							role="radio"
-							aria-checked={coverUrl === url}
+							aria-checked={!coverId && coverUrl === url}
 							aria-label={m.cover_option({ n: i + 1 })}
-							class="w-10 overflow-hidden rounded-sm border-2 {coverUrl === url
+							class="w-10 overflow-hidden rounded-sm border-2 {!coverId && coverUrl === url
 								? 'border-primary-deep'
 								: 'border-transparent'}"
-							onclick={() => (coverUrl = url)}
+							onclick={() => ((coverUrl = url), (coverId = null))}
 						>
 							<img src={coverPreview(url)} alt="" class="aspect-[2/3] w-full object-cover" />
 						</button>
@@ -174,9 +184,9 @@
 					<button
 						type="button"
 						role="radio"
-						aria-checked={coverUrl === null}
-						class="chip min-h-0 px-2 py-1 text-label-sm"
-						onclick={() => (coverUrl = null)}
+						aria-checked={!coverId && coverUrl === null}
+						class="chip min-h-0 px-2 py-1 text-label-sm whitespace-nowrap"
+						onclick={() => ((coverUrl = null), (coverId = null))}
 					>
 						{m.cover_none()}
 					</button>

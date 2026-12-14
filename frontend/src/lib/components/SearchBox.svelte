@@ -196,7 +196,7 @@
 						id="{uid}-{i}"
 						role="option"
 						aria-selected={i === active}
-						class="flex cursor-pointer items-center gap-3 rounded-md px-3 py-1.5 {i === active
+						class="flex cursor-pointer items-center gap-3 rounded-[10px] px-3 py-1.5 {i === active
 							? 'bg-surface-container-low'
 							: ''}"
 						onmousedown={(e) => e.preventDefault()}
@@ -222,7 +222,7 @@
 				{/each}
 			</ul>
 			<button
-				class="mt-1 w-full rounded-md px-3 py-2 text-left text-label-lg text-primary-deep hover:bg-surface-container-low"
+				class="mt-1 w-full rounded-[10px] px-3 py-2 text-left text-label-lg text-primary-deep hover:bg-surface-container-low"
 				onmousedown={(e) => e.preventDefault()}
 				onclick={searchAll}
 			>

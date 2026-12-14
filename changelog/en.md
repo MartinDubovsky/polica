@@ -56,6 +56,19 @@ Versions are named by their release date (YYYY.MM.DD).
 - Email (optional, once the server administrator sets up SMTP): a daily summary of what is new – each thing is sent only once; you can turn it off in your account settings. An invitation with an email address is sent by Polica straight away. The server administrator sees the email settings and can send a test email.
 - Export the whole library in the library settings: one ZIP with all records (JSON and CSV tables) and images that you can open without Polica. When you create a new library you can import it – for example to move to another server; the whole import can be undone in the history.
 - Import books from a CSV table (Excel, Google Sheets, another app): map the columns to book fields (Polica suggests a mapping from the headers), check how many books will be added, what is skipped as a duplicate and which rows have errors, then add them. Authors, series and shelves are found by name; the whole import can be undone in one step.
+- Add a book by its cover: take a photo of the front, Polica reads the title and author, looks the book up, and your photo becomes its cover.
+- Take a cover with your phone, choose a file, drag it in or paste it with Ctrl+V. Just mark its four corners – a cover photographed at an angle is straightened.
+- ISBN scanning works on iPhone and iPad too, and in browsers without their own barcode reader.
+- Select several books: Ctrl (Cmd on a Mac) + click, Shift + click for a range, a long press on phones; “Select all” (Ctrl+A) selects every book found, Esc clears the selection.
+- The library table has more columns – genres, publisher, ISBN, language, pages, place, read by, last finished, rating and date added; sort by clicking a column.
+
+### Improved
+
+- On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
+- Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.
+- Smooth transitions between pages and gentler animations (they respect “reduce motion”).
+- Selection ticks no longer cover the covers; a selected book shrinks slightly and gets a frame. Bulk actions are in a floating bar at the bottom.
+- Consistent rounded corners on switches and menus (inner and outer corners match).
 
 ### Fixed
 

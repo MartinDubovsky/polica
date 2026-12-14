@@ -361,3 +361,59 @@ def test_cover_preview(
     r = admin.get(_url(library, "metadata/cover"), params={"url": "https://evil.example/x.jpg"})
     assert r.status_code == 422
     assert outsider.get(_url(library, "metadata/cover"), params={"url": url}).status_code == 404
+
+
+def test_cover_photo_straightened_and_added(admin: Client, library: str) -> None:
+    # a cover photographed at an angle: the marked corners are cut out and squared
+    buf = io.BytesIO()
+    img = Image.new("RGB", (800, 600), (240, 240, 240))
+    img.paste((40, 60, 120), (200, 100, 500, 550))
+    img.save(buf, "JPEG")
+    corners = [[0.25, 1 / 6], [0.625, 1 / 6], [0.625, 0.9166], [0.25, 0.9166]]
+    r = admin.http.post(
+        _url(library, "media") + "?kind=cover",
+        files={"file": ("c.jpg", buf.getvalue(), "image/jpeg")},
+        data={"corners": json.dumps(corners)},
+        headers={"X-CSRF-Token": admin.csrf},
+    )
+    assert r.status_code == 201, r.text
+    media = r.json()
+    assert (media["width"], media["height"]) == (300, 450)
+    full = Image.open(
+        io.BytesIO(admin.get(_url(library, f"media/{media['id']}?size=full")).content)
+    )
+    red, _, blue = full.convert("RGB").getpixel((150, 225))  # type: ignore[misc]
+    assert blue > 100  # only the blue cover is left
+    assert red < 80
+
+    for bad in ("[[0,0],[1,0],[1,1]]", "[[0,0],[2,0],[1,1],[0,1]]", "nonsense"):
+        r = admin.http.post(
+            _url(library, "media") + "?kind=cover",
+            files={"file": ("c.jpg", buf.getvalue(), "image/jpeg")},
+            data={"corners": bad},
+            headers={"X-CSRF-Token": admin.csrf},
+        )
+        assert r.status_code == 422, bad
+
+    r = admin.post(
+        _url(library, "books"),
+        json={"work": {"title": "Odfotená"}, "cover_id": media["id"], "item": {}},
+    )
+    assert r.status_code == 201, r.text
+    edition = admin.get(_url(library, f"editions/{r.json()['edition_id']}")).json()
+    assert edition["cover_id"] == media["id"]
+
+
+def test_cover_id_from_another_library_is_refused(
+    admin: Client, library: str, outsider: Client
+) -> None:
+    own = outsider.get("/api/v1/libraries").json()[0]["id"]
+    r = outsider.http.post(
+        _url(own, "media") + "?kind=cover",
+        files={"file": ("x.jpg", _jpeg(), "image/jpeg")},
+        headers={"X-CSRF-Token": outsider.csrf},
+    )
+    assert r.status_code == 201, r.text
+    theirs = r.json()["id"]
+    r = admin.post(_url(library, "books"), json={"work": {"title": "Cudzia"}, "cover_id": theirs})
+    assert r.status_code == 422

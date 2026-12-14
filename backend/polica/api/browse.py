@@ -3,6 +3,7 @@
 import json
 import uuid
 from dataclasses import dataclass
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -12,7 +13,7 @@ from polica.api.deps import CtxDep
 from polica.api.entities import out_model, to_out
 from polica.models import Creator, Series
 from polica.services import browse as svc
-from polica.services import bulk, catalog, filters, libraries, notes, organize, reading
+from polica.services import bulk, catalog, export, filters, libraries, notes, organize, reading
 from polica.services.catalog import Audience, Format
 from polica.services.context import Role
 from polica.services.errors import InvalidInput
@@ -34,6 +35,21 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class WorkDetails(BaseModel):
+    """More about a work, for the table columns (``details=true``)."""
+
+    subjects: list[str]
+    isbns: list[str]
+    publishers: list[str]
+    languages: list[str]
+    pages: int | None
+    locations: list[str]
+    read_by: list[str]
+    last_read: date | None
+    rating: float | None
+    added: date
+
+
 class WorkCard(_Out):
     id: uuid.UUID
     title: str
@@ -47,6 +63,7 @@ class WorkCard(_Out):
     cover_id: uuid.UUID | None
     formats: list[str]
     item_count: int
+    details: WorkDetails | None = None
 
 
 class BrowsePage(BaseModel):
@@ -214,6 +231,7 @@ def browse(
     desc: bool = False,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0, le=1_000_000),
+    details: bool = Query(False, description="Add subjects, ISBNs, places, readers…"),
 ) -> BrowsePage:
     """One page of works for the library view, filtered and sorted on the server.
 
@@ -241,11 +259,22 @@ def browse(
         limit=limit,
         offset=offset,
     )
-    return BrowsePage(
-        total=total,
-        offset=offset,
-        items=[WorkCard.model_validate(c, from_attributes=True) for c in cards],
-    )
+    items = [WorkCard.model_validate(c, from_attributes=True) for c in cards]
+    if details:
+        for item, row in zip(items, export.details(ctx, library_id, cards), strict=True):
+            item.details = WorkDetails(
+                subjects=row.subjects,
+                isbns=row.isbns,
+                publishers=row.publishers,
+                languages=row.languages,
+                pages=row.pages,
+                locations=row.locations,
+                read_by=row.read_by,
+                last_read=row.last_read,
+                rating=row.rating,
+                added=row.card.created_at.date(),
+            )
+    return BrowsePage(total=total, offset=offset, items=items)
 
 
 class Hit(_Out):
@@ -261,6 +290,19 @@ class SearchResult(_Out):
     series: list[Hit]
     shelves: list[Hit]
     lists: list[Hit]
+
+
+class WorkIds(BaseModel):
+    total: int
+    ids: list[uuid.UUID]
+
+
+@router.get("/browse/ids", response_model=WorkIds)
+def browse_ids(library_id: uuid.UUID, ctx: CtxDep, f: WorkFilter) -> WorkIds:
+    """Ids of all works matching the filter, for "select all" (at most what one bulk
+    action takes)."""
+    total, ids = svc.browse_ids(ctx, library_id, f.group, limit=bulk.MAX_WORKS)
+    return WorkIds(total=total, ids=ids)
 
 
 @router.get("/search", response_model=SearchResult)

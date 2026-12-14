@@ -15,7 +15,7 @@ from polica.services.errors import InvalidInput
 from polica.services.organize import change_list_works
 from polica.text import fold
 
-MAX_WORKS = 2000
+MAX_WORKS = 10_000
 
 
 class WorkFields(BaseModel):

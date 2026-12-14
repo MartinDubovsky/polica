@@ -177,19 +177,15 @@
 								<Ellipsis size={20} />
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Portal>
-								<DropdownMenu.Content
-									class="z-50 min-w-48 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-									sideOffset={6}
-									align="end"
-								>
+								<DropdownMenu.Content class="menu min-w-48" sideOffset={6} align="end">
 									<DropdownMenu.Item
-										class="cursor-pointer rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+										class="cursor-pointer rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 										onSelect={() => openEdit(l)}
 									>
 										{m.edit()}
 									</DropdownMenu.Item>
 									<DropdownMenu.Item
-										class="cursor-pointer rounded-sm px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
+										class="cursor-pointer rounded-inset px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
 										onSelect={() => (toDelete = l)}
 									>
 										{m.delete()}

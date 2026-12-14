@@ -1,10 +1,10 @@
 <script lang="ts">
-	import Upload from '@lucide/svelte/icons/upload';
 	import { untrack } from 'svelte';
-	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
+	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import { errorMessage, FORMATS, formatLabel } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import Alert from '../Alert.svelte';
+	import CoverInput from '../CoverInput.svelte';
 	import Modal from '../Modal.svelte';
 
 	type Edition = Schemas['EditionOut'];
@@ -32,7 +32,6 @@
 	let binding = $state('');
 	let statement = $state('');
 	let coverId = $state<string | null>(null);
-	let uploading = $state(false);
 	let error = $state('');
 	let busy = $state(false);
 
@@ -52,29 +51,6 @@
 		statement = e?.edition_statement ?? '';
 		coverId = e?.cover_id ?? null;
 		error = '';
-	}
-
-	async function upload(e: Event) {
-		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) return;
-		uploading = true;
-		error = '';
-		try {
-			const form = new FormData();
-			form.append('file', file);
-			const media = await api(
-				client.POST('/api/v1/libraries/{library_id}/media', {
-					params: { path: { library_id: libraryId }, query: { kind: 'cover' } },
-					body: form as never,
-					bodySerializer: (b) => b as unknown as FormData
-				})
-			);
-			coverId = media.id;
-		} catch (err) {
-			error = errorMessage(err);
-		} finally {
-			uploading = false;
-		}
 	}
 
 	async function save(e: SubmitEvent) {
@@ -124,19 +100,7 @@
 		{#if error}<div class="sm:col-span-2"><Alert>{error}</Alert></div>{/if}
 		<div>
 			<span class="label">{m.field_cover()}</span>
-			{#if coverId}
-				<img
-					src={mediaUrl(libraryId, coverId, '200')}
-					alt=""
-					class="aspect-[2/3] w-full rounded-cover object-cover shadow-cover"
-				/>
-			{:else}
-				<div class="aspect-[2/3] w-full rounded-cover bg-primary-tint"></div>
-			{/if}
-			<label class="btn-outline mt-2 w-full cursor-pointer px-2 text-label-md">
-				<Upload size={16} aria-hidden="true" />{uploading ? m.loading() : m.upload()}
-				<input type="file" accept="image/*" class="sr-only" onchange={upload} />
-			</label>
+			<CoverInput {libraryId} bind:coverId />
 			{#if coverId}
 				<button
 					type="button"
@@ -186,7 +150,7 @@
 	</form>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (open = false)}>{m.cancel()}</button>
-		<button class="btn-primary" type="submit" form="edition-edit" disabled={busy || uploading}>
+		<button class="btn-primary" type="submit" form="edition-edit" disabled={busy}>
 			{m.save()}
 		</button>
 	{/snippet}

@@ -112,6 +112,21 @@ def browse(
     return total, cards(ctx, works)
 
 
+def browse_ids(
+    ctx: Ctx, library_id: uuid.UUID, group: Group | None, *, limit: int
+) -> tuple[int, list[uuid.UUID]]:
+    """Ids of the works matching the filter tree (for "select all"), with the total."""
+    ctx.require(library_id, Role.viewer)
+    where = and_(
+        Work.library_id == library_id,
+        Work.deleted_at.is_(None),
+        compile_filter(ctx, library_id, group),
+    )
+    total = ctx.db.scalar(select(func.count()).select_from(Work).where(where)) or 0
+    ids = list(ctx.db.scalars(select(Work.id).where(where).order_by(Work.title_key).limit(limit)))
+    return total, ids
+
+
 def wishes(ctx: Ctx, library_id: uuid.UUID) -> list[tuple[Wish, Card]]:
     """All live wishes of the library with a card of the wished work."""
     ctx.require(library_id, Role.viewer)

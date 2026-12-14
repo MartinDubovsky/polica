@@ -78,14 +78,14 @@
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Portal>
 			<DropdownMenu.Content
-				class="z-50 max-h-[70dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
+				class="menu max-h-[70dvh] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
 				sideOffset={6}
 				align="end"
 			>
 				<div class="px-3 py-2 text-label-lg">{m.notices()}</div>
 				{#each items as n (n.key)}
 					<DropdownMenu.Item
-						class="flex cursor-pointer gap-3 rounded-sm px-3 py-2 data-highlighted:bg-surface-container-low"
+						class="flex cursor-pointer gap-3 rounded-inset px-3 py-2 data-highlighted:bg-surface-container-low"
 						onSelect={() => goto(n.path)}
 					>
 						<span class="mt-0.5 shrink-0 {isUrgent(n) ? 'text-error' : 'text-on-surface-variant'}">

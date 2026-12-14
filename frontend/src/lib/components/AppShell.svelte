@@ -23,7 +23,7 @@
 	import UserIcon from '@lucide/svelte/icons/user';
 	import { DropdownMenu } from 'bits-ui';
 	import type { Component, Snippet } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { canEdit, canManage, current, pending, refreshPending } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -32,6 +32,25 @@
 	import Logo from './Logo.svelte';
 	import Notifications from './Notifications.svelte';
 	import SearchBox from './SearchBox.svelte';
+
+	// Moving to another page cross-fades the content (the header and the
+	// sidebar stay put). Only between pages: filters changing the query string
+	// must not animate the whole screen.
+	onNavigate((nav) => {
+		if (
+			!document.startViewTransition ||
+			matchMedia('(prefers-reduced-motion: reduce)').matches ||
+			!nav.to ||
+			nav.from?.url.pathname === nav.to.url.pathname
+		)
+			return;
+		return new Promise((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				await nav.complete;
+			});
+		});
+	});
 
 	let { children }: { children: Snippet } = $props();
 
@@ -151,7 +170,7 @@
 	<div class="flex min-w-0 flex-1 flex-col">
 		<!-- Top header -->
 		<header
-			class="sticky top-0 z-30 flex items-center gap-3 border-b border-outline-variant bg-surface/95 px-4 py-3 backdrop-blur print:hidden supports-[backdrop-filter]:bg-surface/85 md:px-6"
+			class="sticky top-0 z-30 flex h-(--header-h) items-center gap-3 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur print:hidden supports-[backdrop-filter]:bg-surface/85 md:px-6 2xl:px-8"
 		>
 			<div class="lg:hidden">
 				<a href={base || '/'} aria-label="Polica"><Flower size={28} /></a>
@@ -167,11 +186,7 @@
 						<ChevronDown size={16} class="shrink-0" aria-hidden="true" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
-						<DropdownMenu.Content
-							class="z-50 min-w-56 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-							sideOffset={6}
-							align="start"
-						>
+						<DropdownMenu.Content class="menu" sideOffset={6} align="start">
 							<DropdownMenu.Group>
 								<DropdownMenu.GroupHeading
 									class="px-3 py-1.5 text-label-sm text-on-surface-variant"
@@ -180,7 +195,7 @@
 								</DropdownMenu.GroupHeading>
 								{#each current.libraries as l (l.id)}
 									<DropdownMenu.Item
-										class="flex cursor-pointer items-center justify-between gap-3 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+										class="flex cursor-pointer items-center justify-between gap-3 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 										onSelect={() => goto(`/l/${l.id}`)}
 									>
 										<span class="truncate">{l.name}</span>
@@ -190,7 +205,7 @@
 							</DropdownMenu.Group>
 							<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />
 							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 								onSelect={() => goto('/libraries/new')}
 							>
 								<Plus size={16} aria-hidden="true" />
@@ -216,18 +231,14 @@
 					{session.user?.display_name.slice(0, 1).toUpperCase()}
 				</DropdownMenu.Trigger>
 				<DropdownMenu.Portal>
-					<DropdownMenu.Content
-						class="z-50 min-w-56 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-						sideOffset={6}
-						align="end"
-					>
+					<DropdownMenu.Content class="menu" sideOffset={6} align="end">
 						<div class="px-3 py-2">
 							<div class="text-label-lg text-on-surface">{session.user?.display_name}</div>
 							<div class="text-body-sm text-on-surface-variant">{session.user?.email}</div>
 						</div>
 						<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />
 						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={() => goto('/settings')}
 						>
 							<UserIcon size={16} aria-hidden="true" />
@@ -235,7 +246,7 @@
 						</DropdownMenu.Item>
 						{#if session.user?.is_instance_admin}
 							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 								onSelect={() => goto('/admin')}
 							>
 								<Server size={16} aria-hidden="true" />
@@ -243,14 +254,14 @@
 							</DropdownMenu.Item>
 						{/if}
 						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={() => goto('/about')}
 						>
 							<Info size={16} aria-hidden="true" />
 							{m.nav_about()}
 						</DropdownMenu.Item>
 						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={signOut}
 						>
 							<LogOut size={16} aria-hidden="true" />
@@ -261,7 +272,11 @@
 			</DropdownMenu.Root>
 		</header>
 
-		<main id="main" class="flex-1 pb-24 lg:pb-8 print:pb-0" tabindex="-1">
+		<main
+			id="main"
+			class="flex-1 pb-24 [view-transition-name:main] lg:pb-8 print:pb-0"
+			tabindex="-1"
+		>
 			{@render children()}
 		</main>
 	</div>
@@ -331,18 +346,13 @@
 				{m.nav_more()}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Portal>
-				<DropdownMenu.Content
-					class="z-50 min-w-56 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-					side="top"
-					align="end"
-					sideOffset={8}
-				>
+				<DropdownMenu.Content class="menu" side="top" align="end" sideOffset={8}>
 					{#each nav
 						.slice(1)
 						.filter((n) => !n.href.endsWith('/map') && !n.href.endsWith('/wishes')) as item (item.href)}
 						{@const Icon = item.icon}
 						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
+							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={() => goto(item.href)}
 						>
 							<Icon size={18} aria-hidden="true" />
@@ -357,7 +367,7 @@
 					{/each}
 					{#if canManage()}
 						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
+							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={() => goto(`${base}/settings`)}
 						>
 							<Settings size={18} aria-hidden="true" />

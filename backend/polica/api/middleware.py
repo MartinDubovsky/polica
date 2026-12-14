@@ -16,11 +16,13 @@ from polica.logging_setup import request_id_var
 log = logging.getLogger("polica.request")
 
 # Svelte transitions set inline styles, hence 'unsafe-inline' for styles only.
-# Scripts are strictly same-origin. blob: is needed for camera snapshots and previews.
+# Scripts are strictly same-origin; 'wasm-unsafe-eval' only lets the barcode
+# reader (our own WebAssembly file) compile. blob: is needed for camera snapshots
+# and previews.
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",

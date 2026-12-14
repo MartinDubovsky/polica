@@ -113,7 +113,8 @@ def _add(values: list[str], value: str | None) -> None:
         values.append(value)
 
 
-def _details(ctx: Ctx, library_id: uuid.UUID, cards: list[Card]) -> list[WorkRow]:
+def details(ctx: Ctx, library_id: uuid.UUID, cards: list[Card]) -> list[WorkRow]:
+    """Subjects, ISBNs, places, readers… of the given cards (one query per kind)."""
     rows = {c.id: WorkRow(c) for c in cards}
     ids = list(rows)
     db = ctx.db
@@ -221,7 +222,7 @@ def work_rows(
         )
         if not cards:
             return
-        yield from _details(ctx, library_id, cards)
+        yield from details(ctx, library_id, cards)
         offset += len(cards)
         if len(cards) < BATCH:
             return

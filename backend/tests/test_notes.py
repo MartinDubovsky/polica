@@ -229,8 +229,12 @@ def test_page_photos_and_ocr(
 
     r = viewer.post(_url(library, "ocr"), json={"media_id": page["id"], "crop": [0, 0, 0.004, 0.5]})
     assert r.status_code == 422
-    r = viewer.post(_url(library, "ocr"), json={"media_id": cover["id"]})
-    assert r.status_code == 404
+    other = admin.post(
+        _url(library, "media") + "?kind=photo",
+        files={"file": ("x.png", _page_image(), "image/png")},
+    ).json()
+    r = viewer.post(_url(library, "ocr"), json={"media_id": other["id"]})
+    assert r.status_code == 404  # pages and covers only
 
     if "sk" not in ocr.installed_languages() or not FONT.is_file():
         pytest.skip("Tesseract with Slovak or the DejaVu font is not installed")
@@ -243,6 +247,10 @@ def test_page_photos_and_ocr(
     assert "najlepší priateľ" in text
     assert "človeka" in text
     assert "\n" not in text  # the two lines are one paragraph
+    # a photographed cover is read the same way (adding a book by its cover)
+    r = admin.post(_url(library, "ocr"), json={"media_id": cover["id"], "languages": ["sk"]})
+    assert r.status_code == 200, r.text
+    assert "človeka" in r.json()["text"]
 
 
 def test_notes_access(admin: Client, library: str, outsider: Client) -> None:

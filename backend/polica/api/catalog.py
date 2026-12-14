@@ -2,11 +2,11 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from polica.api.deps import CtxDep, State
 from polica.api.entities import out_model, to_out
@@ -17,6 +17,11 @@ from polica.services import catalog, entities
 from polica.services.books import AddBook, AddedBook, add_book
 from polica.services.context import Ctx, Role
 from polica.services.errors import InvalidInput, NotFound, ServiceError
+
+_Fraction = Annotated[float, Field(ge=0, le=1)]
+_CORNERS = TypeAdapter(
+    Annotated[list[tuple[_Fraction, _Fraction]], Field(min_length=4, max_length=4)]
+)
 
 router = APIRouter(prefix="/libraries/{library_id}", tags=["catalog"])
 
@@ -171,13 +176,32 @@ async def upload_media(
     state: State,
     file: UploadFile = File(...),
     kind: Literal["cover", "photo", "page"] = Query("photo"),
+    corners: str | None = Form(
+        None,
+        max_length=500,
+        description="JSON [[x, y] × 4]: top-left, top-right, bottom-right, bottom-left "
+        "as fractions of the image; the area is cut out and straightened",
+    ),
 ) -> Any:
     # Photos of pages go with notes, which every member may write (personal ones).
     ctx.require(library_id, Role.viewer if kind == "page" else Role.editor)
+    points = None
+    if corners is not None:
+        try:
+            points = _CORNERS.validate_json(corners)
+        except ValidationError as exc:
+            raise InvalidInput("invalid corners", field="corners") from exc
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise InvalidInput("image too large", code="image_too_large")
-    media = store_image(ctx.db, state.settings, library_id=library_id, kind=kind, data=data)
+    media = store_image(
+        ctx.db,
+        state.settings,
+        library_id=library_id,
+        kind=kind,
+        data=data,
+        corners=[(x, y) for x, y in points] if points else None,
+    )
     return MediaOut.model_validate(media, from_attributes=True)
 
 

@@ -4,6 +4,7 @@
 	import { Popover } from 'bits-ui';
 	import type { WorkList } from '#lib/lists.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import Segmented from './Segmented.svelte';
 
 	/**
 	 * Filter by lists: works on all chosen lists (AND) or any of them (OR),
@@ -61,30 +62,17 @@
 				<p class="px-1 py-2 text-body-md text-on-surface-variant">{m.lists_empty_text()}</p>
 			{:else}
 				{#if include.length > 1}
-					<div
-						class="mb-3 flex rounded-md border border-outline-variant p-0.5 text-label-md"
-						role="group"
-						aria-label={m.filter_lists_mode()}
-					>
-						<button
-							class="flex-1 rounded-sm px-2 py-1 {any
-								? ''
-								: 'bg-primary-tint text-on-primary-tint'}"
-							aria-pressed={!any}
-							onclick={() => onchange({ include, exclude, any: false })}
-						>
-							{m.filter_lists_all()}
-						</button>
-						<button
-							class="flex-1 rounded-sm px-2 py-1 {any
-								? 'bg-primary-tint text-on-primary-tint'
-								: ''}"
-							aria-pressed={any}
-							onclick={() => onchange({ include, exclude, any: true })}
-						>
-							{m.filter_lists_any()}
-						</button>
-					</div>
+					<Segmented
+						class="mb-3"
+						size="sm"
+						label={m.filter_lists_mode()}
+						options={[
+							{ value: 'all', label: m.filter_lists_all() },
+							{ value: 'any', label: m.filter_lists_any() }
+						]}
+						value={any ? 'any' : 'all'}
+						onchange={(v) => onchange({ include, exclude, any: v === 'any' })}
+					/>
 				{/if}
 				<ul class="flex max-h-72 flex-col gap-0.5 overflow-y-auto">
 					{#each lists as l (l.id)}

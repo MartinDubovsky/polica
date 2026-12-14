@@ -252,9 +252,11 @@
 		<p class="mb-2 text-body-sm text-on-surface-variant" aria-live="polite">
 			{m.notes_count({ n: formatNumber(total) })}
 		</p>
-		<ul class="flex flex-col gap-3">
+		<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] items-start gap-3">
 			{#each rows as r (r.note.id)}
-				<li class="overflow-hidden rounded-lg border border-outline-variant bg-surface">
+				<li
+					class="overflow-hidden rounded-lg border border-outline-variant bg-surface shadow-card animate-fade"
+				>
 					<NoteCard
 						libraryId={lib.id}
 						note={r.note}

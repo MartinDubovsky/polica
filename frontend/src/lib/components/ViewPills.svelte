@@ -156,19 +156,15 @@
 						<ChevronDown size={15} />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
-						<DropdownMenu.Content
-							class="z-50 min-w-56 rounded-md border border-outline-variant bg-surface p-1 shadow-pop"
-							sideOffset={6}
-							align="start"
-						>
+						<DropdownMenu.Content class="menu" sideOffset={6} align="start">
 							<DropdownMenu.Item
-								class="cursor-pointer rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								class="cursor-pointer rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 								onSelect={() => update(v)}
 							>
 								{m.view_update()}
 							</DropdownMenu.Item>
 							<DropdownMenu.Item
-								class="cursor-pointer rounded-sm px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
+								class="cursor-pointer rounded-inset px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
 								onSelect={() => (toDelete = v)}
 							>
 								{m.delete()}

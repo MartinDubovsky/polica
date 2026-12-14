@@ -5,6 +5,7 @@
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -105,20 +106,13 @@
 	<p class="mb-6 max-w-prose text-body-md text-on-surface-variant">{m.loans_intro()}</p>
 
 	<div class="mb-5 flex flex-wrap items-center gap-2">
-		<div class="flex rounded-md border border-outline-variant p-0.5" role="tablist">
-			{#each TABS as [value, label] (value)}
-				<button
-					role="tab"
-					aria-selected={tab === value}
-					class="rounded-sm px-3 py-1.5 text-label-lg {tab === value
-						? 'bg-primary-tint text-on-primary-tint'
-						: 'text-on-surface-variant'}"
-					onclick={() => setParam('state', value === 'active' ? null : value)}
-				>
-					{label()}
-				</button>
-			{/each}
-		</div>
+		<Segmented
+			tabs
+			label={m.nav_loans()}
+			options={TABS.map(([value, l]) => ({ value, label: l() }))}
+			value={tab}
+			onchange={(v) => setParam('state', v === 'active' ? null : v)}
+		/>
 		<select
 			class="chip pr-8"
 			aria-label={m.loan_direction()}
@@ -138,12 +132,12 @@
 	{:else if rows.length === 0}
 		<EmptyState title={m.loans_empty()} text={m.loans_empty_text()} />
 	{:else}
-		<ul class="flex flex-col gap-2">
+		<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] gap-3">
 			{#each rows as r (r.loan.id)}
 				{@const l = r.loan}
 				{@const late = !l.returned_on && !!l.due_on && l.due_on < todayIso}
 				<li
-					class="flex items-center gap-4 rounded-lg border bg-surface p-3 {late
+					class="flex items-center gap-4 rounded-lg border bg-surface p-3 shadow-card animate-fade {late
 						? 'border-error'
 						: 'border-outline-variant'}"
 				>

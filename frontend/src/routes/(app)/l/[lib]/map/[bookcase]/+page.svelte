@@ -13,6 +13,7 @@
 	import { page } from '$app/state';
 	import { api, client, mediaUrl } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Flower from '#lib/components/Flower.svelte';
 	import Modal from '#lib/components/Modal.svelte';
@@ -178,29 +179,15 @@
 			<p class="mt-1 text-body-md text-on-surface-variant">{books(total)}</p>
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
-			<div
-				class="flex rounded-md border border-outline-variant p-0.5"
-				role="group"
-				aria-label={m.bookcase_display()}
-			>
-				<button
-					class="btn-ghost min-h-9 px-3"
-					aria-pressed={mode === 'schema'}
-					class:bg-primary-tint={mode === 'schema'}
-					onclick={() => (mode = 'schema')}
-				>
-					<Library size={17} aria-hidden="true" />{m.bookcase_schema()}
-				</button>
-				<button
-					class="btn-ghost min-h-9 px-3"
-					aria-pressed={mode === 'photo'}
-					class:bg-primary-tint={mode === 'photo'}
-					disabled={!shown}
-					onclick={() => (mode = 'photo')}
-				>
-					<Image size={17} aria-hidden="true" />{m.bookcase_photo()}
-				</button>
-			</div>
+			<Segmented
+				label={m.bookcase_display()}
+				options={[
+					{ value: 'schema', label: m.bookcase_schema(), icon: Library },
+					{ value: 'photo', label: m.bookcase_photo(), icon: Image, disabled: !shown }
+				]}
+				value={mode}
+				onchange={(v) => (mode = v)}
+			/>
 			{#if canEdit()}
 				<button
 					class="btn-primary"

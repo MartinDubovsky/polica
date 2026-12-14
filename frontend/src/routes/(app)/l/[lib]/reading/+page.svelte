@@ -7,6 +7,7 @@
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import CalendarFeed from '#lib/components/CalendarFeed.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
@@ -214,20 +215,13 @@
 	</div>
 
 	<div class="mb-4 flex flex-wrap items-center gap-2">
-		<div class="flex rounded-md border border-outline-variant p-0.5" role="tablist">
-			{#each MODES as [value, label] (value)}
-				<button
-					role="tab"
-					aria-selected={mode === value}
-					class="rounded-sm px-3 py-1.5 text-label-lg {mode === value
-						? 'bg-primary-tint text-on-primary-tint'
-						: 'text-on-surface-variant'}"
-					onclick={() => setParams({ view: value === 'month' ? null : value })}
-				>
-					{label()}
-				</button>
-			{/each}
-		</div>
+		<Segmented
+			tabs
+			label={m.nav_reading()}
+			options={MODES.map(([value, l]) => ({ value, label: l() }))}
+			value={mode}
+			onchange={(v) => setParams({ view: v === 'month' ? null : v })}
+		/>
 		<div class="flex items-center gap-1">
 			<button class="btn-icon" aria-label={m.previous()} onclick={() => step(-1)}>
 				<ChevronLeft size={20} />

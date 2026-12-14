@@ -80,11 +80,23 @@ def store_image(
     kind: str,
     data: bytes,
     source_url: str | None = None,
+    corners: "list[Point] | None" = None,
 ) -> Media:
-    """Store an uploaded (untrusted) image; the same file is stored only once."""
+    """Store an uploaded (untrusted) image; the same file is stored only once.
+
+    With ``corners`` the quadrilateral they mark is cut out and made rectangular
+    first (a book cover photographed at an angle)."""
     if kind not in KIND_SIZES:
         raise InvalidInput("invalid media kind")
     img = _decode(data)
+    if corners is not None:
+        return store_processed(
+            db,
+            settings,
+            library_id=library_id,
+            kind=kind,
+            img=straighten(img.convert("RGB"), corners),
+        )
     return _store(db, settings, library_id, kind, img, hashlib.sha256(data).hexdigest(), source_url)
 
 

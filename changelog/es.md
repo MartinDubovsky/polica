@@ -56,6 +56,19 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Correo (opcional, si el administrador del servidor configura SMTP): un resumen diario de lo nuevo; cada cosa se envía una sola vez y se puede desactivar en los ajustes de la cuenta. Polica envía directamente las invitaciones con dirección de correo. El administrador del servidor ve la configuración del correo y puede enviar un correo de prueba.
 - Exportar toda la biblioteca desde sus ajustes: un ZIP con todos los registros (JSON y tablas CSV) e imágenes que se puede abrir sin Polica. Al crear una biblioteca nueva puedes importarlo, por ejemplo para mudarte a otro servidor; toda la importación se puede deshacer en el historial.
 - Importar libros desde una tabla CSV (Excel, Hojas de cálculo de Google, otra aplicación): asigna las columnas a los campos del libro (Polica propone la asignación según los encabezados), revisa cuántos libros se añadirán, qué se omite por duplicado y qué filas tienen errores, y añádelos. Autores, series y estantes se reconocen por el nombre; toda la importación se puede deshacer en un paso.
+- Añadir un libro por su cubierta: haz una foto de la portada, Polica lee el título y el autor, busca el libro y tu foto será su cubierta.
+- Puedes hacer la foto de la cubierta con el móvil, elegir un archivo, arrastrarlo o pegarlo con Ctrl+V. Solo marca sus cuatro esquinas: si la foto está inclinada, la enderezamos.
+- El escaneo de ISBN funciona también en iPhone y iPad, y en navegadores sin lector de códigos de barras propio.
+- Selecciona varios libros: Ctrl (Cmd en Mac) + clic, Mayús + clic para un rango y pulsación larga en el móvil; «Seleccionar todo» (Ctrl+A) marca todos los libros encontrados y Esc quita la selección.
+- La tabla de la biblioteca tiene más columnas: géneros, editorial, ISBN, idioma, páginas, lugar, leído por, terminado por última vez, valoración y fecha de alta; se ordena haciendo clic en la columna.
+
+### Mejorado
+
+- En monitores grandes, la biblioteca, las listas, los deseos, los préstamos y las notas ocupan todo el ancho; en pantallas muy anchas las notas de un libro tienen su propia columna.
+- Las páginas ya no saltan al cargar: el número de libros y los filtros tienen su sitio reservado, unos marcadores muestran dónde aparecerán los libros y la barra de desplazamiento no cambia el ancho.
+- Transiciones suaves entre páginas y animaciones más delicadas (respetan «reducir movimiento»).
+- Los círculos de selección ya no tapan las cubiertas; el libro seleccionado se encoge un poco y recibe un marco. Las acciones en bloque están en una barra flotante abajo.
+- Esquinas redondeadas coherentes en conmutadores y menús (las esquinas interiores y exteriores encajan).
 
 ### Corregido
 

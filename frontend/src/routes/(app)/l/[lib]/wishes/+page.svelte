@@ -4,6 +4,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Cover from '#lib/components/Cover.svelte';
 	import Alert from '#lib/components/Alert.svelte';
+	import Segmented from '#lib/components/Segmented.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { errorMessage } from '#lib/i18n.ts';
@@ -83,20 +84,20 @@
 
 <svelte:head><title>{m.nav_wishes()} · Polica</title></svelte:head>
 
-<div class="page max-w-4xl">
+<div class="page">
 	<h1 class="mb-5 text-display-sm text-on-surface md:text-display-lg">{m.nav_wishes()}</h1>
 
 	<div class="mb-5 flex flex-wrap items-center gap-2">
-		<button
-			class="chip min-h-10 px-4"
-			aria-pressed={kind === 'read'}
-			onclick={() => (kind = 'read')}
-		>
-			{m.wishes_read()}
-		</button>
-		<button class="chip min-h-10 px-4" aria-pressed={kind === 'buy'} onclick={() => (kind = 'buy')}>
-			{m.wishes_buy()}
-		</button>
+		<Segmented
+			tabs
+			label={m.nav_wishes()}
+			options={[
+				{ value: 'read', label: m.wishes_read() },
+				{ value: 'buy', label: m.wishes_buy() }
+			]}
+			value={kind}
+			onchange={(v) => (kind = v)}
+		/>
 		<select class="chip ml-auto pr-8" aria-label={m.person()} bind:value={person}>
 			<option value="">{m.everyone()}</option>
 			{#each people.filter((p) => p.kind === 'household') as p (p.id)}<option value={p.id}>
@@ -112,10 +113,10 @@
 	{:else if shown.length === 0}
 		<EmptyState title={m.wishes_empty()} text={m.wishes_empty_text()} />
 	{:else}
-		<ul class="card divide-y divide-outline-variant">
+		<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-3">
 			{#each shown as r (r.wish.id)}
 				{@const w = r.wish}
-				<li class="flex items-center gap-3 px-4 py-3">
+				<li class="card flex items-center gap-3 px-4 py-3 animate-fade">
 					<a
 						href="/l/{lib.id}/works/{r.work.id}"
 						class="w-10 shrink-0"

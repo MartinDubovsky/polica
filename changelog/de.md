@@ -56,6 +56,19 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - E-Mail (optional, wenn der Serveradministrator SMTP einrichtet): einmal täglich eine Zusammenfassung des Neuen – alles kommt nur einmal; in den Kontoeinstellungen abschaltbar. Eine Einladung mit E-Mail-Adresse verschickt Polica direkt. Der Serveradministrator sieht die E-Mail-Einstellungen und kann eine Test-E-Mail senden.
 - Export der ganzen Bibliothek in den Bibliothekseinstellungen: ein ZIP mit allen Einträgen (JSON und CSV-Tabellen) und Bildern, das sich auch ohne Polica öffnen lässt. Beim Anlegen einer neuen Bibliothek kannst du es importieren – etwa für den Umzug auf einen anderen Server; der ganze Import lässt sich im Verlauf rückgängig machen.
 - Bücher aus einer CSV-Tabelle importieren (Excel, Google Tabellen, eine andere App): Spalten den Buchfeldern zuordnen (Polica schlägt eine Zuordnung anhand der Kopfzeile vor), prüfen, wie viele Bücher hinzukommen, was als Duplikat übersprungen wird und welche Zeilen Fehler haben, dann hinzufügen. Autoren, Reihen und Regalbretter werden am Namen erkannt; der ganze Import lässt sich in einem Schritt rückgängig machen.
+- Buch nach Umschlag hinzufügen: Fotografiere die Vorderseite, Polica liest Titel und Autor, sucht das Buch, und dein Foto wird sein Umschlag.
+- Den Umschlag kannst du mit dem Handy fotografieren, aus einer Datei wählen, hineinziehen oder mit Strg+V einfügen. Markiere nur die vier Ecken – ein schräg fotografierter Umschlag wird gerade gerichtet.
+- Das Scannen der ISBN funktioniert auch auf iPhone und iPad und in Browsern ohne eigenen Barcodeleser.
+- Mehrere Bücher auswählen: Strg (am Mac Cmd) + Klick, Umschalt + Klick für einen Bereich, langes Drücken auf dem Handy; „Alle auswählen“ (Strg+A) wählt alle gefundenen Bücher, Esc hebt die Auswahl auf.
+- Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Ort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
+
+### Verbessert
+
+- Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
+- Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.
+- Sanfte Übergänge zwischen Seiten und ruhigere Animationen (sie beachten „Bewegung reduzieren“).
+- Auswahlkreise verdecken keine Umschläge mehr; ein ausgewähltes Buch wird leicht kleiner und bekommt einen Rahmen. Sammelaktionen sind in einer schwebenden Leiste unten.
+- Einheitliche Rundungen bei Umschaltern und Menüs (innere und äußere Ecken passen zusammen).
 
 ### Behoben
 

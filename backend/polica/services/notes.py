@@ -302,10 +302,10 @@ def recognize(
     crop: list[float] | None,
     languages: list[str],
 ) -> str:
-    """Text in the marked area of a page photo."""
+    """Text in the marked area of a page photo, or on a photographed cover."""
     ctx.require(library_id, Role.viewer)
     media = ctx.db.get(Media, media_id)
-    if media is None or media.library_id != library_id or media.kind != "page":
+    if media is None or media.library_id != library_id or media.kind not in ("page", "cover"):
         raise NotFound("media not found")
     img = open_image(settings, media, "full")
     if crop is not None:
