@@ -54,6 +54,8 @@ Versions are named by their release date (YYYY.MM.DD).
 - Automatic daily backups (database and images in one ZIP file you can open without Polica), rotated to keep 7 daily, 4 weekly and 12 monthly. The server administrator finds "Server administration" in the account menu: back up now, download, verify a restore, delete, and how to restore. A failed backup or a missing disk shows up there.
 - Notifications in one place (the bell in the header, across all your libraries): loans before and after their due date, proposals to review for managers, and backup problems for the server administrator.
 - Email (optional, once the server administrator sets up SMTP): a daily summary of what is new – each thing is sent only once; you can turn it off in your account settings. An invitation with an email address is sent by Polica straight away. The server administrator sees the email settings and can send a test email.
+- Export the whole library in the library settings: one ZIP with all records (JSON and CSV tables) and images that you can open without Polica. When you create a new library you can import it – for example to move to another server; the whole import can be undone in the history.
+- Import books from a CSV table (Excel, Google Sheets, another app): map the columns to book fields (Polica suggests a mapping from the headers), check how many books will be added, what is skipped as a duplicate and which rows have errors, then add them. Authors, series and shelves are found by name; the whole import can be undone in one step.
 
 ### Fixed
 

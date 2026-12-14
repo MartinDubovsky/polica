@@ -54,6 +54,8 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Automatické zálohy každý deň (databáza a obrázky v jednom ZIP súbore, ktorý sa dá otvoriť aj bez Polica) s rotáciou 7 denných, 4 týždenných a 12 mesačných. Správca servera nájde v menu účtu „Správa servera“: zálohu teraz, stiahnutie, overenie obnovy, zmazanie a návod na obnovu. Ak záloha zlyhá alebo disk nie je pripojený, uvidí to tam.
 - Upozornenia na jednom mieste (zvonček v hlavičke, naprieč všetkými knižnicami): výpožičky pred termínom a po ňom, návrhy na schválenie pre správcov a problémy so zálohou pre správcu servera.
 - E-mail (voliteľný, ak správca servera nastaví SMTP): raz denne súhrn toho, čo je nové – každá vec príde len raz; v nastaveniach účtu sa dá vypnúť. Pozvánku do knižnice s e-mailovou adresou Polica rovno pošle. Správca servera vidí nastavenie e-mailu a môže poslať skúšobný e-mail.
+- Export celej knižnice v nastaveniach knižnice: jeden ZIP so všetkými záznamami (JSON aj tabuľky CSV) a obrázkami, ktorý sa dá otvoriť aj bez Polica. Pri zakladaní novej knižnice ho môžeš naimportovať – napríklad na presun na iný server; celý import sa dá vrátiť v histórii.
+- Import kníh z tabuľky CSV (Excel, Google Tabuľky, iná aplikácia): stĺpce priradíš poliam knihy (Polica navrhne priradenie podľa hlavičiek), skontroluješ, koľko kníh pribudne, čo sa preskočí ako duplicita a ktoré riadky majú chybu, a pridáš. Autori, série a police sa nájdu podľa mena; celý import sa dá vrátiť jedným krokom.
 
 ### Opravené
 

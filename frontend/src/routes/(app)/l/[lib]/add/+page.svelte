@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
+	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
@@ -189,19 +190,24 @@
 	{#if !canEdit()}
 		<Alert>{m.error_forbidden()}</Alert>
 	{:else}
-		<div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label={m.add_book()}>
-			{#each tabs as t (t.mode)}
-				{@const Icon = t.icon}
-				<button
-					role="tab"
-					aria-selected={mode === t.mode}
-					class="chip min-h-10 px-4 text-label-lg"
-					data-state={mode === t.mode ? 'on' : 'off'}
-					onclick={() => setMode(t.mode)}
-				>
-					<Icon size={18} aria-hidden="true" />{t.label()}
-				</button>
-			{/each}
+		<div class="mb-6 flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap gap-2" role="tablist" aria-label={m.add_book()}>
+				{#each tabs as t (t.mode)}
+					{@const Icon = t.icon}
+					<button
+						role="tab"
+						aria-selected={mode === t.mode}
+						class="chip min-h-10 px-4 text-label-lg"
+						data-state={mode === t.mode ? 'on' : 'off'}
+						onclick={() => setMode(t.mode)}
+					>
+						<Icon size={18} aria-hidden="true" />{t.label()}
+					</button>
+				{/each}
+			</div>
+			<a class="btn-ghost ml-auto" href="/l/{lib.id}/add/csv">
+				<FileSpreadsheet size={18} aria-hidden="true" />{m.add_import_csv()}
+			</a>
 		</div>
 
 		{#if mode === 'scan'}

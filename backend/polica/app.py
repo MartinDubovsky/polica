@@ -35,6 +35,7 @@ from polica.api import (
     reading,
     stats,
     system,
+    transfer,
 )
 from polica.api.deps import AppState
 from polica.api.errors import error_body
@@ -112,6 +113,7 @@ def create_app(
     api.include_router(system.router)
     api.include_router(auth.router)
     api.include_router(auth.invites)
+    api.include_router(transfer.imports)  # before /libraries/{library_id}
     api.include_router(libraries.router)
     api.include_router(catalog.router)
     api.include_router(browse.router)
@@ -121,6 +123,8 @@ def create_app(
     api.include_router(proposals.router)
     api.include_router(stats.router)
     api.include_router(export.router)
+    api.include_router(transfer.exports)
+    api.include_router(transfer.csv_imports)
     api.include_router(oauth.router)
     api.include_router(admin.router)
     api.include_router(notifications.router)

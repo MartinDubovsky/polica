@@ -59,6 +59,9 @@ class Settings(BaseSettings):
     mcp_refresh_token_days: int = Field(default=30, ge=1, le=365)
     mcp_requests_per_minute: int = Field(default=120, ge=10, le=10000)
 
+    # Import of a library export (an upload through Cloudflare is limited to 100 MB)
+    import_max_mb: int = Field(default=2048, ge=1, le=65536)
+
     # Time zone for schedules (IANA name, e.g. Europe/Bratislava)
     timezone: str = "UTC"
 

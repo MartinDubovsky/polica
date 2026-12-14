@@ -330,6 +330,17 @@ export function errorMessage(e: unknown): string {
 			return m.error_backup_failed();
 		case 'mail_failed':
 			return m.error_mail_failed({ detail: e.message });
+		case 'import_invalid':
+			return m.error_import_invalid();
+		case 'import_version':
+			return m.error_import_version();
+		case 'import_too_large':
+		case 'http_413':
+			return m.error_too_large();
+		case 'csv_invalid':
+			return m.error_csv_invalid();
+		case 'csv_no_title':
+			return m.error_csv_no_title();
 		case 'csrf':
 		case 'bad_origin':
 			return m.error_session_expired();

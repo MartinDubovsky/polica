@@ -389,3 +389,48 @@ test('the instance administrator backs up and verifies a backup', async ({ page 
 	]);
 	expect(download.suggestedFilename()).toMatch(/^polica-\d{8}T\d{6}Z-manual\.zip$/);
 });
+
+test('import books from CSV, export the library and import it as a new one', async ({
+	page
+}, info) => {
+	// both projects import the same file: the second time it is a duplicate
+	const title = 'Kniha z tabuľky';
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('link', { name: 'Import z CSV' }).click();
+	await page.setInputFiles('#csv-file', 'e2e/fixtures/books.csv');
+	await expect(page.getByText('Riadkov s knihami: 2')).toBeVisible();
+	await expect(page.getByRole('combobox', { name: 'Pole knihy: Názov' })).toHaveValue('title');
+	await page.getByText('Pridať aj tak').click();
+	await page.getByRole('button', { name: 'Skontrolovať' }).click();
+	await expect(page.getByText('Pridá sa kníh: 1')).toBeVisible();
+	await expect(page.getByText('chýba názov')).toBeVisible();
+	await page.getByRole('button', { name: 'Pridať knihy (1)' }).click();
+	await expect(page.getByText('Pridané knihy: 1')).toBeVisible();
+	await page.getByRole('link', { name: 'Zobraziť knihy' }).click();
+	await page.goto(`/l/${lib}?q=${encodeURIComponent(title)}`);
+	await expect(page.getByText(title).first()).toBeVisible();
+
+	await page.goto(`/l/${lib}/settings`);
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page.getByRole('link', { name: 'Exportovať celú knižnicu' }).click()
+	]);
+	expect(download.suggestedFilename()).toMatch(/^polica-export-\d{4}-\d{2}-\d{2}\.zip$/);
+	const archive = await page.request.get(download.url());
+
+	await page.goto('/libraries/new');
+	await page.fill('#name', `Záložná kópia ${info.project.name}`);
+	await page.setInputFiles('#import-file', {
+		name: 'export.zip',
+		mimeType: 'application/zip',
+		buffer: await archive.body()
+	});
+	await page.getByRole('button', { name: 'Importovať' }).click();
+	await page.waitForURL((url) => url.pathname.startsWith('/l/') && !url.pathname.includes(lib!));
+	const copy = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	await page.goto(`/l/${copy}?q=${encodeURIComponent(title)}`);
+	await expect(page.getByText(title).first()).toBeVisible();
+});

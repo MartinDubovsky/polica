@@ -5,14 +5,16 @@ self-hosted home library manager. Read this file fully before any change.
 
 ## Project status
 
-- **Phase: implementation of stage 1.** Milestones M0–M7 are done: skeleton,
+- **Phase: implementation of stage 1.** Milestones M0–M8 are done: skeleton,
   accounts, libraries, the catalogue, the frontend screens (browse, add/scan,
   detail, map, wishes, history, trash, settings) and browsing (FTS5 search,
   filter trees, lists, saved views, global search, bulk edit), readings, loans,
   reading calendar and iCal feed, the MCP server with OAuth and proposals
   with their approval UI, shelf photos (straightening, shelf strips, spine
   boxes, the photo queue for Claude), the bookcase page, and notes, quotes and
-  highlights with page photos and OCR (Tesseract). Next is M8. The plan lives in
+  highlights with page photos and OCR (Tesseract), statistics, CSV export and
+  the print view, automatic backups, notifications and email, full library
+  export/import and CSV import. Next is M9. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -154,6 +156,8 @@ backend/            Python package `polica` (FastAPI)
     notifications.py what needs a user's attention; the daily email digest (mail_texts.py)
     stats.py        statistics of the library and of its readers (same filter tree)
     export.py       rows for the CSV export and the print view of filtered works
+    transfer.py     full library export (ZIP) and its import as a new library
+    csv_import.py   generic CSV import of books: preview, mapping, dry run, import
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler

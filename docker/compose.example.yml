@@ -51,6 +51,7 @@ services:
       # POLICA_SMTP_FROM: Polica <polica@example.org>
       # POLICA_SMTP_PORT: "587"           # 465 = TLS, otherwise STARTTLS
       # POLICA_NOTIFY_TIME: "08:00"       # daily email summary
+      # POLICA_IMPORT_MAX_MB: "2048"      # largest library export to import (Cloudflare Tunnel allows 100 MB)
     volumes:
       - /srv/polica/data:/data           # database, media, logs
       - /srv/media/books:/library        # ebook and audiobook files

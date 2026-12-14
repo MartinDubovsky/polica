@@ -1,5 +1,7 @@
 <script lang="ts">
 	import Copy from '@lucide/svelte/icons/copy';
+	import Download from '@lucide/svelte/icons/download';
+	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash';
@@ -10,7 +12,7 @@
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { atLeast, errorMessage, formatDate, ROLES, roleHelp, roleLabel } from '#lib/i18n.ts';
-	import { current, canManage, LAST_LIBRARY_KEY } from '#lib/library.svelte.ts';
+	import { current, canEdit, canManage, LAST_LIBRARY_KEY } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { session } from '#lib/session.svelte.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
@@ -435,6 +437,31 @@
 				{#each contacts as p (p.id)}{@render personRow(p)}{/each}
 			</ul>
 		{/if}
+	</section>
+
+	<section class="card p-5">
+		<h2 class="mb-4 font-headline text-headline-md">{m.transfer_title()}</h2>
+		<div class="flex flex-col gap-5">
+			<div class="flex flex-col items-start gap-2">
+				<a
+					class="btn-outline"
+					href="/api/v1/libraries/{lib.id}/export/library.zip"
+					download
+					data-sveltekit-reload
+				>
+					<Download size={16} aria-hidden="true" />{m.transfer_export()}
+				</a>
+				<p class="text-body-sm text-on-surface-variant">{m.transfer_export_hint()}</p>
+			</div>
+			{#if canEdit()}
+				<div class="flex flex-col items-start gap-2">
+					<a class="btn-outline" href="/l/{lib.id}/add/csv">
+						<FileSpreadsheet size={16} aria-hidden="true" />{m.transfer_import_csv()}
+					</a>
+					<p class="text-body-sm text-on-surface-variant">{m.transfer_import_csv_hint()}</p>
+				</div>
+			{/if}
+		</div>
 	</section>
 
 	<section class="card border-error/40 p-5">

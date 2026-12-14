@@ -123,6 +123,8 @@ Princípy:
 | 2026-12-14 | **Upozornenia** sa počítajú pri zobrazení naprieč knižnicami používateľa (výpožičky do 7 dní a po termíne – všetci členovia; návrhy – správca a vlastník; zlyhaná záloha alebo nedostupný cieľ – správca inštancie); v aplikácii sa neukladajú ani neoznačujú ako prečítané, zmiznú, keď sa vec vyrieši | Nič navyše na údržbu; rovnaké pravidlá ako doterajšie pripomienky |
 | 2026-12-14 | **E-mail**: SMTP len z premenných prostredia (heslo zo súboru so secretom), nie z databázy ani UI – správca vidí stav a pošle skúšobný e-mail; denný súhrn o `POLICA_NOTIFY_TIME` s položkami, ktoré ešte neodišli (kľúče v `notifications_sent`, výpožička raz pred termínom a raz po ňom), výpožičky e-mailom len editorom a vyšším; zlyhaná záloha ide správcom hneď; pozvánka s e-mailom sa pošle automaticky; používateľ môže e-maily vypnúť | Heslo nikdy v DB ani v API; bez fronty úloh |
 | 2026-12-14 | **Migrácie bežia s vypnutými cudzími kľúčmi** a končia `PRAGMA foreign_key_check`; stĺpec s predvolenou hodnotou sa pridáva obyčajným `ADD COLUMN`, nie v batch režime | SQLite pri úprave tabuľku prebuduje (DROP + RENAME) a so zapnutými kľúčmi by `ON DELETE CASCADE` zmazal závislé riadky (členstvá, relácie…); zachytené pri vývoji, test `test_migrations.py` |
+| 2026-12-14 | **Kompletný export/import**: ZIP formátu `polica-library` v1 (JSON + CSV + obrázky); import len ako nová knižnica, záznamy cez servisnú vrstvu v poradí závislostí, odkazy sa premapujú, záznam s chybou sa preskočí a nahlási; osoba exportujúceho sa zlúči s osobou importujúceho; limit nahrávania `POLICA_IMPORT_MAX_MB` (predvolene 2 048 MB, Cloudflare Tunnel však prepustí najviac 100 MB – väčší export treba importovať priamo cez LAN) | Jedna cesta zápisu, nič sa neprepisuje; import do existujúcej knižnice by vyžadoval zlučovanie a riešenie konfliktov |
+| 2026-12-14 | **CSV import** je bezstavový: súbor sa posiela pri náhľade, kontrole aj importe (najviac 20 MB a 20 000 riadkov); duplicita = rovnaké ISBN alebo rovnaký názov a autor (bez diakritiky); neplatné hodnoty (ISBN, jazyk, strany, dátum) sa vynechajú, nie sú chybou; neznáma polica nechá exemplár bez miesta; chyby riadkov ako kód + polia, nie surové hlásenia | Bez dočasných súborov na serveri; import nepadne na drobnostiach |
 
 ## 3. Architektúra a technológie
 
@@ -610,14 +612,22 @@ Adresáre mimo kontajnera (Docker volumes / bind mounts):
 
 - **Vybrané položky** (podľa filtra/pohľadu): CSV (konfigurovateľné stĺpce),
   PDF (katalóg s obálkami, zoznam, štatistika).
-- **Kompletný export** knižnice: ZIP s JSON (verzovaná, zdokumentovaná schéma,
-  čitateľná), CSV pre každú entitu, médiá; voliteľne súbory e-kníh/audiokníh.
-  Konfigurovateľné, čo zahrnúť.
+- **Kompletný export** knižnice: ZIP s `manifest.json` (formát
+  `polica-library`, verzia 1), `data/<entita>.json` (záznamy tak, ako ich vidí
+  servisná vrstva), `csv/<entita>.csv` a obrázky `media/<id>.webp`. Obsahuje
+  spoločné záznamy a osobné záznamy exportujúceho, nie osobné záznamy ostatných,
+  históriu, návrhy, členov ani odkazy na kalendár. Súbory e-kníh/audiokníh nie sú
+  v exporte – ležia čitateľne v `/library` a sú v zálohe (voliteľne).
 
 ### 11.2 Import
 
-- Kompletný import z exportu Polica (obnova alebo presun knižnice).
-- Všeobecný **CSV import** so sprievodcom mapovania stĺpcov a náhľadom.
+- Kompletný import z exportu Polica (obnova alebo presun knižnice) vždy ako
+  **nová knižnica** importujúceho; všetko cez `entities.create` (validácia,
+  odkazy, jedna skupina histórie), nové ID, obrázky sa prekódujú ako pri
+  nahrávaní; obrana proti ZIP bombám (limity počtu, veľkosti a pomeru kompresie).
+- Všeobecný **CSV import** so sprievodcom: náhľad (kódovanie UTF-8/Windows-1250/
+  1252 a oddeľovač sa zistia samé), mapovanie stĺpcov (návrh podľa hlavičiek),
+  skúšobný beh so súhrnom a import cez `books.add_book` v jednej skupine histórie.
 - **Jednorazové, rodinne špecifické importy** (napr. história čítania
   z exportov kalendára) sa v aplikácii **neimplementujú** – robí ich Claude
   cez MCP ako sady návrhov. Aplikácia na to potrebuje len všeobecné schopnosti:
@@ -754,7 +764,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M5 MCP a návrhy** ✅ | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
-| **M8 Dáta a prehľady** | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
+| **M8 Dáta a prehľady** ✅ | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
 | **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 |
 
 ### Etapa 2

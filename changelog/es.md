@@ -54,6 +54,8 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Copias de seguridad automáticas diarias (base de datos e imágenes en un ZIP que se puede abrir sin Polica), con rotación de 7 diarias, 4 semanales y 12 mensuales. El administrador del servidor encuentra «Administración del servidor» en el menú de la cuenta: copia ahora, descarga, verificación de la restauración, borrado e instrucciones para restaurar. Si una copia falla o falta el disco, se ve ahí.
 - Avisos en un solo lugar (la campana de la cabecera, en todas tus bibliotecas): préstamos antes y después de su fecha, propuestas por revisar para los administradores y problemas con las copias para el administrador del servidor.
 - Correo (opcional, si el administrador del servidor configura SMTP): un resumen diario de lo nuevo; cada cosa se envía una sola vez y se puede desactivar en los ajustes de la cuenta. Polica envía directamente las invitaciones con dirección de correo. El administrador del servidor ve la configuración del correo y puede enviar un correo de prueba.
+- Exportar toda la biblioteca desde sus ajustes: un ZIP con todos los registros (JSON y tablas CSV) e imágenes que se puede abrir sin Polica. Al crear una biblioteca nueva puedes importarlo, por ejemplo para mudarte a otro servidor; toda la importación se puede deshacer en el historial.
+- Importar libros desde una tabla CSV (Excel, Hojas de cálculo de Google, otra aplicación): asigna las columnas a los campos del libro (Polica propone la asignación según los encabezados), revisa cuántos libros se añadirán, qué se omite por duplicado y qué filas tienen errores, y añádelos. Autores, series y estantes se reconocen por el nombre; toda la importación se puede deshacer en un paso.
 
 ### Corregido
 
