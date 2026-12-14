@@ -3,7 +3,7 @@ metadata providers, and helpers for logged-in clients."""
 
 import shutil
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -180,3 +180,10 @@ def outsider(admin: Client, client_factory: Callable[[], Client]) -> Client:
 
 def new_id() -> str:
     return str(uuid.uuid4())
+
+
+@pytest.fixture
+def http(app: Any) -> Iterator[TestClient]:
+    """A client with the app's lifespan running (needed by the MCP session manager)."""
+    with TestClient(app, base_url="http://localhost") as c:
+        yield c

@@ -24,6 +24,7 @@ from polica.models import (
     Room,
     Series,
     Shelf,
+    ShelfPhoto,
     Wish,
     Work,
     WorkContributor,
@@ -215,6 +216,8 @@ class BookcaseNode:
     note: str | None
     version: int
     shelves: list[ShelfNode]
+    photo_media_id: uuid.UUID | None = None  # newest photo of the whole bookcase
+    queued_photos: int = 0  # photos waiting for Claude
 
 
 @dataclass
@@ -231,6 +234,7 @@ class RoomNode:
 class LocationTree:
     rooms: list[RoomNode]
     unplaced_items: int
+    queued_photos: int = 0
 
 
 def location_tree(ctx: Ctx, library_id: uuid.UUID) -> LocationTree:
@@ -264,16 +268,36 @@ def location_tree(ctx: Ctx, library_id: uuid.UUID) -> LocationTree:
         shelves[s.bookcase_id].append(
             ShelfNode(s.id, s.name, s.position, s.width_cm, s.version, counts.get(s.id, 0))
         )
+    display: dict[uuid.UUID, uuid.UUID] = {}
+    queued: dict[uuid.UUID, int] = defaultdict(int)
+    for bookcase_id, shelf_id, media_id, status in ctx.db.execute(
+        select(ShelfPhoto.bookcase_id, ShelfPhoto.shelf_id, ShelfPhoto.media_id, ShelfPhoto.status)
+        .where(ShelfPhoto.library_id == library_id, ShelfPhoto.deleted_at.is_(None))
+        .order_by(ShelfPhoto.created_at.desc(), ShelfPhoto.id.desc())
+    ).all():
+        if shelf_id is None:
+            display.setdefault(bookcase_id, media_id)
+        if status == "queued":
+            queued[bookcase_id] += 1
     bookcases: dict[uuid.UUID, list[BookcaseNode]] = defaultdict(list)
     for b in ctx.db.scalars(alive(Bookcase).order_by(Bookcase.position, Bookcase.name)):
         bookcases[b.room_id].append(
-            BookcaseNode(b.id, b.name, b.position, b.note, b.version, shelves.get(b.id, []))
+            BookcaseNode(
+                b.id,
+                b.name,
+                b.position,
+                b.note,
+                b.version,
+                shelves.get(b.id, []),
+                display.get(b.id),
+                queued.get(b.id, 0),
+            )
         )
     rooms = [
         RoomNode(r.id, r.name, r.position, r.note, r.version, bookcases.get(r.id, []))
         for r in ctx.db.scalars(alive(Room).order_by(Room.position, Room.name))
     ]
-    return LocationTree(rooms=rooms, unplaced_items=unplaced)
+    return LocationTree(rooms=rooms, unplaced_items=unplaced, queued_photos=sum(queued.values()))
 
 
 @dataclass

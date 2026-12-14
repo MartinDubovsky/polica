@@ -15,16 +15,26 @@ import anyio
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp_types import ToolAnnotations
+from mcp.server.mcpserver.utilities.types import Image
+from mcp_types import ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 from sqlalchemy import select
 
 from polica.api import browse as browse_api
 from polica.api.deps import AppState
 from polica.api.proposals import set_detail
-from polica.models import Edition, Item, Shelf, Work
+from polica.models import Edition, Item, Shelf, ShelfPhoto, Work
 from polica.security.ratelimit import SlidingWindowLimiter
-from polica.services import browse, catalog, entities, filters, libraries, organize, reading
+from polica.services import (
+    browse,
+    catalog,
+    entities,
+    filters,
+    libraries,
+    organize,
+    photos,
+    reading,
+)
 from polica.services import proposals as proposal_svc
 from polica.services.context import Actor, Ctx, Role
 from polica.services.errors import RateLimited, ServiceError
@@ -53,6 +63,12 @@ Before proposing, search first to avoid duplicates, and call describe_data_model
 see the exact fields. Put related changes in one change set; refer to a record you
 propose in the same set by giving its create change a "ref" and using "$ref:<ref>"
 wherever its id is needed. Give a short reason and your confidence with every change.
+
+Shelf photos: users queue photos of their bookcases for you (list_shelf_photos). Read
+each with get_shelf_photo (shelf by shelf when the shelves are marked), compare the
+spines with the copies already on the shelves, and propose new copies, moves and the
+order on the shelf (shelf_position from 0, left to right) with a spine_box for each.
+Then mark the photo with set_shelf_photo_status, linking the change set.
 Answer the user in their language.
 """
 
@@ -216,45 +232,149 @@ def build_server(state: AppState) -> MCPServer:
 
     @server.tool(annotations=READ)
     async def get_shelf(shelf_id: str) -> dict[str, Any]:
-        """The copies on one shelf in their order (left to right), with titles."""
+        """The copies on one shelf in their order (left to right), with titles, authors
+        and where their spines are on a shelf photo (spine_box), if known."""
         sid = _uuid(shelf_id, "shelf_id")
 
         def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
             shelf: Shelf = entities.load(ctx, catalog.SHELF, lib, sid)
             paths = browse.shelf_paths(ctx, lib, {shelf.id})
-            items = list(
-                ctx.db.scalars(
-                    select(Item)
-                    .where(Item.shelf_id == shelf.id, Item.deleted_at.is_(None))
-                    .order_by(Item.shelf_position.asc().nulls_last(), Item.id)
-                )
-            )
-            out = []
-            for item in items:
-                edition = ctx.db.get(Edition, item.edition_id)
-                work = (
-                    ctx.db.get(Work, edition.works[0].work_id)
-                    if edition and edition.works
-                    else None
-                )
-                out.append(
-                    {
-                        "item_id": str(item.id),
-                        "version": item.version,
-                        "shelf_position": item.shelf_position,
-                        "work_id": str(work.id) if work else None,
-                        "title": (edition.title if edition and edition.title else None)
-                        or (work.title if work else None),
-                        "isbn13": edition.isbn13 if edition else None,
-                        "format": edition.format if edition else None,
-                    }
-                )
+            items = photos.shelf_items(ctx, lib, [shelf.id]).get(shelf.id, [])
             return {
                 "shelf": {k: str(v) for k, v in vars(paths[0]).items()} if paths else None,
-                "items": out,
+                "items": [entities.jsonable(vars(i)) for i in items],
             }
 
         return await run(SCOPE_READ, do)
+
+    # ------------------------------------------------------------ shelf photos
+
+    @server.tool(annotations=READ)
+    async def list_shelf_photos(
+        status: Literal["queued", "done", "problem", "none", "all"] = "queued",
+    ) -> dict[str, Any]:
+        """Photos of bookcases or shelves. "queued" ones wait for you: read each with
+        get_shelf_photo, propose what you see, then call set_shelf_photo_status."""
+
+        def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
+            rows = photos.list_photos(ctx, lib, None if status == "all" else status)
+            return {
+                "photos": [
+                    {
+                        "photo_id": str(r.photo.id),
+                        "status": r.photo.status,
+                        "status_note": r.photo.status_note,
+                        "uploaded_at": r.photo.created_at.isoformat(),
+                        "room": r.room,
+                        "bookcase_id": str(r.photo.bookcase_id),
+                        "bookcase": r.bookcase,
+                        "shelf_id": str(r.photo.shelf_id) if r.photo.shelf_id else None,
+                        "shelf": r.shelf,
+                        "shelves_marked": [
+                            {"shelf_id": str(i), "name": n}
+                            for i, n in r.shelves
+                            if str(i) in r.photo.shelf_bounds
+                        ],
+                        "note": r.photo.note,
+                    }
+                    for r in rows
+                ]
+            }
+
+        return await run(SCOPE_READ, do)
+
+    @server.tool(annotations=READ)
+    async def get_shelf_photo(
+        photo_id: str,
+        shelf_id: Annotated[
+            str | None,
+            Field(
+                description=(
+                    "Return only this shelf's strip of the photo, in more detail (only for "
+                    "shelves listed in shelves_marked)"
+                )
+            ),
+        ] = None,
+    ) -> list[TextContent | ImageContent]:
+        """A shelf photo as an image, with the bookcase's shelves and the copies on them
+        in order. Read the spines left to right. Give each copy you propose a spine_box
+        {"photo_id", "x", "y", "w", "h"}: fractions (0-1) of the image you received,
+        x/y = top-left corner. If you asked for one shelf's strip, also put that
+        shelf_id into the spine_box; Polica converts it to the whole photo."""
+        pid = _uuid(photo_id, "photo_id")
+        sid = _uuid(shelf_id, "shelf_id") if shelf_id else None
+
+        def do(ctx: Ctx, lib: uuid.UUID) -> tuple[dict[str, Any], bytes]:
+            image, part = photos.photo_image(ctx, settings, lib, pid, sid)
+            photo: ShelfPhoto = entities.load(ctx, photos.SHELF_PHOTO, lib, pid)
+            view = photos.bookcase_view(ctx, lib, photo.bookcase_id)
+            shelves = [s for s in view.shelves if sid is None or s.id == sid]
+            info = {
+                "photo_id": str(photo.id),
+                "status": photo.status,
+                "room": view.room,
+                "bookcase_id": str(view.id),
+                "bookcase": view.name,
+                "photo_of_shelf_id": str(photo.shelf_id) if photo.shelf_id else None,
+                "image_shows": "one shelf strip" if sid else "the whole photo",
+                "strip_of_photo": {"top": part[0], "bottom": part[1]} if sid else None,
+                "shelves": [
+                    {
+                        "shelf_id": str(s.id),
+                        "name": s.name,
+                        "position_from_top": s.position,
+                        "strip_on_photo": photo.shelf_bounds.get(str(s.id)),
+                        "copies_in_order": [
+                            {
+                                "item_id": str(i.item_id),
+                                "version": i.version,
+                                "work_id": str(i.work_id) if i.work_id else None,
+                                "title": i.title,
+                                "authors": i.authors,
+                                "format": i.format,
+                                "isbn13": i.isbn13,
+                                "shelf_position": i.shelf_position,
+                                "spine_box": i.spine_box,
+                            }
+                            for i in s.items
+                        ],
+                    }
+                    for s in shelves
+                ],
+            }
+            return info, image
+
+        info, image = await run(SCOPE_READ, do)
+        return [
+            TextContent(type="text", text=json.dumps(info, ensure_ascii=False)),
+            Image(data=image, format="jpeg").to_image_content(),
+        ]
+
+    @server.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False))
+    async def set_shelf_photo_status(
+        photo_id: str,
+        status: Annotated[
+            Literal["done", "problem", "queued"],
+            Field(description='"done" when processed, "problem" when it cannot be read'),
+        ],
+        note: Annotated[
+            str | None,
+            Field(max_length=2000, description="Why it is a problem, or a short summary"),
+        ] = None,
+        change_set_id: Annotated[
+            str | None, Field(description="The change set with the proposals from this photo")
+        ] = None,
+    ) -> dict[str, Any]:
+        """Mark a queued photo as processed or as a problem (e.g. blurry). This is the
+        only thing you change directly; it does not change the library's books."""
+        pid = _uuid(photo_id, "photo_id")
+        cs = _uuid(change_set_id, "change_set_id") if change_set_id else None
+
+        def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
+            photo = photos.set_status(ctx, lib, pid, status, note, cs)
+            return {"photo_id": str(photo.id), "status": photo.status}
+
+        return await run(SCOPE_PROPOSE, do)
 
     @server.tool(annotations=READ)
     async def list_people() -> dict[str, Any]:
@@ -550,6 +670,22 @@ def build_server(state: AppState) -> MCPServer:
             "or editions without ISBN, publisher or page count). Use lookup_book_metadata "
             "to find the data, and only when you are confident propose updates in one "
             "change set, with the source as evidence. Summarise what you proposed."
+        )
+
+    @server.prompt(title="Process new shelf photos")
+    def process_shelf_photos() -> str:
+        """Go through queued shelf photos and propose the books on them."""
+        return (
+            "Process the shelf photos waiting in my Polica library. Call "
+            "list_shelf_photos, then for each photo get_shelf_photo (for every marked "
+            "shelf separately when there are any). Read the book spines left to right. "
+            "For each book find out if we already have it (search_library, get_shelf); "
+            "if not, find its data with lookup_book_metadata. Propose in one change set "
+            "per photo: new books with a copy on the right shelf, moves of copies that "
+            "stand elsewhere, and shelf_position in the order on the photo, always with "
+            "a spine_box. Only propose what you can read; list unreadable spines in the "
+            "change set summary. Finally mark the photo done (or problem, with the "
+            "reason) with set_shelf_photo_status and give me the links."
         )
 
     return server

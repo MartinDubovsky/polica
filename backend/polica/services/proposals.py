@@ -57,7 +57,7 @@ PROPOSABLE = (
     "bookcase",
     "shelf",
 )
-MOVE_FIELDS = {"shelf_id", "shelf_position"}
+MOVE_FIELDS = {"shelf_id", "shelf_position", "spine_box"}
 UNDECIDED = ("pending", "conflict")
 APPLIED = ("approved", "modified")
 

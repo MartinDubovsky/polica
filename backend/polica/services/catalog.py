@@ -22,6 +22,7 @@ from polica.models import (
     Room,
     Series,
     Shelf,
+    ShelfPhoto,
     Wish,
     Work,
     WorkContributor,
@@ -422,6 +423,60 @@ SHELF = entities.register(
 
 
 Money = Annotated[Decimal, Field(ge=0, le=Decimal("9999999999.99"), decimal_places=2)]
+Fraction = Annotated[float, Field(ge=0, le=1)]
+STRIP_MARGIN = 0.02  # a shelf strip for Claude includes a bit above and below
+
+
+# ---------------------------------------------------------------- spine boxes
+
+
+class SpineBox(_In):
+    """Where a copy's spine is on a shelf photo, as fractions of the photo.
+
+    With ``shelf_id`` the numbers are relative to that shelf's strip as
+    ``get_shelf_photo`` returns it; they are converted to the whole photo."""
+
+    photo_id: uuid.UUID
+    x: Fraction
+    y: Fraction
+    w: Annotated[float, Field(gt=0, le=1)]
+    h: Annotated[float, Field(gt=0, le=1)]
+    shelf_id: uuid.UUID | None = None
+
+
+def strip(photo: ShelfPhoto, shelf_id: uuid.UUID) -> tuple[float, float] | None:
+    """The part of the photo (top, bottom) shown for one shelf."""
+    bounds = (photo.shelf_bounds or {}).get(str(shelf_id))
+    if not bounds:
+        return None
+    top, bottom = bounds
+    return max(0.0, top - STRIP_MARGIN), min(1.0, bottom + STRIP_MARGIN)
+
+
+def clean_spine_box(ctx: Ctx, library_id: uuid.UUID, box: dict[str, Any]) -> dict[str, Any]:
+    photo = ctx.db.get(ShelfPhoto, box["photo_id"])
+    if photo is None or photo.library_id != library_id or photo.deleted_at is not None:
+        raise InvalidInput("referenced record not found", field="spine_box", entity="shelf_photo")
+    x, y, w, h = box["x"], box["y"], box["w"], box["h"]
+    if box.get("shelf_id") is not None:
+        part = strip(photo, box["shelf_id"])
+        if part is None:
+            raise InvalidInput("the photo has no strip for this shelf", field="spine_box")
+        top, bottom = part
+        y, h = top + y * (bottom - top), h * (bottom - top)
+    w, h = min(w, 1 - x), min(h, 1 - y)
+    return {
+        "photo_id": str(photo.id),
+        "x": round(x, 4),
+        "y": round(y, 4),
+        "w": round(max(w, 0.001), 4),
+        "h": round(max(h, 0.001), 4),
+    }
+
+
+def _item_validate(ctx: Ctx, library_id: uuid.UUID, data: dict[str, Any], obj: Any) -> None:
+    if data.get("spine_box") is not None:
+        data["spine_box"] = clean_spine_box(ctx, library_id, data["spine_box"])
 
 
 class _ItemFields(_In):
@@ -440,6 +495,7 @@ class _ItemFields(_In):
     estimated_value: Money | None = None
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
     note: Text | None = None
+    spine_box: SpineBox | None = None
 
 
 class ItemCreate(_ItemFields):
@@ -458,7 +514,9 @@ _ITEM_REFS = {
     "gift_from_person_id": Reference("person"),
 }
 
-ITEM = entities.register(EntitySpec("item", Item, ItemCreate, ItemUpdate, references=_ITEM_REFS))
+ITEM = entities.register(
+    EntitySpec("item", Item, ItemCreate, ItemUpdate, references=_ITEM_REFS, validate=_item_validate)
+)
 
 
 # ---------------------------------------------------------------- wishes

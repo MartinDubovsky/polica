@@ -96,6 +96,8 @@ class BookcaseNode(_Out):
     note: str | None
     version: int
     shelves: list[ShelfNode]
+    photo_media_id: uuid.UUID | None
+    queued_photos: int
 
 
 class RoomNode(_Out):
@@ -110,6 +112,7 @@ class RoomNode(_Out):
 class LocationTree(_Out):
     rooms: list[RoomNode]
     unplaced_items: int
+    queued_photos: int
 
 
 def _filter_from_query(

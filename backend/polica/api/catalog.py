@@ -186,7 +186,7 @@ def get_media(
     media_id: uuid.UUID,
     ctx: CtxDep,
     state: State,
-    size: Literal["200", "400", "full"] = "400",
+    size: Literal["200", "400", "1600", "full"] = "400",
 ) -> FileResponse:
     ctx.require(library_id, Role.viewer)
     media = ctx.db.get(Media, media_id)

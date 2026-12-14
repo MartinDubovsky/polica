@@ -4,7 +4,6 @@ import base64
 import hashlib
 import json
 import secrets
-from collections.abc import Iterator
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
@@ -18,13 +17,6 @@ from tests.test_browse import _post, _setup, _url
 
 REDIRECT = "https://claude.ai/api/mcp/auth_callback"
 RESOURCE = "http://localhost/mcp"
-
-
-@pytest.fixture
-def http(app: Any) -> Iterator[TestClient]:
-    """A client with the app's lifespan running (needed by the MCP session manager)."""
-    with TestClient(app, base_url="http://localhost") as c:
-        yield c
 
 
 def register(http: TestClient) -> dict[str, Any]:

@@ -240,6 +240,40 @@ class Item(EntityMixin, Base):
     estimated_value: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), default=None)
     currency: Mapped[str | None] = mapped_column(String(3), default=None)
     note: Mapped[str | None] = mapped_column(Text, default=None)
+    # Where the spine is on a shelf photo: {"photo_id", "x", "y", "w", "h"} as
+    # fractions of the straightened photo.
+    spine_box: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)
+
+
+class ShelfPhoto(EntityMixin, Base):
+    """A photo of a bookcase (or one shelf): shown on the map and queued for Claude.
+
+    ``original_id`` is the uploaded photo, ``media_id`` what is shown: the straightened
+    and cropped version once the corners are set, otherwise the original.
+    """
+
+    __tablename__ = "shelf_photos"
+
+    bookcase_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("bookcases.id", ondelete="CASCADE"), index=True
+    )
+    shelf_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("shelves.id", ondelete="SET NULL"), default=None
+    )
+    original_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("media.id"))
+    media_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("media.id"))
+    # Corners of the bookcase on the original (TL, TR, BR, BL), fractions of its size.
+    corners: Mapped[list[list[float]] | None] = mapped_column(JSON, default=None)
+    enhanced: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Shelf strips on the shown photo: {shelf_id: [top, bottom]} as fractions of height.
+    shelf_bounds: Mapped[dict[str, list[float]]] = mapped_column(JSON, default=dict)
+    # Processing by Claude: none (only for the map) | queued | done | problem
+    status: Mapped[str] = mapped_column(String(20), default="queued", index=True)
+    status_note: Mapped[str | None] = mapped_column(Text, default=None)
+    change_set_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("change_sets.id", ondelete="SET NULL"), default=None
+    )
+    note: Mapped[str | None] = mapped_column(Text, default=None)
 
 
 class Wish(EntityMixin, Base):

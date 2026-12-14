@@ -79,7 +79,11 @@ class EntitySpec:
 
     @property
     def fields(self) -> list[str]:
-        return list(self.update_schema.model_fields)
+        # Create-only fields (e.g. a photo's original image) are set once, never patched.
+        extra = [
+            f for f in self.create_schema.model_fields if f not in self.update_schema.model_fields
+        ]
+        return [*self.update_schema.model_fields, *extra]
 
     def column_fields(self) -> list[str]:
         cols = {c.key for c in inspect(self.model).column_attrs}

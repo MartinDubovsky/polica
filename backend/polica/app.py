@@ -23,6 +23,7 @@ from polica.api import (
     libraries,
     middleware,
     oauth,
+    photos,
     proposals,
     reading,
     system,
@@ -89,6 +90,7 @@ def create_app(
     api.include_router(catalog.router)
     api.include_router(browse.router)
     api.include_router(reading.router)
+    api.include_router(photos.router)  # before the generic /shelf-photos routes
     api.include_router(proposals.router)
     api.include_router(oauth.router)
     for router in entities.all_routers():
