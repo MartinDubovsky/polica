@@ -39,6 +39,11 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Änderungsvorschläge von Claude: Nichts ändert sich, bis ein Eigentümer oder Verwalter sie genehmigt. Vergleich vorher → nachher, Hinweise auf Duplikate und Konflikte, Sammelgenehmigung (auch „alles über X % Sicherheit“), Bearbeiten vor der Genehmigung und ein Kommentar für Claude.
 - Anzahl offener Vorschläge im Menü; genehmigte Änderungen sind in der Historie als von Claude gekennzeichnet und lassen sich rückgängig machen.
 - In den Kontoeinstellungen die Konnektor-Adresse und eine Liste verbundener Apps, die du trennen kannst.
+- Regalseite: ein Schema der Bretter mit den Buchrücken in ihrer Reihenfolge und ein Wechsel zum Foto des Regals.
+- Fotos von Regalen und Brettern (auch direkt mit der Handykamera): Begradigen anhand von vier Ecken, Farbausgleich und Markieren der Bretter auf dem Foto; das Original bleibt erhalten.
+- Fotos zur Verarbeitung durch Claude: Claude erkennt die Bücher auf dem Foto und schlägt neue Exemplare, Umstellungen und die Reihenfolge im Brett vor, mit dem markierten Buchrücken auf dem Foto – beim Genehmigen siehst du den Ausschnitt.
+- „Wo steht es?“ aus dem Buchdetail und aus dem Scan-Ergebnis: das Regal mit dem hervorgehobenen Buch im Schema und auf dem Foto.
+- Ein neues Regal lässt sich gleich mit der Anzahl der Bretter anlegen; die Karte zeigt eine Vorschau des Regalfotos und wie viele Fotos auf Claude warten.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.

@@ -1,10 +1,11 @@
 <script lang="ts">
 	import DoorOpen from '@lucide/svelte/icons/door-open';
+	import Camera from '@lucide/svelte/icons/camera';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { page } from '$app/state';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Flower from '#lib/components/Flower.svelte';
@@ -46,7 +47,17 @@
 		version: number;
 		name: string;
 		position: number;
-	}>({ open: false, kind: 'room', id: null, parentId: null, version: 0, name: '', position: 0 });
+		shelves: number;
+	}>({
+		open: false,
+		kind: 'room',
+		id: null,
+		parentId: null,
+		version: 0,
+		name: '',
+		position: 0,
+		shelves: 5
+	});
 	let dialogError = $state('');
 
 	const titles: Record<Kind, [() => string, () => string]> = {
@@ -57,7 +68,7 @@
 
 	function openCreate(kind: Kind, parentId: string | null, position: number, name = '') {
 		dialogError = '';
-		dialog = { open: true, kind, id: null, parentId, version: 0, name, position };
+		dialog = { open: true, kind, id: null, parentId, version: 0, name, position, shelves: 5 };
 	}
 	function openEdit(
 		kind: Kind,
@@ -71,7 +82,8 @@
 			parentId: null,
 			version: node.version,
 			name: node.name,
-			position: node.position
+			position: node.position,
+			shelves: 0
 		};
 	}
 
@@ -113,12 +125,22 @@
 					})
 				);
 			} else if (dialog.kind === 'bookcase') {
-				await api(
+				const bc = await api(
 					client.POST('/api/v1/libraries/{library_id}/bookcases', {
 						params: { path },
 						body: { name, room_id: dialog.parentId!, position: dialog.position }
 					})
 				);
+				// shelves from the top, named "Shelf 1", "Shelf 2", …
+				const count = Math.min(30, Math.max(0, Math.floor(dialog.shelves || 0)));
+				for (let i = 0; i < count; i++) {
+					await api(
+						client.POST('/api/v1/libraries/{library_id}/shelves', {
+							params: { path },
+							body: { name: m.shelf_default({ n: i + 1 }), bookcase_id: bc.id, position: i }
+						})
+					);
+				}
 			} else {
 				await api(
 					client.POST('/api/v1/libraries/{library_id}/shelves', {
@@ -145,9 +167,10 @@
 					})
 				);
 			else if (kind === 'bookcase')
+				// its photos go to the trash with it
 				await api(
 					client.DELETE('/api/v1/libraries/{library_id}/bookcases/{entity_id}', {
-						params: { path: ids, query }
+						params: { path: ids, query: { ...query, cascade: true } }
 					})
 				);
 			else
@@ -187,6 +210,11 @@
 	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
 		<div>
 			<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.map_title()}</h1>
+			{#if tree && tree.queued_photos > 0}
+				<p class="mt-1 text-body-md text-on-surface-variant">
+					{m.photos_waiting_hint({ count: tree.queued_photos })}
+				</p>
+			{/if}
 			{#if tree && tree.unplaced_items > 0}
 				<a
 					class="mt-1 inline-block text-body-md text-primary-deep hover:underline"
@@ -261,9 +289,33 @@
 					{:else}
 						<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 							{#each room.bookcases as bc (bc.id)}
-								<div class="rounded-lg border border-outline-variant bg-surface-container-low p-3">
+								<div
+									id="bookcase-{bc.id}"
+									class="rounded-lg border border-outline-variant bg-surface-container-low p-3"
+								>
 									<div class="mb-2 flex items-center gap-2">
-										<h3 class="font-headline text-title-md">{bc.name}</h3>
+										<a
+											class="flex min-w-0 items-center gap-2 hover:underline"
+											href="/l/{lib.id}/map/{bc.id}"
+										>
+											{#if bc.photo_media_id}
+												<img
+													src={mediaUrl(lib.id, bc.photo_media_id, '200')}
+													alt=""
+													loading="lazy"
+													class="size-10 shrink-0 rounded-sm object-cover"
+												/>
+											{/if}
+											<h3 class="truncate font-headline text-title-md">{bc.name}</h3>
+										</a>
+										{#if bc.queued_photos > 0}
+											<span
+												class="badge inline-flex items-center gap-1 bg-warning-container text-on-warning-container"
+												title={m.photos_waiting_hint({ count: bc.queued_photos })}
+											>
+												<Camera size={13} aria-hidden="true" />{bc.queued_photos}
+											</span>
+										{/if}
 										{#if canEdit()}
 											<span class="ml-auto flex">
 												<button
@@ -373,6 +425,20 @@
 			<label class="label" for="loc-name">{m.field_name()}</label>
 			<input id="loc-name" class="input" required maxlength="200" bind:value={dialog.name} />
 		</div>
+		{#if dialog.kind === 'bookcase' && !dialog.id}
+			<div>
+				<label class="label" for="loc-shelves">{m.shelf_count()}</label>
+				<input
+					id="loc-shelves"
+					class="input w-28"
+					type="number"
+					min="0"
+					max="30"
+					inputmode="numeric"
+					bind:value={dialog.shelves}
+				/>
+			</div>
+		{/if}
 	</form>
 	{#snippet footer()}
 		<button class="btn-ghost" onclick={() => (dialog.open = false)}>{m.cancel()}</button>

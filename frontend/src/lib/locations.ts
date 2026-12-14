@@ -23,3 +23,12 @@ export function shelfOptions(tree: LocationTree) {
 		)
 	);
 }
+
+/** The bookcase that holds a shelf. */
+export function bookcaseOf(tree: LocationTree, shelfId: string | null | undefined) {
+	if (!shelfId) return null;
+	for (const r of tree.rooms)
+		for (const b of r.bookcases)
+			if (b.shelves.some((s) => s.id === shelfId)) return { room: r, bookcase: b };
+	return null;
+}

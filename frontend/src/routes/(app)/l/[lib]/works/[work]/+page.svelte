@@ -37,6 +37,7 @@
 	import { changeListWorks, getLists, type WorkList } from '#lib/lists.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { bookcaseHref } from '#lib/photos.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -53,6 +54,8 @@
 		const s = d.shelves.find((x) => x.shelf_id === id);
 		return s ? `${s.room} › ${s.bookcase} › ${s.shelf}` : null;
 	};
+	const bookcaseOf = (id: string | null | undefined) =>
+		d.shelves.find((x) => x.shelf_id === id)?.bookcase_id;
 	const itemsOf = (editionId: string) => d.items.filter((i) => i.edition_id === editionId);
 
 	const reload = () => invalidate('app:work');
@@ -503,7 +506,8 @@
 										{#if shelfPath(it.shelf_id)}
 											<a
 												class="inline-flex items-center gap-1 text-body-md text-primary-deep hover:underline"
-												href="/l/{lib.id}/map?shelf={it.shelf_id}"
+												href={bookcaseHref(lib.id, bookcaseOf(it.shelf_id)!, it.id)}
+												title={m.where_is_it()}
 											>
 												<MapPin size={15} aria-hidden="true" />{shelfPath(it.shelf_id)}
 											</a>

@@ -39,6 +39,11 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Návrhy zmien od Clauda: nič sa nezmení, kým ich vlastník alebo správca neschváli. Porovnanie pred → po, upozornenia na duplicity a konflikty, hromadné schválenie (aj „všetko nad X % istoty“), úprava pred schválením a komentár pre Clauda.
 - Počet čakajúcich návrhov v menu; schválené zmeny sú v histórii označené ako od Clauda a dajú sa vrátiť.
 - V nastaveniach účtu adresa konektora a zoznam pripojených aplikácií s možnosťou odpojenia.
+- Stránka regála: schéma políc s chrbtami kníh v poradí a prepnutie na fotku regála.
+- Fotky regálov a políc (aj priamo z fotoaparátu mobilu): narovnanie podľa štyroch rohov, vyváženie farieb a označenie políc na fotke; originál sa uchová.
+- Fotky na spracovanie Claudom: Claude rozpozná knihy na fotke a navrhne nové exempláre, presuny a poradie na polici aj s rámčekom chrbta na fotke – pri schvaľovaní vidíš výrez fotky.
+- „Kde je?“ z detailu knihy aj z výsledku skenovania: regál so zvýraznenou knihou v schéme aj na fotke.
+- Nový regál sa dá vytvoriť rovno s počtom políc; na mape je náhľad fotky regála a počet fotiek, ktoré čakajú na Clauda.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.

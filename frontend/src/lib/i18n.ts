@@ -119,8 +119,17 @@ export const entityLabel = (t: string): string =>
 		reading: m.entity_reading(),
 		loan: m.entity_loan(),
 		list: m.entity_list(),
-		view: m.entity_view()
+		view: m.entity_view(),
+		shelf_photo: m.entity_shelf_photo()
 	})[t] ?? t;
+
+export const photoStatusLabel = (s: string): string =>
+	({
+		none: m.photo_status_none(),
+		queued: m.photo_status_queued(),
+		done: m.photo_status_done(),
+		problem: m.photo_status_problem()
+	})[s] ?? s;
 
 export const actionLabel = (a: string): string =>
 	({
@@ -203,7 +212,10 @@ export const fieldLabel = (f: string): string =>
 		item_id: m.entity_item(),
 		person_id: m.entity_person(),
 		room_id: m.entity_room(),
-		bookcase_id: m.entity_bookcase()
+		bookcase_id: m.entity_bookcase(),
+		spine_box: m.field_spine_box(),
+		status: m.field_status(),
+		shelf_bounds: m.field_shelf_bounds()
 	})[f] ?? f.replaceAll('_', ' ');
 
 /** Count with a correctly pluralised noun, e.g. "3 knihy" / "5 kníh". */

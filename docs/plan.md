@@ -106,6 +106,10 @@ Princípy:
 | 2026-12-14 | Schválenie viacerých zmien = **jedna skupina v histórii** so zdrojom `mcp` (vrátiteľná naraz); zmenený záznam → konflikt, schváliť sa dá „aj tak“ (force) alebo s úpravou; zmena so závislosťou vyžaduje schválenie závislosti (UI ju vyberie automaticky) | Rovnaký model ako hromadné úpravy |
 | 2026-12-14 | Návrh starší ako 30 dní sa označí, po 90 dňoch (`POLICA_PROPOSAL_EXPIRE_DAYS`) expiruje | |
 | 2026-12-14 | Odložené z M5: nástroje a prompt pre **fotky polic** (M6), `get_statistics` (M8), poznámky v návrhoch (M7), filter zoznamu sád a klávesové skratky na schvaľovanie (M9) | Závisia od neskorších častí |
+| 2026-12-14 | Narovnanie fotiek cez **Pillow** (perspektívna transformácia, koeficienty z 4 bodov), vyváženie farieb „gray world“ + automatický kontrast; **bez OpenCV** a bez automatickej detekcie rohov – rohy posunie používateľ | Žiadna veľká natívna závislosť; ručné rohy sú spoľahlivejšie ako detekcia hrán pri plných regáloch |
+| 2026-12-14 | Fotky polic: druh médií `shelf` (4000 / 1600 / 400 px), originál sa uchová. Fotka patrí regálu (voliteľne jednej polici); ako fotka regála sa zobrazuje najnovšia fotka celého regála. Fotky idú do koša spolu s regálom | |
+| 2026-12-14 | **Rámček chrbta** sa ukladá na exemplári (`spine_box`) ako zlomky celej fotky; Claude ho môže zadať voči výrezu police (`shelf_id`) – pri zápise sa prepočíta. Výrez police dostane Claude s okrajom 2 % | Claude číta úzky výrez presnejšie; uložené súradnice sú jednotné |
+| 2026-12-14 | MCP: `list_shelf_photos`, `get_shelf_photo` (obrázok max. 1568 px, JPEG), `set_shelf_photo_status` (jediný priamy zápis cez MCP) a prompt `process_shelf_photos` | |
 | 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
 
 ## 3. Architektúra a technológie
@@ -146,7 +150,7 @@ Princípy:
 | MCP | oficiálne MCP Python SDK, Streamable HTTP | V tom istom procese ako API |
 | Správa závislostí | `uv` s lockfile a hashmi | |
 | Úlohy na pozadí | vlastná fronta v databáze + asyncio worker + plánovač | Bez Redis, jeden kontajner |
-| Obrázky | Pillow, OpenCV (headless) | Náhľady WebP, narovnanie fotiek |
+| Obrázky | Pillow | Náhľady WebP, narovnanie fotiek (perspektívna transformácia v Pillow) |
 | OCR | Tesseract (slk, ces, eng, deu, spa) | Lokálne, zadarmo |
 | PDF export | WeasyPrint (HTML → PDF) | Pekné tlačové šablóny |
 | E-mail | aiosmtplib | Len ak je nastavené SMTP |
@@ -260,8 +264,10 @@ Mazanie je mäkké (`deleted_at`) → kôš.
 - **Miestnosť → Regál → Polica.** Regál má rozmer (počet políc, šírky), fotky
   (originál, narovnaná verzia, transformácia) a pre každú policu jej oblasť na
   fotke. Exemplár má na polici poradie a voliteľne rámček chrbta na fotke.
-- **Fotka police na spracovanie** (ShelfPhoto) – fotka + regál/polica + stav
-  (nespracovaná / spracováva sa / spracovaná / problém) + odkaz na sadu návrhov.
+- **Fotka police na spracovanie** (ShelfPhoto) – fotka regála alebo jednej police
+  + originál, rohy a vyváženie + oblasti políc + stav (`none` nespracovaná /
+  `queued` čaká na Clauda / `done` spracovaná / `problem`) + odkaz na sadu návrhov.
+  Rámček chrbta je na exemplári (`spine_box`: fotka, x, y, šírka, výška ako zlomky).
 
 ### 4.7 Systém
 
@@ -505,10 +511,10 @@ Každý nástroj má MCP anotácie (`readOnlyHint`, `destructiveHint`).
 
 1. Používateľ vytvorí miestnosť a regál, zadá počet políc (voliteľne šírky).
    Aplikácia hneď vykreslí **vektorovú schému** – tá je základ zobrazenia.
-2. Odfotí regál. Aplikácia navrhne 4 rohy (detekcia hrán), používateľ ich môže
-   doladiť → **narovnanie perspektívy, orez, vyváženie farieb a jasu**. Lokálne
-   (OpenCV), bez AI. Originál sa uchová.
-3. Na narovnanej fotke označí (alebo potvrdí navrhnuté) hranice políc.
+2. Odfotí regál. Používateľ posunie 4 rohy na rohy regála (myšou, prstom aj
+   klávesnicou) → **narovnanie perspektívy, orez, vyváženie farieb a jasu**.
+   Lokálne (Pillow), bez AI. Originál sa uchová, úprava sa dá kedykoľvek zopakovať.
+3. Na narovnanej fotke posunie hranice políc (predvolene rovnomerne).
 4. Zobrazenie „Schéma / Fotka“ sa dá prepínať.
 
 Generatívne úpravy fotiek (dokresľovanie, odstraňovanie okolia) sa nepoužívajú –
@@ -729,7 +735,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M3 Prehliadanie** ✅ | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
 | **M4 Čítanie a výpožičky** ✅ | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
 | **M5 MCP a návrhy** ✅ | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
-| **M6 Mapa a fotky** | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
+| **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
 | **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 |

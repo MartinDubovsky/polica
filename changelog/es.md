@@ -39,6 +39,11 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Propuestas de cambios de Claude: nada cambia hasta que un propietario o administrador las aprueba. Comparación antes → después, avisos de duplicados y conflictos, aprobación en bloque (también «todo lo que supere X % de confianza»), edición antes de aprobar y un comentario para Claude.
 - Número de propuestas pendientes en el menú; los cambios aprobados aparecen en el historial como hechos por Claude y se pueden deshacer.
 - En los ajustes de la cuenta, la dirección del conector y la lista de aplicaciones conectadas, que puedes desconectar.
+- Página de la estantería: un esquema de los estantes con los lomos en orden y un cambio a la foto de la estantería.
+- Fotos de estanterías y estantes (también directamente con la cámara del móvil): enderezar por cuatro esquinas, equilibrar colores y marcar los estantes en la foto; se conserva el original.
+- Fotos para que Claude las procese: Claude reconoce los libros de la foto y propone ejemplares nuevos, traslados y el orden en el estante, con el lomo marcado en la foto; al aprobar ves el recorte.
+- «¿Dónde está?» desde el detalle del libro y desde el resultado del escaneo: la estantería con el libro resaltado en el esquema y en la foto.
+- Una estantería nueva se puede crear con su número de estantes; el mapa muestra una miniatura de la foto de la estantería y cuántas fotos esperan a Claude.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.

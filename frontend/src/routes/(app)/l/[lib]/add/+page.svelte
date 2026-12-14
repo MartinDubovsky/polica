@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
+	import MapPin from '@lucide/svelte/icons/map-pin';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Search from '@lucide/svelte/icons/search';
@@ -13,6 +14,8 @@
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { copies, errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
+	import { bookcaseOf, getLocations, type LocationTree } from '#lib/locations.ts';
+	import { bookcaseHref } from '#lib/photos.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
@@ -28,6 +31,31 @@
 	let holdings = $state<Schemas['HoldingOut'][]>([]);
 	let looking = $state(false);
 	let error = $state('');
+	// where the copies we already have stand
+	let tree = $state<LocationTree | null>(null);
+	$effect(() => {
+		if (holdings.some((h) => h.items.some((i) => i.shelf_id)) && !tree) {
+			getLocations(lib.id)
+				.then((t) => (tree = t))
+				.catch(() => {});
+		}
+	});
+	const placesOf = (h: Schemas['HoldingOut']) =>
+		tree
+			? h.items.flatMap((i) => {
+					const at = bookcaseOf(tree!, i.shelf_id);
+					const shelf = at?.bookcase.shelves.find((s) => s.id === i.shelf_id);
+					return at && shelf
+						? [
+								{
+									id: i.id,
+									href: bookcaseHref(lib.id, at.bookcase.id, i.id),
+									label: `${at.room.name} › ${at.bookcase.name} › ${shelf.name}`
+								}
+							]
+						: [];
+				})
+			: [];
 	let isbnInput = $state('');
 	let lastAdded = $state<{ workId: string; title: string } | null>(null);
 	let key = 0;
@@ -277,6 +305,11 @@
 							<li>
 								<a class="underline" href="/l/{lib.id}/works/{h.work.id}">{h.work.title}</a>
 								· {copies(h.items.length)}
+								{#each placesOf(h) as p (p.id)}
+									<a class="ml-1 inline-flex items-center gap-1 underline" href={p.href}>
+										<MapPin size={14} aria-hidden="true" />{p.label}
+									</a>
+								{/each}
 							</li>
 						{/each}
 					</ul>

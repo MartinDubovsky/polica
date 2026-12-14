@@ -51,7 +51,7 @@ test('add a book by hand, trash it and restore it', async ({ page }, info) => {
 	await expect(page.getByText(title).first()).toBeVisible();
 });
 
-test('map: room, bookcase and shelf', async ({ page }, info) => {
+test('map: room, bookcase with shelves and a shelf photo', async ({ page }, info) => {
 	await signIn(page);
 	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
 	const room = `Pracovňa ${info.project.name}`;
@@ -61,8 +61,44 @@ test('map: room, bookcase and shelf', async ({ page }, info) => {
 	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
 	const section = page.locator('section', { has: page.getByRole('heading', { name: room }) });
 	await section.getByRole('button', { name: 'Pridať regál' }).click();
+	await page.fill('#loc-shelves', '2');
 	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
-	await expect(section.getByText('Regál nemá police.')).toBeVisible();
+	await expect(section.getByText('Polica 2')).toBeVisible();
+
+	// the bookcase page: upload a photo, straighten it and mark the shelves
+	await section.getByRole('link', { name: 'Regál 1' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Regál 1' })).toBeVisible();
+	await page.getByRole('button', { name: 'Pridať fotku' }).first().click();
+	// a drawn "photo" of a bookcase, put into the file input
+	await page.locator('#photo-file').evaluate((input: HTMLInputElement) => {
+		const c = document.createElement('canvas');
+		c.width = 640;
+		c.height = 480;
+		const g = c.getContext('2d')!;
+		g.fillStyle = '#d9cbb0';
+		g.fillRect(0, 0, 640, 480);
+		g.fillStyle = '#6b4a2b';
+		g.fillRect(120, 60, 400, 360);
+		const bytes = Uint8Array.from(atob(c.toDataURL('image/jpeg').split(',')[1]!), (ch) =>
+			ch.charCodeAt(0)
+		);
+		const files = new DataTransfer();
+		files.items.add(new File([bytes], 'regal.jpg', { type: 'image/jpeg' }));
+		input.files = files.files;
+	});
+	await page.getByRole('dialog').getByRole('button', { name: 'Nahrať' }).click();
+	const corner = page.getByRole('button', { name: 'Ľavý horný roh' });
+	await corner.focus();
+	await page.keyboard.press('Shift+ArrowRight');
+	await page.getByRole('dialog').getByRole('button', { name: 'Vyrovnať' }).click();
+	await expect(page.getByText('Čaká na Clauda')).toBeVisible();
+	await expect(page.getByText(/Fotky čakajúce na Clauda: 1/)).toBeVisible();
+
+	await page.getByRole('button', { name: 'Označiť police' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	await expect(page.getByText('Polica 1').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Označiť ako spracovanú' }).click();
+	await expect(page.getByText('Spracovaná', { exact: true })).toBeVisible();
 });
 
 test('lists, saved views and quick search', async ({ page }, info) => {

@@ -15,6 +15,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import SpineCrop from '#lib/components/SpineCrop.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import {
 		AUDIENCES,
@@ -36,6 +37,7 @@
 	import { canManage, refreshPending } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { isSpineBox, type SpineBox } from '#lib/photos.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -100,6 +102,7 @@
 
 	function show(v: Value, key = ''): string {
 		if (v === null || v === undefined || v === '') return '—';
+		if (key === 'spine_box' && isSpineBox(v)) return m.spine_box_marked();
 		if (typeof v === 'boolean') return v ? m.yes() : m.no();
 		if (typeof v === 'number') {
 			return new Intl.NumberFormat(getLocale(), {
@@ -530,6 +533,14 @@
 										</tbody>
 									</table>
 								</div>
+							{/if}
+
+							{#if c.entity_type === 'item' && c.op !== 'delete' && isSpineBox(rows(c).find((r) => r.key === 'spine_box')?.proposed)}
+								<SpineCrop
+									libraryId={lib.id}
+									box={rows(c).find((r) => r.key === 'spine_box')!.proposed as SpineBox}
+									title={labelOf(c)}
+								/>
 							{/if}
 
 							{#if c.comment}

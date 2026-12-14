@@ -66,6 +66,10 @@ export async function api<T>(call: Promise<Result<T>>): Promise<T> {
 	);
 }
 
-export function mediaUrl(libraryId: string, mediaId: string, size: '200' | '400' | 'full' = '400') {
+export function mediaUrl(
+	libraryId: string,
+	mediaId: string,
+	size: '200' | '400' | '1600' | 'full' = '400'
+) {
 	return `/api/v1/libraries/${libraryId}/media/${mediaId}?size=${size}`;
 }
