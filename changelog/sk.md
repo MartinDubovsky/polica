@@ -44,6 +44,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Fotky na spracovanie Claudom: Claude rozpozná knihy na fotke a navrhne nové exempláre, presuny a poradie na polici aj s rámčekom chrbta na fotke – pri schvaľovaní vidíš výrez fotky.
 - „Kde je?“ z detailu knihy aj z výsledku skenovania: regál so zvýraznenou knihou v schéme aj na fotke.
 - Nový regál sa dá vytvoriť rovno s počtom políc; na mape je náhľad fotky regála a počet fotiek, ktoré čakajú na Clauda.
+- Na mobile sa aplikácia nezväčšuje – ani dvojitým ťuknutím, ani pri písaní do poľa.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.

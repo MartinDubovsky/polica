@@ -185,6 +185,8 @@
 	html {
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
+		/* no double-tap zoom; the app does not zoom on phones (see app.html) */
+		touch-action: manipulation;
 	}
 	body {
 		@apply bg-background font-body text-body-md text-on-background antialiased;
@@ -269,5 +271,15 @@
 		animation-iteration-count: 1 !important;
 		transition-duration: 1ms !important;
 		scroll-behavior: auto !important;
+	}
+}
+
+/* Phones zoom into form fields with text under 16 px; keep fields at 16 px on
+   touch screens (unlayered, so it wins over the utilities). */
+@media (pointer: coarse) {
+	input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+	select,
+	textarea {
+		font-size: 16px;
 	}
 }

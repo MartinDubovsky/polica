@@ -44,6 +44,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Fotos zur Verarbeitung durch Claude: Claude erkennt die Bücher auf dem Foto und schlägt neue Exemplare, Umstellungen und die Reihenfolge im Brett vor, mit dem markierten Buchrücken auf dem Foto – beim Genehmigen siehst du den Ausschnitt.
 - „Wo steht es?“ aus dem Buchdetail und aus dem Scan-Ergebnis: das Regal mit dem hervorgehobenen Buch im Schema und auf dem Foto.
 - Ein neues Regal lässt sich gleich mit der Anzahl der Bretter anlegen; die Karte zeigt eine Vorschau des Regalfotos und wie viele Fotos auf Claude warten.
+- Auf dem Handy zoomt die App nicht mehr – weder bei doppeltem Tippen noch beim Schreiben in ein Feld.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.

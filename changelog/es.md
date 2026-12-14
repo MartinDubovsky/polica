@@ -44,6 +44,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Fotos para que Claude las procese: Claude reconoce los libros de la foto y propone ejemplares nuevos, traslados y el orden en el estante, con el lomo marcado en la foto; al aprobar ves el recorte.
 - «¿Dónde está?» desde el detalle del libro y desde el resultado del escaneo: la estantería con el libro resaltado en el esquema y en la foto.
 - Una estantería nueva se puede crear con su número de estantes; el mapa muestra una miniatura de la foto de la estantería y cuántas fotos esperan a Claude.
+- En el móvil la aplicación ya no hace zoom, ni con doble toque ni al escribir en un campo.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.

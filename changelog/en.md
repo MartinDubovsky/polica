@@ -44,6 +44,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Photos for Claude to process: Claude recognises the books on a photo and proposes new copies, moves and the order on the shelf, with the spine outlined on the photo – you see the crop when approving.
 - “Where is it?” from a book’s detail and from a scan result: the bookcase with the book highlighted in the diagram and on the photo.
 - A new bookcase can be created with its number of shelves; the map shows a thumbnail of the bookcase photo and how many photos wait for Claude.
+- On phones the app no longer zooms – neither on double tap nor when typing into a field.
 
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.

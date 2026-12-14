@@ -110,6 +110,7 @@ Princípy:
 | 2026-12-14 | Fotky polic: druh médií `shelf` (4000 / 1600 / 400 px), originál sa uchová. Fotka patrí regálu (voliteľne jednej polici); ako fotka regála sa zobrazuje najnovšia fotka celého regála. Fotky idú do koša spolu s regálom | |
 | 2026-12-14 | **Rámček chrbta** sa ukladá na exemplári (`spine_box`) ako zlomky celej fotky; Claude ho môže zadať voči výrezu police (`shelf_id`) – pri zápise sa prepočíta. Výrez police dostane Claude s okrajom 2 % | Claude číta úzky výrez presnejšie; uložené súradnice sú jednotné |
 | 2026-12-14 | MCP: `list_shelf_photos`, `get_shelf_photo` (obrázok max. 1568 px, JPEG), `set_shelf_photo_status` (jediný priamy zápis cez MCP) a prompt `process_shelf_photos` | |
+| 2026-12-14 | Na mobile je **zoomovanie vypnuté** (viewport `maximum-scale=1, user-scalable=no`, bez dvojklepnutia), polia formulárov majú na dotykových zariadeniach 16 px | Na želanie vlastníka: aplikácia sa správa ako natívna a pri ťuknutí do poľa sa nezväčší. Odchýlka od WCAG 1.4.4 (zväčšenie textu ostáva cez nastavenia písma v systéme); Safari na iPhone zväčšenie prstami povolí vždy |
 | 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
 
 ## 3. Architektúra a technológie
