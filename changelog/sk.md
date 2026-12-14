@@ -46,6 +46,10 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Nový regál sa dá vytvoriť rovno s počtom políc; na mape je náhľad fotky regála a počet fotiek, ktoré čakajú na Clauda.
 - Na mobile sa aplikácia nezväčšuje – ani dvojitým ťuknutím, ani pri písaní do poľa.
 
+### Opravené
+
+- Vyhľadávanie kníh v Google Books znova funguje. Doteraz každé hľadanie skončilo bez výsledku.
+
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.
 - Ochrana proti podvrhnutým požiadavkám (CSRF), prísne bezpečnostné hlavičky.

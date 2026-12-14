@@ -46,6 +46,10 @@ Versions are named by their release date (YYYY.MM.DD).
 - A new bookcase can be created with its number of shelves; the map shows a thumbnail of the bookcase photo and how many photos wait for Claude.
 - On phones the app no longer zooms – neither on double tap nor when typing into a field.
 
+### Fixed
+
+- Book lookups in Google Books work again. Until now every search came back empty.
+
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.
 - Protection against forged requests (CSRF) and strict security headers.

@@ -46,6 +46,10 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Ein neues Regal lässt sich gleich mit der Anzahl der Bretter anlegen; die Karte zeigt eine Vorschau des Regalfotos und wie viele Fotos auf Claude warten.
 - Auf dem Handy zoomt die App nicht mehr – weder bei doppeltem Tippen noch beim Schreiben in ein Feld.
 
+### Behoben
+
+- Die Buchsuche in Google Books funktioniert wieder. Bisher blieb jede Suche ohne Ergebnis.
+
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.
 - Schutz vor gefälschten Anfragen (CSRF) und strenge Sicherheits-Header.

@@ -46,6 +46,10 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Una estantería nueva se puede crear con su número de estantes; el mapa muestra una miniatura de la foto de la estantería y cuántas fotos esperan a Claude.
 - En el móvil la aplicación ya no hace zoom, ni con doble toque ni al escribir en un campo.
 
+### Corregido
+
+- La búsqueda de libros en Google Books vuelve a funcionar. Hasta ahora cada búsqueda salía vacía.
+
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.
 - Protección contra solicitudes falsificadas (CSRF) y cabeceras de seguridad estrictas.
