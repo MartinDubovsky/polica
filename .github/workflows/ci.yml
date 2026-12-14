@@ -44,6 +44,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --locked
+      - name: Tesseract for the OCR test
+        run: sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-slk
       - run: uv run ruff format --check polica tests
       - run: uv run ruff check polica tests
       - run: uv run mypy
@@ -138,7 +140,10 @@ jobs:
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:8000/api/v1/health; then
               # the SPA is served with a hashed CSP
-              curl -fsS -D - -o /dev/null http://127.0.0.1:8000/ | grep -qi "script-src 'self' 'sha256-" && exit 0
+              curl -fsS -D - -o /dev/null http://127.0.0.1:8000/ | grep -qi "script-src 'self' 'sha256-" || break
+              # OCR can read Slovak
+              docker exec polica tesseract --list-langs | grep -qx slk && exit 0
+              break
             fi
             sleep 1
           done

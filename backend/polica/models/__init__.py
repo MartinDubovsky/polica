@@ -20,6 +20,7 @@ from polica.models.catalog import (
 )
 from polica.models.history import HistoryEntry
 from polica.models.library import Library, Membership, Person
+from polica.models.notes import Note
 from polica.models.organize import ListEntry, SavedView, WorkList
 from polica.models.proposals import (
     Change,
@@ -51,6 +52,7 @@ __all__ = [
     "McpToken",
     "Media",
     "Membership",
+    "Note",
     "OAuthClient",
     "OAuthCode",
     "OAuthRequest",

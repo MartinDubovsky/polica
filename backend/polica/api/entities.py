@@ -19,6 +19,7 @@ from polica.services import (  # noqa: F401 (specs)
     catalog,
     entities,
     libraries,
+    notes,
     organize,
     photos,
     reading,
@@ -41,6 +42,7 @@ COLLECTIONS = {
     "reading": "readings",
     "loan": "loans",
     "shelf_photo": "shelf-photos",
+    "note": "notes",
 }
 
 

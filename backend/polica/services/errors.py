@@ -48,3 +48,10 @@ class RateLimited(ServiceError):
 class UpstreamError(ServiceError):
     status = 502
     code = "upstream_error"
+
+
+class Unavailable(ServiceError):
+    """A feature that needs something the server does not have (e.g. Tesseract)."""
+
+    status = 503
+    code = "unavailable"

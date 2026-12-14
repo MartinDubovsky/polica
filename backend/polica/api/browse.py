@@ -11,7 +11,7 @@ from polica.api.deps import CtxDep
 from polica.api.entities import out_model, to_out
 from polica.models import Creator, Series
 from polica.services import browse as svc
-from polica.services import bulk, catalog, filters, libraries, organize, reading
+from polica.services import bulk, catalog, filters, libraries, notes, organize, reading
 from polica.services.catalog import Audience, Format
 from polica.services.context import Role
 from polica.services.errors import InvalidInput
@@ -22,6 +22,7 @@ router = APIRouter(prefix="/libraries/{library_id}", tags=["browse"])
 WorkOut = out_model(catalog.WORK)
 ReadingOut = out_model(reading.READING)
 LoanOut = out_model(reading.LOAN)
+NoteOut = out_model(notes.NOTE)
 EditionOut = out_model(catalog.EDITION)
 ItemOut = out_model(catalog.ITEM)
 CreatorOut = out_model(catalog.CREATOR)
@@ -78,6 +79,7 @@ class WorkDetail(BaseModel):
     lists: list[ListRef]
     readings: list[ReadingOut]  # type: ignore[valid-type]
     loans: list[LoanOut]  # type: ignore[valid-type]
+    notes: list[NoteOut]  # type: ignore[valid-type]
 
 
 class ShelfNode(_Out):
@@ -308,6 +310,10 @@ def work_detail(library_id: uuid.UUID, work_id: uuid.UUID, ctx: CtxDep) -> Any:
         loans=[
             to_out(LoanOut, reading.LOAN, ctx, x.loan)
             for x in reading.loans(ctx, library_id, state="all", item_ids=[i.id for i in h.items])
+        ],
+        notes=[
+            to_out(NoteOut, notes.NOTE, ctx, n)
+            for n in notes.list_notes(ctx, library_id, work_id=work_id, limit=500).notes
         ],
     )
 

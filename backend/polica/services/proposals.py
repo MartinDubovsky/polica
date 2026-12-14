@@ -51,6 +51,7 @@ PROPOSABLE = (
     "person",
     "reading",
     "loan",
+    "note",
     "wish",
     "list",
     "room",
@@ -742,7 +743,7 @@ def _label(ctx: Ctx, entity: str, data: dict[str, Any] | None) -> str:
                     return edition.title
                 work = ctx.db.get(Work, edition.works[0].work_id) if edition.works else None
                 return work.title if work else ""
-        if entity in ("reading", "wish") and data.get("work_id"):
+        if entity in ("reading", "wish", "note") and data.get("work_id"):
             work = ctx.db.get(Work, uuid.UUID(str(data["work_id"])))
             return work.title if work else ""
         if entity == "loan" and data.get("item_id"):

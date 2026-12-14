@@ -47,8 +47,13 @@ ARG POLICA_VERSION=dev
 # Security fixes released after the base image was built are installed here,
 # and pip (with its bundled packages) is removed: the app runs from /opt/venv
 # and never installs anything at runtime.
+#
+# Tesseract reads text on photos of pages (notes, OCR) in the UI languages.
 RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
+ && apt-get install -y --no-install-recommends \
+      tesseract-ocr tesseract-ocr-slk tesseract-ocr-ces tesseract-ocr-eng \
+      tesseract-ocr-deu tesseract-ocr-spa \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
 RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
            /usr/local/lib/python3*/site-packages/pip-*.dist-info \

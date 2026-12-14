@@ -31,6 +31,7 @@ from polica.services import (
     entities,
     filters,
     libraries,
+    notes,
     organize,
     photos,
     reading,
@@ -52,7 +53,8 @@ INSTRUCTIONS = """\
 Polica is a home library: works (the abstract text) have editions (ISBN, format,
 publisher); a copy (item) is a physical book or a file and may stand on a shelf
 (room > bookcase > shelf). Readings record who read which work and when; loans track
-copies lent out or borrowed.
+copies lent out or borrowed. Notes, quotes and highlights belong to a work
+(list_notes); you can propose new ones, e.g. a transcript of a page the user sends.
 
 You act on behalf of the user who connected you, in one library. Reading tools return
 data directly. You never change the library yourself: propose_changes stores proposals
@@ -186,7 +188,7 @@ def build_server(state: AppState) -> MCPServer:
     @server.tool(annotations=READ)
     async def get_work(work_id: str) -> dict[str, Any]:
         """Everything about one work: editions, copies with their shelves, creators,
-        series, lists, readings and loans."""
+        series, lists, readings, loans and notes (quotes, highlights)."""
         wid = _uuid(work_id, "work_id")
 
         def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
@@ -459,6 +461,44 @@ def build_server(state: AppState) -> MCPServer:
         return await run(SCOPE_READ, do)
 
     @server.tool(annotations=READ)
+    async def list_notes(
+        query: str | None = None,
+        work_id: str | None = None,
+        kind: Literal["note", "quote", "highlight"] | None = None,
+        tag: str | None = None,
+        limit: Annotated[int, Field(ge=1, le=500)] = 100,
+    ) -> dict[str, Any]:
+        """Notes, quotes and highlights (newest first) with the work title. ``query``
+        searches their text, page and tags (case and diacritics do not matter)."""
+        wid = _uuid(work_id, "work_id") if work_id else None
+
+        def do(ctx: Ctx, lib: uuid.UUID) -> dict[str, Any]:
+            page = notes.list_notes(
+                ctx,
+                lib,
+                work_id=wid,
+                kinds=[kind] if kind else None,
+                tag=tag,
+                q=query,
+                limit=limit,
+            )
+            titles = {
+                w.id: w.title
+                for w in ctx.db.scalars(
+                    select(Work).where(Work.id.in_({n.work_id for n in page.notes}))
+                )
+            }
+            return {
+                "total": page.total,
+                "notes": [
+                    {**_record(notes.NOTE, ctx, n), "work_title": titles.get(n.work_id)}
+                    for n in page.notes
+                ],
+            }
+
+        return await run(SCOPE_READ, do)
+
+    @server.tool(annotations=READ)
     async def list_loans(
         state: Literal["active", "overdue", "returned", "all"] = "active",
         direction: Literal["out", "in"] | None = None,
@@ -513,6 +553,7 @@ def build_server(state: AppState) -> MCPServer:
             "person",
             "reading",
             "loan",
+            "note",
             "wish",
             "list",
             "room",

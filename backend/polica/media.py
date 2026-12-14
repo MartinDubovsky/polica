@@ -22,6 +22,8 @@ KIND_SIZES = {
     "cover": {"full": 1600, "400": 400, "200": 200},
     "photo": {"full": 1600, "400": 400, "200": 200},
     "shelf": {"full": 4000, "1600": 1600, "400": 400},
+    # Photos of book pages: enough detail for OCR of a cut-out paragraph.
+    "page": {"full": 3000, "1600": 1600, "400": 400},
 }
 SIZES = {size for sizes in KIND_SIZES.values() for size in sizes}
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF", "MPO"}
@@ -124,7 +126,7 @@ def _store(
         copy = img.copy()
         copy.thumbnail((max_side, max_side * 2 if kind == "cover" else max_side))
         tmp = path.with_suffix(".tmp")
-        copy.save(tmp, "WEBP", quality=90 if kind == "shelf" else 85, method=4)
+        copy.save(tmp, "WEBP", quality=90 if kind in ("shelf", "page") else 85, method=4)
         tmp.replace(path)
         if size == "full":
             media.width, media.height = copy.width, copy.height

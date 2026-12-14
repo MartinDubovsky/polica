@@ -170,9 +170,10 @@ async def upload_media(
     ctx: CtxDep,
     state: State,
     file: UploadFile = File(...),
-    kind: Literal["cover", "photo"] = Query("photo"),
+    kind: Literal["cover", "photo", "page"] = Query("photo"),
 ) -> Any:
-    ctx.require(library_id, Role.editor)
+    # Photos of pages go with notes, which every member may write (personal ones).
+    ctx.require(library_id, Role.viewer if kind == "page" else Role.editor)
     data = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         raise InvalidInput("image too large", code="image_too_large")
