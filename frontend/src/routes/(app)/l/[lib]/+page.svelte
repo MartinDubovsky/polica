@@ -20,6 +20,7 @@
 	import FilterRows from '#lib/components/FilterRows.svelte';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
 	import ListFilter from '#lib/components/ListFilter.svelte';
+	import ReadFilter from '#lib/components/ReadFilter.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import ViewPills from '#lib/components/ViewPills.svelte';
@@ -39,6 +40,7 @@
 	import { getLists, type WorkList } from '#lib/lists.ts';
 	import { getLocations, type LocationTree } from '#lib/locations.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getPeople, type Person } from '#lib/people.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -87,6 +89,7 @@
 	// ------------------------------------------------------------ choices for the filters
 	let locations = $state<LocationTree | null>(null);
 	let lists = $state<WorkList[]>([]);
+	let people = $state<Person[]>([]);
 	const rooms = $derived(locations?.rooms ?? []);
 	const currentList = $derived(lists.find((l) => l.id === singleList) ?? null);
 	const loadLists = () =>
@@ -98,6 +101,9 @@
 			.then((t) => (locations = t))
 			.catch(() => (locations = null));
 		void loadLists();
+		getPeople(lib.id)
+			.then((p) => (people = p))
+			.catch(() => (people = []));
 	});
 	const shelfName = $derived.by(() => {
 		for (const r of rooms)
@@ -386,6 +392,12 @@
 				onchange={(v) =>
 					setParams({ list: v.include, xlist: v.exclude, listop: v.any ? 'or' : null })}
 			/>
+			<ReadFilter
+				{people}
+				state={quick.readState}
+				person={quick.readPerson}
+				onchange={(s, p) => setParams({ rs: s || null, rp: s ? p || null : null })}
+			/>
 			<button
 				class="chip"
 				aria-pressed={quick.unplaced}
@@ -658,7 +670,7 @@
 			<option value="or">{m.filter_any()}</option>
 		</select>
 	</div>
-	<FilterRows group={draft} libraryId={lib.id} {lists} {locations} />
+	<FilterRows group={draft} libraryId={lib.id} {lists} {locations} {people} />
 	{#snippet footer()}
 		<button class="btn-ghost mr-auto" onclick={() => (draft = emptyGroup())}>
 			{m.clear_filters()}

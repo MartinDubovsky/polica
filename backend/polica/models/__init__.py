@@ -20,9 +20,11 @@ from polica.models.catalog import (
 from polica.models.history import HistoryEntry
 from polica.models.library import Library, Membership, Person
 from polica.models.organize import ListEntry, SavedView, WorkList
+from polica.models.reading import CalendarFeed, Loan, Reading, ReadingParticipant
 
 __all__ = [
     "Bookcase",
+    "CalendarFeed",
     "Creator",
     "Edition",
     "EditionContributor",
@@ -32,9 +34,12 @@ __all__ = [
     "Item",
     "Library",
     "ListEntry",
+    "Loan",
     "Media",
     "Membership",
     "Person",
+    "Reading",
+    "ReadingParticipant",
     "Room",
     "SavedView",
     "Series",

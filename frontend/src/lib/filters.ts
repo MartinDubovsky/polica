@@ -28,7 +28,7 @@ export type Node = Condition | Group;
 export const isGroup = (n: Node): n is Group => 'op' in n;
 
 export type FieldKind =
-	'text' | 'enum' | 'facet' | 'location' | 'list' | 'flag' | 'range' | 'dates';
+	'text' | 'enum' | 'facet' | 'location' | 'list' | 'flag' | 'range' | 'dates' | 'person';
 
 export const FIELDS: { field: Field; kind: FieldKind; label: () => string }[] = [
 	{ field: 'q', kind: 'text', label: m.filter_field_text },
@@ -47,6 +47,11 @@ export const FIELDS: { field: Field; kind: FieldKind; label: () => string }[] = 
 	{ field: 'added', kind: 'dates', label: m.filter_field_added },
 	{ field: 'ownership', kind: 'enum', label: m.filter_field_ownership },
 	{ field: 'condition', kind: 'enum', label: m.filter_field_condition },
+	{ field: 'read_status', kind: 'enum', label: m.filter_field_read_status },
+	{ field: 'read_by', kind: 'person', label: m.filter_field_read_by },
+	{ field: 'reading_by', kind: 'person', label: m.filter_field_reading_by },
+	{ field: 'reader', kind: 'person', label: m.filter_field_reader },
+	{ field: 'rating', kind: 'range', label: m.filter_field_rating },
 	{ field: 'wish', kind: 'enum', label: m.filter_field_wish },
 	{ field: 'has_copy', kind: 'flag', label: m.filter_field_has_copy },
 	{ field: 'has_cover', kind: 'flag', label: m.filter_field_has_cover },
@@ -70,6 +75,12 @@ export function enumOptions(f: Field): { value: string; label: string }[] {
 			return opts(OWNERSHIP, ownershipLabel);
 		case 'condition':
 			return opts(CONDITIONS, conditionLabel);
+		case 'read_status':
+			return [
+				{ value: 'reading', label: m.reading_status_reading() },
+				{ value: 'finished', label: m.reading_status_finished() },
+				{ value: 'abandoned', label: m.reading_status_abandoned() }
+			];
 		case 'wish':
 			return [
 				{ value: 'read', label: m.wish_read() },
@@ -124,6 +135,8 @@ export type Quick = {
 	lists: string[];
 	listsAny: boolean;
 	notLists: string[];
+	readState: '' | 'finished' | 'reading' | 'unread';
+	readPerson: string;
 };
 
 export const QUICK_PARAMS = [
@@ -138,6 +151,8 @@ export const QUICK_PARAMS = [
 	'list',
 	'listop',
 	'xlist',
+	'rs',
+	'rp',
 	'f'
 ] as const;
 
@@ -155,7 +170,11 @@ export function readQuick(p: Params): Quick {
 		unplaced: p.get('unplaced') === '1',
 		lists: p.getAll('list'),
 		listsAny: p.get('listop') === 'or',
-		notLists: p.getAll('xlist')
+		notLists: p.getAll('xlist'),
+		readState: (['finished', 'reading', 'unread'].includes(p.get('rs') ?? '')
+			? p.get('rs')
+			: '') as Quick['readState'],
+		readPerson: p.get('rp') ?? ''
 	};
 }
 
@@ -192,6 +211,12 @@ export function compose(quick: Quick, advanced: Group): Group {
 		else for (const id of quick.lists) items.push(cond('list', [id]));
 	}
 	if (quick.notLists.length) items.push(cond('list', quick.notLists, true));
+	if (quick.readState) {
+		const who = quick.readPerson ? [quick.readPerson] : [];
+		if (quick.readState === 'finished') items.push(cond('read_by', who));
+		else if (quick.readState === 'reading') items.push(cond('reading_by', who));
+		else items.push(cond('reader', who, true));
+	}
 	const adv = clean(advanced);
 	if (adv.items.length) {
 		if (adv.op === 'and' && !adv.negate) items.push(...adv.items);
@@ -230,7 +255,18 @@ export function decompose(tree: Group | null | undefined): Record<string, string
 		else if (n.field === 'room' && pos) taken = single('room', n);
 		else if (n.field === 'shelf' && pos) taken = single('shelf', n);
 		else if (n.field === 'unplaced' && pos && !out.unplaced) taken = (add('unplaced', ['1']), true);
-		else if (n.field === 'list' && vals.length) {
+		else if (
+			['read_by', 'reading_by', 'reader'].includes(n.field) &&
+			vals.length <= 1 &&
+			n.negate === (n.field === 'reader') &&
+			!out.rs
+		) {
+			add('rs', [
+				n.field === 'read_by' ? 'finished' : n.field === 'reading_by' ? 'reading' : 'unread'
+			]);
+			if (vals.length) add('rp', vals);
+			taken = true;
+		} else if (n.field === 'list' && vals.length) {
 			if (n.negate && !out.xlist) taken = (add('xlist', vals), true);
 			else if (pos && vals.length === 1 && !anyLists) taken = (add('list', vals), true);
 			else if (pos && vals.length > 1 && !out.list) {

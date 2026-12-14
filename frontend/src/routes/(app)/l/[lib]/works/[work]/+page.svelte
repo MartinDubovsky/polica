@@ -2,6 +2,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
+	import HandHelping from '@lucide/svelte/icons/hand-helping';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import Lock from '@lucide/svelte/icons/lock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
@@ -9,6 +10,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Trash from '@lucide/svelte/icons/trash';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import { DropdownMenu } from 'bits-ui';
 	import { goto, invalidate } from '$app/navigation';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
@@ -16,7 +18,11 @@
 	import Cover from '#lib/components/Cover.svelte';
 	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
 	import ItemEdit from '#lib/components/detail/ItemEdit.svelte';
+	import ReadingsSection from '#lib/components/detail/ReadingsSection.svelte';
 	import WorkEdit from '#lib/components/detail/WorkEdit.svelte';
+	import LoanEdit from '#lib/components/LoanEdit.svelte';
+	import { formatDay, today } from '#lib/dates.ts';
+	import { getPeople, type Person } from '#lib/people.ts';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
 	import {
 		audienceLabel,
@@ -206,6 +212,40 @@
 		}
 	}
 
+	// people, readings and loans
+	let people = $state<Person[]>([]);
+	$effect(() => {
+		void lib.id;
+		getPeople(lib.id)
+			.then((p) => (people = p))
+			.catch(() => (people = []));
+	});
+	const personName = (id: string) => people.find((p) => p.id === id)?.name ?? '?';
+	const todayIso = today();
+	const openLoan = (itemId: string) =>
+		d.loans.find((l) => l.item_id === itemId && !l.returned_on) ?? null;
+	let loanDialog = $state<{
+		open: boolean;
+		itemId: string;
+		loan: Schemas['LoanOut'] | null;
+		direction: 'out' | 'in';
+	}>({ open: false, itemId: '', loan: null, direction: 'out' });
+
+	async function returnLoan(l: Schemas['LoanOut']) {
+		try {
+			await api(
+				client.PATCH('/api/v1/libraries/{library_id}/loans/{entity_id}', {
+					params: { path: { library_id: lib.id, entity_id: l.id } },
+					body: { returned_on: today(), version: l.version }
+				})
+			);
+			await reload();
+			toast(m.loan_returned_toast());
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
 	const duration = (s: number | null | undefined) =>
 		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
 </script>
@@ -374,6 +414,15 @@
 				</p>
 			{/if}
 
+			<ReadingsSection
+				libraryId={lib.id}
+				workId={w.id}
+				readings={d.readings}
+				{people}
+				{me}
+				onchange={reload}
+			/>
+
 			<!-- editions and copies -->
 			<section class="mt-8" aria-labelledby="editions-h">
 				<div class="mb-3 flex items-center justify-between">
@@ -477,11 +526,66 @@
 										{#if it.acquired_on}<span class="text-body-sm text-on-surface-variant">
 												{formatDate(it.acquired_on)}
 											</span>{/if}
+										{#if openLoan(it.id)}
+											{@const ln = openLoan(it.id)!}
+											<span
+												class="badge {ln.due_on && ln.due_on < todayIso
+													? 'bg-error-container text-on-error-container'
+													: 'bg-warning-container text-on-warning-container'}"
+											>
+												{ln.direction === 'out'
+													? m.loan_lent_to({ name: personName(ln.person_id) })
+													: m.loan_borrowed_from({
+															name: personName(ln.person_id)
+														})}{#if ln.due_on}&nbsp;·
+													{m.loan_until({ date: formatDay(ln.due_on) })}{/if}
+											</span>
+										{/if}
 										{#if it.note}<span class="w-full text-body-sm text-on-surface-variant">
 												{it.note}
 											</span>{/if}
 										{#if canEdit()}
 											<span class="ml-auto flex gap-1">
+												{#if openLoan(it.id)}
+													{@const ln = openLoan(it.id)!}
+													<button
+														class="btn-ghost min-h-8 px-2 text-label-md"
+														onclick={() => returnLoan(ln)}
+													>
+														<Undo2 size={15} aria-hidden="true" />{m.loan_mark_returned()}
+													</button>
+													<button
+														class="btn-icon size-8"
+														aria-label={m.loan_edit()}
+														onclick={() =>
+															(loanDialog = {
+																open: true,
+																itemId: it.id,
+																loan: ln,
+																direction: 'out'
+															})}
+													>
+														<HandHelping size={15} />
+													</button>
+												{:else if !digital}
+													<button
+														class="btn-ghost min-h-8 px-2 text-label-md"
+														onclick={() =>
+															(loanDialog = {
+																open: true,
+																itemId: it.id,
+																loan: null,
+																direction: ['borrowed', 'library_loan'].includes(it.ownership ?? '')
+																	? 'in'
+																	: 'out'
+															})}
+													>
+														<HandHelping size={15} aria-hidden="true" />{(it.ownership ??
+															'owned') === 'owned'
+															? m.loan_lend()
+															: m.loan_record()}
+													</button>
+												{/if}
 												<button
 													class="btn-icon size-8"
 													aria-label={m.edit_copy()}
@@ -537,6 +641,18 @@
 		workId={w.id}
 		edition={editionDialog.edition}
 		onsaved={reload}
+	/>
+	<LoanEdit
+		bind:open={loanDialog.open}
+		libraryId={lib.id}
+		itemId={loanDialog.itemId}
+		loan={loanDialog.loan}
+		direction={loanDialog.direction}
+		{people}
+		onsaved={async () => {
+			await reload();
+			people = await getPeople(lib.id);
+		}}
 	/>
 	<ItemEdit
 		bind:open={itemDialog.open}

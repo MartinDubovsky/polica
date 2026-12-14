@@ -28,9 +28,17 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Vistas: guarda filtros, orden, visualización y columnas y vuelve a ellos con un toque.
 - Búsqueda rápida (Ctrl+K): libros, autores, series, estantes y listas mientras escribes.
 - Acciones en bloque sobre los libros seleccionados: mover a un estante, añadir a una lista o quitar, cambiar datos y mover a la papelera; todo se puede deshacer.
+- Lecturas: quién lee o ha leído un libro (también con niños, en voz alta o escuchando), desde cuándo hasta cuándo – incluso con fecha imprecisa (solo mes o año) – página, impresiones y una valoración de 1 a 5 nomeolvides.
+- «Empezar a leer» y «Terminado» con un toque en el detalle del libro.
+- Calendario de lectura (mes y año con las cubiertas de los libros terminados) y una cronología por persona, con filtros.
+- Suscripción al calendario (iCal) para Google, Apple u Outlook con un enlace privado que puedes revocar cuando quieras, y descarga del archivo .ics.
+- Préstamos en ambas direcciones: a quién prestamos un libro y quién nos prestó uno, con fecha de devolución; resumen de préstamos actuales, vencidos y pasados.
+- Recordatorios de préstamos que vencen pronto o ya vencieron.
+- Filtro de lectura: leídos, en curso y no leídos – para cualquiera o una persona concreta; más filtros también por valoración.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.
 - Protección contra solicitudes falsificadas (CSRF) y cabeceras de seguridad estrictas.
 - Las imágenes subidas se vuelven a codificar y se eliminan sus datos ocultos (p. ej. GPS).
 - Las cubiertas de fuentes externas se cargan a través del servidor: el navegador no contacta con servidores de terceros.
+- El enlace de suscripción al calendario solo se guarda como hash y deja de funcionar cuando lo revocas o cuando la persona deja de ser miembro de la biblioteca.

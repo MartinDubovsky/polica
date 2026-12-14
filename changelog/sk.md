@@ -28,9 +28,17 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Pohľady: ulož si filtre, triedenie, zobrazenie a stĺpce a vráť sa k nim jedným ťuknutím.
 - Rýchle hľadanie (Ctrl+K): knihy, autori, série, police a zoznamy rovno pri písaní.
 - Hromadné úpravy vybraných kníh: presun na policu, pridanie do zoznamu alebo odobratie, zmena údajov a kôš – všetko s možnosťou vrátiť späť.
+- Čítania: kto knihu číta alebo čítal (aj spolu s deťmi, nahlas či počúvaním), od kedy do kedy – aj s nepresným dátumom (len mesiac alebo rok) – strana, dojmy a hodnotenie 1–5 nezábudkami.
+- „Začať čítať“ a „Dočítané“ jedným ťuknutím v detaile knihy.
+- Kalendár čítaní (mesiac a rok s obálkami dočítaných kníh) a časová os po osobách, s filtrami.
+- Odber kalendára (iCal) pre Google, Apple či Outlook so súkromným odkazom, ktorý môžeš kedykoľvek zrušiť, a stiahnutie súboru .ics.
+- Výpožičky oboma smermi: komu sme knihu požičali a od koho sme si ju požičali, s termínom vrátenia; prehľad aktuálnych, po termíne a histórie.
+- Pripomienky výpožičiek, ktoré sa blížia k termínu alebo sú po ňom.
+- Filter podľa čítania: prečítané, rozčítané a neprečítané – pre kohokoľvek alebo konkrétnu osobu; ďalšie filtre aj podľa hodnotenia.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.
 - Ochrana proti podvrhnutým požiadavkám (CSRF), prísne bezpečnostné hlavičky.
 - Nahrané obrázky sa prekódujú a zbavia skrytých údajov (napr. GPS).
 - Obálky z externých zdrojov sa načítavajú cez server – prehliadač nekontaktuje cudzie servery.
+- Odkaz na odber kalendára sa ukladá len ako odtlačok a prestane fungovať, keď ho zrušíš alebo keď osoba prestane byť členom knižnice.

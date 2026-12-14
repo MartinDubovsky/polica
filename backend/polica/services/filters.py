@@ -21,6 +21,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import ColumnElement, Select, and_, exists, not_, or_, select, true
+from sqlalchemy.orm import aliased
 
 from polica import isbn as isbnlib
 from polica.models import (
@@ -29,6 +30,8 @@ from polica.models import (
     EditionWork,
     Item,
     ListEntry,
+    Reading,
+    ReadingParticipant,
     Shelf,
     Wish,
     Work,
@@ -62,6 +65,11 @@ FieldName = Literal[
     "has_cover",
     "has_copy",
     "wish",
+    "read_status",
+    "reader",
+    "read_by",
+    "reading_by",
+    "rating",
 ]
 Value = Annotated[str, StringConstraints(max_length=300)] | int | float | None
 
@@ -267,6 +275,23 @@ class Compiler:
                 return items_of_work().exists()
             case "has_cover":
                 return alive_editions().where(Edition.cover_id.is_not(None)).exists()
+            case "read_status":
+                return self._readings(status=_strings(v))
+            case "reader":
+                return self._readings(people=_uuids(v))
+            case "read_by":
+                return self._readings(status=["finished"], people=_uuids(v))
+            case "reading_by":
+                return self._readings(status=["reading"], people=_uuids(v))
+            case "rating":
+                low, high = _range(v)
+                r = aliased(Reading)
+                cond = and_(r.work_id == Work.id, r.deleted_at.is_(None), r.rating.is_not(None))
+                if low is not None:
+                    cond = and_(cond, r.rating >= int(low))
+                if high is not None:
+                    cond = and_(cond, r.rating <= int(high))
+                return exists(select(r.id).where(cond).correlate(Work))
             case "wish":
                 cond = and_(Wish.work_id == Work.id, Wish.deleted_at.is_(None))
                 if v:
@@ -280,6 +305,22 @@ class Compiler:
             return alive_editions().where(Edition.isbn13 == norm[0]).exists()
         ids = matching_works(self.library_id, raw)
         return Work.id.in_(ids.order_by(None)) if ids is not None else true()
+
+    def _readings(
+        self, *, status: list[str] | None = None, people: list[uuid.UUID] | None = None
+    ) -> ColumnElement[bool]:
+        """The work has a reading with one of the statuses, by one of the people.
+
+        Aliased, so it also works inside queries that select readings themselves.
+        """
+        r = aliased(Reading)
+        cond = and_(r.work_id == Work.id, r.deleted_at.is_(None))
+        if status:
+            cond = and_(cond, r.status.in_(status))
+        if people:
+            p = aliased(ReadingParticipant)
+            cond = and_(cond, r.id.in_(select(p.reading_id).where(p.person_id.in_(people))))
+        return exists(select(r.id).where(cond).correlate(Work))
 
     def _lists(self, ids: list[uuid.UUID]) -> ColumnElement[bool]:
         # Only lists the user can see count; someone else's personal list matches nothing.

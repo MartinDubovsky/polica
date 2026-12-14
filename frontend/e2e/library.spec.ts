@@ -106,3 +106,45 @@ test('lists, saved views and quick search', async ({ page }, info) => {
 	await page.waitForURL(/\/works\//);
 	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 });
+
+test('reading a book, rating it and lending a copy', async ({ page }, info) => {
+	const title = `Lodička z papiera ${info.project.name}`;
+	const friend = `Suseda Vzorová ${info.project.name}`;
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('tab', { name: 'Ručne' }).click();
+	await page.fill('#title', title);
+	await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
+	await page.waitForURL(/\/works\//);
+
+	// start, finish and rate a reading
+	await page.getByRole('button', { name: 'Začať čítať' }).click();
+	await expect(page.getByText('Čítanie začalo')).toBeVisible();
+	await page.getByRole('button', { name: 'Dočítané', exact: true }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('button', { name: 'Hodnotenie 4 z 5' }).click();
+	await dialog.getByRole('button', { name: 'Uložiť' }).click();
+	await expect(page.getByRole('img', { name: 'Hodnotenie 4 z 5' })).toBeVisible();
+
+	// lend the copy to a new contact
+	await page.getByRole('button', { name: 'Požičať' }).click();
+	await dialog.getByRole('combobox', { name: 'Komu' }).selectOption({ label: 'Nový kontakt' });
+	await dialog.getByLabel('Meno').fill(friend);
+	await dialog.getByRole('button', { name: 'Uložiť' }).click();
+	await expect(page.getByText(`Požičané: ${friend}`)).toBeVisible();
+
+	// the loans page lists it until it comes back
+	await page.goto(`/l/${lib}/loans`);
+	const row = page.locator('li', { hasText: title });
+	await expect(row).toBeVisible();
+	await row.getByRole('button', { name: 'Vrátené' }).click();
+	await expect(row).toHaveCount(0);
+
+	// the finished book shows up in the reading calendar and in the "read" filter
+	await page.goto(`/l/${lib}/reading`);
+	await expect(page.getByRole('link', { name: new RegExp(title) }).first()).toBeVisible();
+	await page.goto(`/l/${lib}?rs=finished`);
+	await expect(page.getByText(title).first()).toBeVisible();
+});

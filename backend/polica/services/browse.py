@@ -108,7 +108,7 @@ def browse(
         order += [Work.title_key, Work.id]
 
     works = list(ctx.db.scalars(stmt.order_by(*order).limit(limit).offset(offset)))
-    return total, _cards(ctx, works)
+    return total, cards(ctx, works)
 
 
 def wishes(ctx: Ctx, library_id: uuid.UUID) -> list[tuple[Wish, Card]]:
@@ -125,11 +125,11 @@ def wishes(ctx: Ctx, library_id: uuid.UUID) -> list[tuple[Wish, Card]]:
         .order_by(Wish.priority.desc(), Work.title_key, Wish.id)
     ).all()
     works = list({w.id: w for _, w in rows}.values())
-    cards = {c.id: c for c in _cards(ctx, works)}
-    return [(wish, cards[work.id]) for wish, work in rows]
+    by_id = {c.id: c for c in cards(ctx, works)}
+    return [(wish, by_id[work.id]) for wish, work in rows]
 
 
-def _cards(ctx: Ctx, works: list[Work]) -> list[Card]:
+def cards(ctx: Ctx, works: list[Work]) -> list[Card]:
     if not works:
         return []
     ids = [w.id for w in works]
@@ -393,7 +393,7 @@ def global_search(ctx: Ctx, library_id: uuid.UUID, q: str, limit: int = 8) -> Se
         )
         if _matches(terms, name)
     ][:limit]
-    return SearchResult(_cards(ctx, works), total, creators, series, shelves[:limit], lists)
+    return SearchResult(cards(ctx, works), total, creators, series, shelves[:limit], lists)
 
 
 def _escape(term: str) -> str:

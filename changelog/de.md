@@ -28,9 +28,17 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Ansichten: Filter, Sortierung, Darstellung und Spalten speichern und mit einem Tippen wieder aufrufen.
 - Schnellsuche (Strg+K): Bücher, Autoren, Reihen, Regalbretter und Listen schon beim Tippen.
 - Sammelaktionen für ausgewählte Bücher: auf ein Regalbrett verschieben, zu einer Liste hinzufügen oder entfernen, Angaben ändern und in den Papierkorb – alles rückgängig machbar.
+- Lesungen: wer ein Buch liest oder gelesen hat (auch gemeinsam mit Kindern, vorgelesen oder gehört), von wann bis wann – auch mit ungenauem Datum (nur Monat oder Jahr) – Seite, Eindrücke und eine Bewertung mit 1–5 Vergissmeinnicht.
+- „Mit dem Lesen beginnen“ und „Fertig“ mit einem Tipp in den Buchdetails.
+- Lesekalender (Monat und Jahr mit Umschlägen fertig gelesener Bücher) und eine Zeitleiste pro Person, mit Filtern.
+- Kalender-Abo (iCal) für Google, Apple oder Outlook mit einem privaten Link, den du jederzeit widerrufen kannst, sowie .ics-Download.
+- Ausleihen in beide Richtungen: an wen wir ein Buch verliehen und von wem wir eines geliehen haben, mit Rückgabedatum; Übersicht über aktuelle, überfällige und vergangene Ausleihen.
+- Erinnerungen an bald fällige oder überfällige Ausleihen.
+- Lesefilter: gelesen, angefangen und ungelesen – für alle oder eine bestimmte Person; weitere Filter auch nach Bewertung.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.
 - Schutz vor gefälschten Anfragen (CSRF) und strenge Sicherheits-Header.
 - Hochgeladene Bilder werden neu kodiert und von versteckten Daten (z. B. GPS) befreit.
 - Umschläge aus externen Quellen werden über den Server geladen – der Browser kontaktiert keine fremden Server.
+- Der Kalender-Link wird nur als Hash gespeichert und funktioniert nicht mehr, sobald du ihn widerrufst oder die Person kein Mitglied der Bibliothek mehr ist.

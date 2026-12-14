@@ -14,7 +14,17 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from polica import migrate, search
-from polica.api import auth, browse, catalog, entities, errors, libraries, middleware, system
+from polica.api import (
+    auth,
+    browse,
+    catalog,
+    entities,
+    errors,
+    libraries,
+    middleware,
+    reading,
+    system,
+)
 from polica.api.deps import AppState
 from polica.api.errors import error_body
 from polica.config import Settings, get_settings
@@ -71,6 +81,7 @@ def create_app(
     api.include_router(libraries.router)
     api.include_router(catalog.router)
     api.include_router(browse.router)
+    api.include_router(reading.router)
     for router in entities.all_routers():
         api.include_router(router)
 
@@ -81,6 +92,7 @@ def create_app(
         return JSONResponse(error_body("not_found", "no such endpoint"), status_code=404)
 
     app.include_router(api)
+    app.include_router(reading.feeds)
     errors.install(app)
     middleware.install(app, settings)
     if settings.static_dir:

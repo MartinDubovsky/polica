@@ -28,9 +28,17 @@ Versions are named by their release date (YYYY.MM.DD).
 - Views: save filters, sorting, display and columns and get back to them with one tap.
 - Quick search (Ctrl+K): books, authors, series, shelves and lists as you type.
 - Bulk actions on selected books: move to a shelf, add to or remove from a list, change details and move to trash – all of it can be undone.
+- Readings: who is reading or has read a book (also together with children, aloud or listening), from when to when – even with an imprecise date (month or year only) – page, thoughts and a 1–5 forget-me-not rating.
+- “Start reading” and “Finished” with one tap in the book detail.
+- Reading calendar (month and year with covers of finished books) and a timeline per person, with filters.
+- Calendar subscription (iCal) for Google, Apple or Outlook with a private link you can revoke any time, plus an .ics download.
+- Loans in both directions: who we lent a book to and who we borrowed one from, with a due date; overview of current, overdue and past loans.
+- Reminders for loans that are due soon or overdue.
+- Reading filter: read, in progress and unread – for anyone or a specific person; more filters also by rating.
 
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.
 - Protection against forged requests (CSRF) and strict security headers.
 - Uploaded images are re-encoded and stripped of hidden data (e.g. GPS).
 - Covers from external sources are loaded through the server – the browser does not contact third-party servers.
+- The calendar subscription link is stored only as a hash and stops working when you revoke it or when the person is no longer a library member.

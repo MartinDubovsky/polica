@@ -17,6 +17,7 @@
 	} from '#lib/filters.ts';
 	import type { WorkList } from '#lib/lists.ts';
 	import type { LocationTree } from '#lib/locations.ts';
+	import type { Person } from '#lib/people.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/** Rows of one filter group; groups can hold one more level of groups. */
@@ -25,18 +26,21 @@
 		libraryId,
 		lists,
 		locations,
+		people = [],
 		depth = 0
 	}: {
 		group: Group;
 		libraryId: string;
 		lists: WorkList[];
 		locations: LocationTree | null;
+		people?: Person[];
 		depth?: number;
 	} = $props();
 
 	type Option = { value: string; label: string; detail?: string };
 
 	const listOptions = $derived<Option[]>(lists.map((l) => ({ value: l.id, label: l.name })));
+	const personOptions = $derived<Option[]>(people.map((p) => ({ value: p.id, label: p.name })));
 	const locationOptions = $derived<Record<string, Option[]>>({
 		room: (locations?.rooms ?? []).map((r) => ({ value: r.id, label: r.name })),
 		bookcase: (locations?.rooms ?? []).flatMap((r) =>
@@ -101,7 +105,7 @@
 						<X size={18} />
 					</button>
 				</div>
-				<FilterRows group={node} {libraryId} {lists} {locations} depth={depth + 1} />
+				<FilterRows group={node} {libraryId} {lists} {locations} {people} depth={depth + 1} />
 			</div>
 		{:else}
 			{@const kind = fieldKind(node.field)}
@@ -166,6 +170,13 @@
 						<ValuePicker
 							{libraryId}
 							options={listOptions}
+							label={m.filter_values()}
+							bind:values={() => strings(node), (v) => (node.values = v)}
+						/>
+					{:else if kind === 'person'}
+						<ValuePicker
+							{libraryId}
+							options={personOptions}
 							label={m.filter_values()}
 							bind:values={() => strings(node), (v) => (node.values = v)}
 						/>

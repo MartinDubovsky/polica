@@ -6,6 +6,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { entityLabel, errorMessage, formatDateTime, formatLabel } from '#lib/i18n.ts';
+	import { formatDay } from '#lib/dates.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
@@ -24,7 +25,9 @@
 		['person', 'people'],
 		['room', 'rooms'],
 		['bookcase', 'bookcases'],
-		['shelf', 'shelves']
+		['shelf', 'shelves'],
+		['reading', 'readings'],
+		['loan', 'loans']
 	] as const;
 	type Kind = (typeof KINDS)[number][0];
 
@@ -38,6 +41,10 @@
 		work_ids?: string[];
 		edition_id?: string;
 		note?: string | null;
+		work_id?: string;
+		item_id?: string;
+		started_on?: string | null;
+		lent_on?: string;
 	};
 	let rows = $state<Record<string, Row[]> | null>(null);
 	let error = $state('');
@@ -77,7 +84,17 @@
 		);
 		const editionIds = new Set(rows.edition!.map((e) => e.id));
 		const items = rows.item!.filter((i) => !editionIds.has(i.edition_id ?? ''));
-		const shown: Record<string, Row[]> = { ...rows, edition: editions, item: items };
+		// Readings and loans removed with their book or copy come back with it as well.
+		const readings = rows.reading!.filter((r) => !works.has(r.work_id ?? ''));
+		const itemIds = new Set(rows.item!.map((i) => i.id));
+		const loans = rows.loan!.filter((l) => !itemIds.has(l.item_id ?? ''));
+		const shown: Record<string, Row[]> = {
+			...rows,
+			edition: editions,
+			item: items,
+			reading: readings,
+			loan: loans
+		};
 		return KINDS.map(([kind, coll]) => ({ kind, coll, rows: shown[kind]! })).filter(
 			(g) => g.rows.length
 		);
@@ -89,6 +106,9 @@
 				.filter(Boolean)
 				.join(' · ');
 		if (kind === 'item') return r.note || entityLabel('item');
+		if (kind === 'reading')
+			return r.started_on ? formatDay(r.started_on, 'day') : entityLabel('reading');
+		if (kind === 'loan') return [formatDay(r.lent_on!, 'day'), r.note].filter(Boolean).join(' · ');
 		return r.title ?? r.name ?? '';
 	};
 

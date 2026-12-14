@@ -90,6 +90,13 @@ Princípy:
 | 2026-12-14 | **Osobné záznamy** (osobné zoznamy a pohľady): vidí ich len autor – aj v histórii; zapisovať do vlastných môže aj čitateľ, spoločné vyžadujú editora | Súkromie v rámci domácnosti |
 | 2026-12-14 | Zoznam ukladá diela **s poradím** ako súčasť zoznamu (jedna zmena v histórii) | Vrátenie zmeny vráti celé poradie |
 | 2026-12-14 | **Hromadné úpravy** sú jedna operácia v histórii – dajú sa vrátiť naraz | |
+| 2026-12-14 | Nepresný dátum čítania sa ukladá ako **prvý deň mesiaca/roka + presnosť** (`day`/`month`/`year`/`unknown`) | Jednoduché triedenie a porovnávanie; zobrazenie podľa presnosti |
+| 2026-12-14 | Rozčítané čítanie trvá „do dnes“ – v kalendári, časovej osi aj filtroch | Prirodzené pre prebiehajúce čítanie |
+| 2026-12-14 | Exemplár môže mať **najviac jednu otvorenú výpožičku**; dátumy výpožičky nesmú byť pred dňom požičania | Konzistentný stav „kde je kniha“ |
+| 2026-12-14 | Zápis čítaní a výpožičiek vyžaduje rolu **editor** (čitateľ len prezerá) | Rovnaké pravidlá ako katalóg |
+| 2026-12-14 | **iCal odber**: jeden tajný odkaz na používateľa a knižnicu, v DB len hash; pri každom stiahnutí sa overí členstvo; nový odkaz zruší starý. Obsah: dočítané čítania s presným dňom za posledné 3 roky a termíny otvorených výpožičiek | Kalendárové aplikácie nevedia posielať prihlásenie; odkaz sa dá kedykoľvek zneplatniť |
+| 2026-12-14 | **Pripomienky** výpožičiek sa počítajú pri zobrazení (7 dní pred termínom a po ňom), bez uložených notifikácií; e-mailom až s notifikáciami v M8 | Žiadna fronta úloh navyše |
+| 2026-12-14 | Filtre podľa čítania: `read_status`, `read_by`, `reading_by`, `reader` (osoby) a `rating` (rozsah) v strome filtra; rýchly filter „Čítanie“ v URL (`rs`, `rp`) | Rovnaký strom pre knižnicu, pohľady aj kalendár |
 
 ## 3. Architektúra a technológie
 
@@ -710,7 +717,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M1 Účty a knižnice** ✅ | Používatelia, prihlásenie, knižnice, členstvá a roly, osoby a kontakty, pozvánky |
 | **M2 Katalóg** ✅ | Dielo/vydanie/exemplár, séria, doplnkové údaje, externé zdroje, obálky, skenovanie ISBN, „Už to máme?“, duplicity, želania |
 | **M3 Prehliadanie** ✅ | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
-| **M4 Čítanie a výpožičky** | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
+| **M4 Čítanie a výpožičky** ✅ | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
 | **M5 MCP a návrhy** | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
 | **M6 Mapa a fotky** | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** | Poznámky, citáty, zvýraznenia, fotky strán, OCR |

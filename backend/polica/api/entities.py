@@ -15,7 +15,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, create_model
 
 from polica.api.deps import CtxDep
-from polica.services import catalog, entities, libraries, organize  # noqa: F401 (specs)
+from polica.services import catalog, entities, libraries, organize, reading  # noqa: F401 (specs)
 from polica.services.entities import EntitySpec
 
 COLLECTIONS = {
@@ -31,6 +31,8 @@ COLLECTIONS = {
     "shelf": "shelves",
     "list": "lists",
     "view": "views",
+    "reading": "readings",
+    "loan": "loans",
 }
 
 

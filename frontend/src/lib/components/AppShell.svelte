@@ -1,10 +1,12 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
+	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import Check from '@lucide/svelte/icons/check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
+	import HandHelping from '@lucide/svelte/icons/hand-helping';
 	import Info from '@lucide/svelte/icons/info';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import ListIcon from '@lucide/svelte/icons/list';
@@ -24,6 +26,7 @@
 	import { logout, session } from '#lib/session.svelte.ts';
 	import Flower from './Flower.svelte';
 	import Logo from './Logo.svelte';
+	import Reminders from './Reminders.svelte';
 	import SearchBox from './SearchBox.svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -37,6 +40,8 @@
 			? [
 					{ href: base, label: m.nav_library(), icon: LibraryBig, show: true, exact: true },
 					{ href: `${base}/add`, label: m.nav_add(), icon: Plus, show: canEdit() },
+					{ href: `${base}/reading`, label: m.nav_reading(), icon: CalendarDays, show: true },
+					{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping, show: true },
 					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
 					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
 					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
@@ -163,7 +168,7 @@
 			{/if}
 
 			{#if lib}
-				{#key lib.id}<SearchBox libraryId={lib.id} />{/key}
+				{#key lib.id}<SearchBox libraryId={lib.id} /><Reminders libraryId={lib.id} />{/key}
 			{:else}
 				<div class="ml-auto"></div>
 			{/if}

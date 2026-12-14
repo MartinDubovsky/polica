@@ -115,7 +115,11 @@ export const entityLabel = (t: string): string =>
 		wish: m.entity_wish(),
 		room: m.entity_room(),
 		bookcase: m.entity_bookcase(),
-		shelf: m.entity_shelf()
+		shelf: m.entity_shelf(),
+		reading: m.entity_reading(),
+		loan: m.entity_loan(),
+		list: m.entity_list(),
+		view: m.entity_view()
 	})[t] ?? t;
 
 export const actionLabel = (a: string): string =>
