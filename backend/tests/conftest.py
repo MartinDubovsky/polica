@@ -32,6 +32,7 @@ def make_settings(root: Path) -> Settings:
         metadata_contact=None,
         google_books_api_key=None,
         obalky_knih_enabled=True,
+        backup_enabled=False,
     )
 
 

@@ -363,3 +363,28 @@ test('Claude connects, proposes a book and a manager approves it', async ({
 	await page.getByRole('dialog').getByRole('button', { name: 'Odpojiť' }).click();
 	await expect(page.getByText('Odpojené')).toBeVisible();
 });
+
+test('the instance administrator backs up and verifies a backup', async ({ page }) => {
+	await signIn(page);
+	await page.getByRole('button', { name: 'Účet' }).click();
+	await page.getByRole('menuitem', { name: 'Správa servera' }).click();
+	await page.waitForURL(/\/admin$/);
+	await expect(page.getByText('Ako obnoviť zo zálohy')).toBeVisible();
+	const before = await page.getByRole('button', { name: /^Overiť/ }).count();
+	await page.getByRole('button', { name: 'Zálohovať teraz' }).click();
+	await expect(page.getByText('Záloha je hotová a overená.')).toBeVisible();
+	await expect(page.getByRole('button', { name: /^Overiť/ })).toHaveCount(before + 1);
+	await page
+		.getByRole('button', { name: /^Overiť/ })
+		.first()
+		.click();
+	await expect(page.getByText('Záloha je v poriadku: dá sa obnoviť.')).toBeVisible();
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		page
+			.getByRole('link', { name: /^Stiahnuť polica-/ })
+			.first()
+			.click()
+	]);
+	expect(download.suggestedFilename()).toMatch(/^polica-\d{8}T\d{6}Z-manual\.zip$/);
+});

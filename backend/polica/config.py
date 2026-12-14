@@ -6,9 +6,11 @@ file in development). Secrets can also be passed as files via
 """
 
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -57,6 +59,17 @@ class Settings(BaseSettings):
     mcp_refresh_token_days: int = Field(default=30, ge=1, le=365)
     mcp_requests_per_minute: int = Field(default=120, ge=10, le=10000)
 
+    # Time zone for schedules (IANA name, e.g. Europe/Bratislava)
+    timezone: str = "UTC"
+
+    # Backups
+    backup_enabled: bool = True
+    backup_time: str = "03:30"  # local time in `timezone`, HH:MM
+    backup_keep_daily: int = Field(default=7, ge=1, le=365)
+    backup_keep_weekly: int = Field(default=4, ge=0, le=520)
+    backup_keep_monthly: int = Field(default=12, ge=0, le=600)
+    backup_include_library: bool = False  # ebook/audiobook files can be large
+
     # Email (optional)
     smtp_host: str | None = None
     smtp_port: int = 587
@@ -69,6 +82,22 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
+
+    @field_validator("timezone")
+    @classmethod
+    def _known_zone(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as e:
+            raise ValueError(f"unknown time zone {v!r}") from e
+        return v
+
+    @field_validator("backup_time")
+    @classmethod
+    def _hh_mm(cls, v: str) -> str:
+        if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
+            raise ValueError("backup_time must be HH:MM")
+        return v
 
     @property
     def database_path(self) -> Path:

@@ -151,6 +151,7 @@ backend/            Python package `polica` (FastAPI)
     export.py       rows for the CSV export and the print view of filtered works
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
+  polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)
   polica/models/    SQLAlchemy models
   polica/metadata/  external book data providers + allow-listed HTTP client

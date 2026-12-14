@@ -1,0 +1,156 @@
+"""Instance administration: backups. Only the instance administrator."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Response
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from polica import backups
+from polica.api.deps import RequiredAuth, State
+from polica.db import utcnow
+from polica.services.errors import Conflict, Forbidden, NotFound
+
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def require_admin(auth: RequiredAuth) -> None:
+    if not auth.user.is_instance_admin:
+        raise Forbidden("only the instance administrator can do this")
+
+
+Admin = Annotated[None, Depends(require_admin)]
+
+
+class VerificationOut(BaseModel):
+    ok: bool
+    checked_at: datetime
+    message: str
+
+
+class BackupOut(BaseModel):
+    name: str
+    kind: Literal["auto", "manual", "pre-migration"]
+    created_at: datetime
+    size: int
+    verification: VerificationOut | None
+
+
+class BackupSettingsOut(BaseModel):
+    enabled: bool
+    time: str
+    timezone: str
+    keep_daily: int
+    keep_weekly: int
+    keep_monthly: int
+    include_library: bool
+    directory: str
+
+
+class BackupsOut(BaseModel):
+    settings: BackupSettingsOut
+    available: bool
+    """False when the backup directory cannot be read (disk or NAS not mounted)."""
+    next_run: datetime | None
+    last_success: datetime | None
+    last_error: str | None
+    last_attempt: datetime | None
+    items: list[BackupOut]
+
+
+def _when(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _out(state: State, b: backups.Backup) -> BackupOut:
+    v = backups.verification(state.settings, b.name)
+    return BackupOut(
+        name=b.name,
+        kind=b.kind,
+        created_at=b.created_at,
+        size=b.size,
+        verification=VerificationOut(ok=v.ok, checked_at=v.checked_at, message=v.message)
+        if v
+        else None,
+    )
+
+
+@router.get("/backups", response_model=BackupsOut)
+def list_backups(_: Admin, state: State) -> BackupsOut:
+    s = state.settings
+    try:
+        items = [_out(state, b) for b in backups.list_backups(s)]
+        available = True
+    except backups.BackupError:
+        items, available = [], False
+    status = backups.read_status(s)
+    last_error = status.get("last_error")
+    return BackupsOut(
+        settings=BackupSettingsOut(
+            enabled=s.backup_enabled,
+            time=s.backup_time,
+            timezone=s.timezone,
+            keep_daily=s.backup_keep_daily,
+            keep_weekly=s.backup_keep_weekly,
+            keep_monthly=s.backup_keep_monthly,
+            include_library=s.backup_include_library,
+            directory=str(s.backup_dir),
+        ),
+        available=available,
+        next_run=backups.next_run(s, utcnow()) if s.backup_enabled else None,
+        last_success=_when(status.get("last_success")),
+        last_error=last_error if isinstance(last_error, str) else None,
+        last_attempt=_when(status.get("last_attempt")),
+        items=items,
+    )
+
+
+@router.post("/backups", response_model=BackupOut, status_code=201)
+async def create_backup(_: Admin, state: State) -> BackupOut:
+    try:
+        backup = await run_in_threadpool(backups.create, state.settings, "manual")
+    except backups.BackupBusy as e:
+        raise Conflict("a backup is already running", code="backup_busy") from e
+    except backups.BackupError as e:
+        raise Conflict(str(e), code="backup_failed") from e
+    await run_in_threadpool(backups.verify, state.settings, backup.name)
+    return _out(state, backup)
+
+
+@router.post("/backups/{name}/verify", response_model=BackupOut)
+async def verify_backup(name: str, _: Admin, state: State) -> BackupOut:
+    try:
+        await run_in_threadpool(backups.verify, state.settings, name)
+        return _out(state, backups.find(state.settings, name))
+    except (FileNotFoundError, backups.BackupError) as e:
+        raise NotFound("backup not found") from e
+
+
+@router.get(
+    "/backups/{name}",
+    response_class=FileResponse,
+    responses={200: {"content": {"application/zip": {}, "application/octet-stream": {}}}},
+)
+def download_backup(name: str, _: Admin, state: State) -> FileResponse:
+    try:
+        backup = backups.find(state.settings, name)
+    except (FileNotFoundError, backups.BackupError) as e:
+        raise NotFound("backup not found") from e
+    media = "application/zip" if name.endswith(".zip") else "application/octet-stream"
+    return FileResponse(backup.path, media_type=media, filename=backup.name)
+
+
+@router.delete("/backups/{name}", status_code=204)
+def delete_backup(name: str, _: Admin, state: State) -> Response:
+    try:
+        backups.delete(state.settings, name)
+    except (FileNotFoundError, backups.BackupError) as e:
+        raise NotFound("backup not found") from e
+    return Response(status_code=204)

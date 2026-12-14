@@ -119,6 +119,7 @@ Princípy:
 | 2026-12-14 | Hľadanie v poznámkach cez `LIKE` nad zloženým textom bez diakritiky (`search_key`), nie FTS5; export **Markdown** zoskupený podľa diel. MCP: `list_notes`, poznámky v `get_work` a v návrhoch (len spoločné, súkromné sa navrhnúť nedajú) | Poznámok je rádovo menej ako kníh; Markdown sa dá otvoriť kdekoľvek |
 | 2026-12-14 | **Štatistiky** počíta server (SQL agregácie pre knižnicu, čítania v Pythone kvôli presnosti dátumov: čítanie známe len rokom sa počíta do roka, nie do mesiaca); rovnaký filter ako knižnica; MCP `get_statistics`. Grafy sú **vlastné SVG komponenty** (stĺpce, pruhy, popis pri prejdení, tabuľka) namiesto LayerChart; farby radov sú tokeny `--c-chart-1…8` overené pre farbosleposť; farba patrí osobe, nie poradiu | Žiadna nová závislosť pre pár jednoduchých grafov |
 | 2026-12-14 | **Export vybraných kníh**: CSV (UTF-8 s BOM, voliteľné stĺpce, bodkočiarka s desatinnou čiarkou alebo čiarka, bunky začínajúce `= + - @` dostanú apostrof proti vkladaniu vzorcov) a **PDF cez tlačovú stránku v prehliadači** (zoznam alebo katalóg s obálkami, najviac 5 000 kníh) namiesto WeasyPrint; tlač vždy vo svetlom vzhľade, tlačiť sa dajú aj štatistiky | WeasyPrint by pridal veľké natívne závislosti do obrazu; prehliadač vie „Uložiť ako PDF“ všade |
+| 2026-12-14 | **Zálohy**: jeden ZIP (manifest, snímka SQLite cez online backup, `media/`, voliteľne `library/`) – čitateľný bez aplikácie; plánovač v procese aplikácie (asyncio, denne o `POLICA_BACKUP_TIME` v `POLICA_TIMEZONE`, po štarte dobehne zmeškanú); po každej automatickej zálohe overenie (CRC všetkých súborov, kontrolný súčet a `PRAGMA integrity_check` databázy rozbalenej do dočasného adresára) a rotácia 7/4/12; ručné zálohy sa automaticky nemažú, kópie pred migráciou sa držia posledných 5; stav (posledný úspech, chyba, overenia) v `/data/backup-status.json`, aby bol dostupný aj pri nepripojenom cieli; obnova je zdokumentovaný ručný postup (nie tlačidlo v aplikácii) | Bez novej závislosti a bez fronty úloh; obnova cez UI by prepisovala bežiacu databázu – ručný postup je bezpečnejší |
 
 ## 3. Architektúra a technológie
 
@@ -628,6 +629,10 @@ Adresáre mimo kontajnera (Docker volumes / bind mounts):
   voliteľne (veľké – odporúčané zálohovať aj samostatne na úrovni disku).
 - Ručná záloha na požiadanie, stiahnutie zálohy, **overenie zálohy** (test
   obnovy do dočasného adresára) a zdokumentovaný postup obnovy.
+- Formát: `polica-RRRRMMDDTHHMMSSZ-auto|manual.zip` s `manifest.json`,
+  `polica.db` a `media/`. Obnova: zastaviť kontajner, odložiť `/data/polica.db`
+  a `/data/media`, rozbaliť zo ZIP do `/data`, spustiť (staršia schéma sa sama
+  zmigruje). Postup je aj v aplikácii na stránke Správa servera.
 - Upozornenie, ak záloha zlyhá alebo je cieľ nedostupný.
 
 ## 12. Bezpečnosť

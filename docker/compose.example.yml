@@ -38,6 +38,12 @@ services:
       # Obálky knih (CZ/SK covers) answers only libraries with an IP address
       # registered at obalkyknih.cz; enable it only then.
       # POLICA_OBALKY_KNIH_ENABLED: "true"
+      # Time zone for schedules such as the daily backup:
+      # POLICA_TIMEZONE: Europe/Bratislava
+      # Daily backup into /backups (database + images, rotated 7 daily / 4 weekly / 12 monthly):
+      # POLICA_BACKUP_TIME: "03:30"
+      # POLICA_BACKUP_INCLUDE_LIBRARY: "true"   # also copy ebook/audiobook files (large)
+      # POLICA_BACKUP_ENABLED: "false"          # if you back up /data another way
       # Optional email (password from a secret file):
       # POLICA_SMTP_HOST: smtp.example.org
       # POLICA_SMTP_USERNAME: polica@example.org

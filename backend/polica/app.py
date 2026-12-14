@@ -1,6 +1,8 @@
 """Application factory."""
 
+import asyncio
 import base64
+import contextlib
 import hashlib
 import logging
 import re
@@ -13,8 +15,9 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from polica import mcp, migrate, search
+from polica import backups, mcp, migrate, search
 from polica.api import (
+    admin,
     auth,
     browse,
     catalog,
@@ -70,7 +73,16 @@ def create_app(
         async with AsyncExitStack() as stack:
             for running in mcp_sessions:
                 await stack.enter_async_context(running)
+            scheduled = (
+                asyncio.create_task(backups.scheduler(settings), name="backups")
+                if settings.backup_enabled
+                else None
+            )
             yield
+            if scheduled:
+                scheduled.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await scheduled
         state.database.dispose()
         state.metadata.http.close()
 
@@ -99,6 +111,7 @@ def create_app(
     api.include_router(stats.router)
     api.include_router(export.router)
     api.include_router(oauth.router)
+    api.include_router(admin.router)
     for router in entities.all_routers():
         api.include_router(router)
 

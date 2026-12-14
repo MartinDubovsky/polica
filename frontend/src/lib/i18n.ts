@@ -258,6 +258,17 @@ export const copies = (n: number) =>
 
 export const formatNumber = (n: number) => new Intl.NumberFormat(getLocale()).format(n);
 
+/** File size in kB, MB or GB (decimal units, as file managers show them). */
+export function formatBytes(n: number): string {
+	const [value, unit] =
+		n >= 1e9 ? [n / 1e9, 'gigabyte'] : n >= 1e6 ? [n / 1e6, 'megabyte'] : [n / 1e3, 'kilobyte'];
+	return new Intl.NumberFormat(getLocale(), {
+		style: 'unit',
+		unit,
+		maximumFractionDigits: value < 10 ? 1 : 0
+	}).format(value);
+}
+
 export const formatDate = (iso: string | null | undefined): string =>
 	iso ? new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(iso)) : '';
 
@@ -313,6 +324,10 @@ export function errorMessage(e: unknown): string {
 			return m.error_apply_failed();
 		case 'decided':
 			return m.error_decided();
+		case 'backup_busy':
+			return m.error_backup_busy();
+		case 'backup_failed':
+			return m.error_backup_failed();
 		case 'csrf':
 		case 'bad_origin':
 			return m.error_session_expired();

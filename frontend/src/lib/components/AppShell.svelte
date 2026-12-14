@@ -17,6 +17,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Quote from '@lucide/svelte/icons/quote';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
+	import Server from '@lucide/svelte/icons/server';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Trash from '@lucide/svelte/icons/trash';
 	import UserIcon from '@lucide/svelte/icons/user';
@@ -231,6 +232,15 @@
 							<UserIcon size={16} aria-hidden="true" />
 							{m.nav_account()}
 						</DropdownMenu.Item>
+						{#if session.user?.is_instance_admin}
+							<DropdownMenu.Item
+								class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+								onSelect={() => goto('/admin')}
+							>
+								<Server size={16} aria-hidden="true" />
+								{m.nav_admin()}
+							</DropdownMenu.Item>
+						{/if}
 						<DropdownMenu.Item
 							class="flex cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
 							onSelect={() => goto('/about')}

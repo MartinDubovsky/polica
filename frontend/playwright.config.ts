@@ -39,7 +39,8 @@ export default defineConfig({
 			POLICA_COOKIE_SECURE: 'false',
 			POLICA_GOOGLE_BOOKS_ENABLED: 'false',
 			POLICA_OPEN_LIBRARY_ENABLED: 'false',
-			POLICA_OBALKY_KNIH_ENABLED: 'false'
+			POLICA_OBALKY_KNIH_ENABLED: 'false',
+			POLICA_BACKUP_ENABLED: 'false'
 		}
 	}
 });

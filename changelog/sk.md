@@ -51,6 +51,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Claude vie čítať poznámky a citáty a navrhnúť nové (napr. prepis odfotenej strany) – ako návrh na schválenie.
 - Štatistiky: čo v knižnici máte (formáty, jazyky, žánre, autori, miestnosti, desaťročia, pribúdanie, výpožičky) a kto koľko prečítal – po rokoch aj mesiacoch, strany, priemerné hodnotenie, najčítanejší autori a žánre. Dajú sa zúžiť rovnakým filtrom ako knižnica a Claude ich vie zhrnúť.
 - Export kníh, ktoré práve vidíš (s filtrom a poradím): tabuľka CSV s vybranými stĺpcami pre Excel či Google Tabuľky, alebo stránka na tlač a uloženie do PDF – ako zoznam alebo katalóg s obálkami. Vytlačiť sa dajú aj štatistiky; tlač je vždy vo svetlom vzhľade.
+- Automatické zálohy každý deň (databáza a obrázky v jednom ZIP súbore, ktorý sa dá otvoriť aj bez Polica) s rotáciou 7 denných, 4 týždenných a 12 mesačných. Správca servera nájde v menu účtu „Správa servera“: zálohu teraz, stiahnutie, overenie obnovy, zmazanie a návod na obnovu. Ak záloha zlyhá alebo disk nie je pripojený, uvidí to tam.
 
 ### Opravené
 
