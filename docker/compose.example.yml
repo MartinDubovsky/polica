@@ -1,0 +1,68 @@
+# Example deployment of Polica behind a Cloudflare Tunnel.
+#
+# 1. Copy this file to a directory on the server as compose.yml.
+# 2. Create the host directories and give them to the user the container runs
+#    as (see `user:` below), e.g.:
+#      mkdir -p /srv/polica/{data,backups,dropin} /srv/media/books
+#      chown -R 1000:1000 /srv/polica /srv/media/books
+#    Put backups on another disk or a NAS mount.
+# 3. Create a tunnel in Cloudflare Zero Trust, point its public hostname to
+#    http://polica:8000 and save the tunnel token to ./secrets/tunnel_token
+#    (readable by uid 65532, the user cloudflared runs as).
+# 4. docker compose up -d, open https://<your hostname>/ and create the first
+#    account (it becomes the instance admin).
+#
+# No port is published: the app is reachable only through the tunnel.
+
+services:
+  polica:
+    image: ghcr.io/martindubovsky/polica:latest   # pin a release, e.g. :2026.12.14
+    restart: unless-stopped
+    user: "1000:1000"            # owner of the host directories below
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POLICA_PUBLIC_URL: https://books.example.org
+      # Optional: contact for the Open Library User-Agent (their API asks for one).
+      # POLICA_METADATA_CONTACT: admin@example.org
+      # Optional email (password from a secret file):
+      # POLICA_SMTP_HOST: smtp.example.org
+      # POLICA_SMTP_USERNAME: polica@example.org
+      # POLICA_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
+      # POLICA_SMTP_FROM: Polica <polica@example.org>
+    volumes:
+      - /srv/polica/data:/data           # database, media, logs
+      - /srv/media/books:/library        # ebook and audiobook files
+      - /srv/polica/backups:/backups     # automatic backups (another disk / NAS)
+      - /srv/polica/dropin:/dropin       # drop-in folder for new files
+    # secrets: [smtp_password]
+    networks: [internal]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest  # pin a version in production
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
+    secrets: [tunnel_token]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      polica:
+        condition: service_healthy
+    networks: [internal]
+
+networks:
+  internal: {}
+
+secrets:
+  tunnel_token:
+    file: ./secrets/tunnel_token
+  # smtp_password:
+  #   file: ./secrets/smtp_password

@@ -143,7 +143,8 @@ changelog/          user-facing changelog in sk/en/de/es
 docs/plan.md        plan and decision log (Slovak)
 docs/design/        design system and screen mock-ups from Google Stitch
 frontend/           SvelteKit app (planned)
-docker/             Dockerfile, compose example (planned)
+docker/             Dockerfile, compose example
+.github/            CI, release workflow, Dependabot
 ```
 
 Adding a new kind of library record: write Create/Update schemas and an
@@ -167,7 +168,18 @@ POLICA_DATA_DIR=./.data POLICA_BACKUP_DIR=./.data/backups POLICA_COOKIE_SECURE=f
   POLICA_EXPOSE_API_DOCS=true uv run python -m polica   # dev server on :8000
 ```
 
-Frontend and Docker commands: *TBD*.
+Docker (run in the repository root):
+
+```
+docker build -f docker/Dockerfile --build-arg POLICA_VERSION=dev -t polica .
+docker run --rm -p 8000:8000 -e POLICA_COOKIE_SECURE=false polica
+```
+
+Deployment example with Cloudflare Tunnel: `docker/compose.example.yml`.
+Releasing: update the four changelogs, then push a tag `YYYY.MM.DD`; the
+`Release` workflow builds, scans and pushes the image to ghcr.io.
+
+Frontend commands: *TBD*.
 
 ## Workflow
 

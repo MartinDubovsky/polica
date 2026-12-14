@@ -1,0 +1,13 @@
+# Only what the image needs; everything else stays out of the build context.
+*
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/alembic.ini
+!backend/polica/
+!changelog/
+!frontend/
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
+**/__pycache__/
+**/*.pyc
