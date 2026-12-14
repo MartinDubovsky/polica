@@ -51,7 +51,7 @@ class TagCount(BaseModel):
 
 class OcrIn(BaseModel):
     media_id: uuid.UUID
-    crop: tuple[svc.Fraction, svc.Fraction, svc.Fraction, svc.Fraction] | None = None
+    crop: svc.Crop | None = None
     languages: Annotated[list[svc.OcrLanguage], Field(min_length=1, max_length=5)] = ["sk"]
 
 

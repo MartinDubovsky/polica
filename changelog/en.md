@@ -45,6 +45,10 @@ Versions are named by their release date (YYYY.MM.DD).
 - “Where is it?” from a book’s detail and from a scan result: the bookcase with the book highlighted in the diagram and on the photo.
 - A new bookcase can be created with its number of shelves; the map shows a thumbnail of the bookcase photo and how many photos wait for Claude.
 - On phones the app no longer zooms – neither on double tap nor when typing into a field.
+- Notes, quotes and highlights for books – with page, person, tags and photos of pages; private notes are visible only to you.
+- Text from a photographed page (OCR in Slovak, Czech, English, German and Spanish): mark a paragraph with your finger or the mouse and the text goes into the quote.
+- Notes page: all quotes and notes in one place, search that ignores diacritics, filters by kind, person and tag, and download as Markdown.
+- Claude can read notes and quotes and propose new ones (e.g. a transcript of a photographed page) – as a proposal to approve.
 
 ### Fixed
 

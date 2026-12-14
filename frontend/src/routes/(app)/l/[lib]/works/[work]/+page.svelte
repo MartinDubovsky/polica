@@ -18,6 +18,7 @@
 	import Cover from '#lib/components/Cover.svelte';
 	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
 	import ItemEdit from '#lib/components/detail/ItemEdit.svelte';
+	import NotesSection from '#lib/components/detail/NotesSection.svelte';
 	import ReadingsSection from '#lib/components/detail/ReadingsSection.svelte';
 	import WorkEdit from '#lib/components/detail/WorkEdit.svelte';
 	import LoanEdit from '#lib/components/LoanEdit.svelte';
@@ -421,6 +422,16 @@
 				libraryId={lib.id}
 				workId={w.id}
 				readings={d.readings}
+				{people}
+				{me}
+				onchange={reload}
+			/>
+
+			<NotesSection
+				libraryId={lib.id}
+				workId={w.id}
+				notes={d.notes}
+				editions={d.editions}
 				{people}
 				{me}
 				onchange={reload}

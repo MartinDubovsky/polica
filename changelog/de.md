@@ -45,6 +45,10 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - „Wo steht es?“ aus dem Buchdetail und aus dem Scan-Ergebnis: das Regal mit dem hervorgehobenen Buch im Schema und auf dem Foto.
 - Ein neues Regal lässt sich gleich mit der Anzahl der Bretter anlegen; die Karte zeigt eine Vorschau des Regalfotos und wie viele Fotos auf Claude warten.
 - Auf dem Handy zoomt die App nicht mehr – weder bei doppeltem Tippen noch beim Schreiben in ein Feld.
+- Notizen, Zitate und Markierungen zu Büchern – mit Seite, Person, Schlagwörtern und Fotos von Seiten; private Notizen siehst nur du.
+- Text aus einer fotografierten Seite (OCR auf Slowakisch, Tschechisch, Englisch, Deutsch und Spanisch): markiere einen Absatz mit dem Finger oder der Maus und der Text landet im Zitat.
+- Seite „Notizen“: alle Zitate und Notizen an einem Ort, Suche ohne Rücksicht auf diakritische Zeichen, Filter nach Art, Person und Schlagwort und Download als Markdown.
+- Claude kann Notizen und Zitate lesen und neue vorschlagen (z. B. die Abschrift einer fotografierten Seite) – als Vorschlag zur Freigabe.
 
 ### Behoben
 

@@ -14,6 +14,7 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import MapIcon from '@lucide/svelte/icons/map';
 	import Plus from '@lucide/svelte/icons/plus';
+	import Quote from '@lucide/svelte/icons/quote';
 	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Trash from '@lucide/svelte/icons/trash';
@@ -59,6 +60,7 @@
 					{ href: `${base}/reading`, label: m.nav_reading(), icon: CalendarDays, show: true },
 					{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping, show: true },
 					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
+					{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote, show: true },
 					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
 					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
 					{

@@ -53,6 +53,8 @@ def _overview(c: Client, library: str, query: str = "") -> dict[str, Any]:
 def test_tidy_joins_lines_and_split_words() -> None:
     raw = "Kniha je naj-\nlepší priateľ\nčloveka.\n\nDruhý  odsek.\f"
     assert ocr.tidy(raw) == "Kniha je najlepší priateľ človeka.\n\nDruhý odsek."
+    # a blank line inside a sentence is noise; one after a sentence is a paragraph
+    assert ocr.tidy("lebo nikdy\n\nneodbieha.\n\nnový") == "lebo nikdy neodbieha.\n\nnový"
 
 
 def test_notes_write_search_tags_export(admin: Client, library: str) -> None:
@@ -206,7 +208,7 @@ def test_page_photos_and_ocr(
     )
     assert r.status_code == 201, r.text  # a photo alone is enough
     assert r.json()["attachments"] == [{"media_id": page["id"], "crop": crop}]
-    for bad in ([0.5, 0.5, 0.6, 0.2], [0, 0, 0, 0.5]):
+    for bad in ([0.5, 0.5, 0.6, 0.2], [0, 0, 0, 0.5], [0, 0, 0.5]):
         r = _note(viewer, library, work_id=work, personal=True,
                   attachments=[{"media_id": page["id"], "crop": bad}])  # fmt: skip
         assert r.status_code == 422, bad

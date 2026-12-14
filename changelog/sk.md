@@ -45,6 +45,10 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - „Kde je?“ z detailu knihy aj z výsledku skenovania: regál so zvýraznenou knihou v schéme aj na fotke.
 - Nový regál sa dá vytvoriť rovno s počtom políc; na mape je náhľad fotky regála a počet fotiek, ktoré čakajú na Clauda.
 - Na mobile sa aplikácia nezväčšuje – ani dvojitým ťuknutím, ani pri písaní do poľa.
+- Poznámky, citáty a zvýraznenia ku knihám – so stranou, osobou, štítkami a fotkami strán; súkromné poznámky vidíš len ty.
+- Prepis textu z odfotenej strany (OCR v slovenčine, češtine, angličtine, nemčine a španielčine): označ odsek prstom alebo myšou a text sa doplní do citátu.
+- Stránka Poznámky: všetky citáty a poznámky na jednom mieste, hľadanie bez ohľadu na diakritiku, filtre podľa druhu, osoby a štítku a stiahnutie ako Markdown.
+- Claude vie čítať poznámky a citáty a navrhnúť nové (napr. prepis odfotenej strany) – ako návrh na schválenie.
 
 ### Opravené
 

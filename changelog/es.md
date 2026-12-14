@@ -45,6 +45,10 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - «¿Dónde está?» desde el detalle del libro y desde el resultado del escaneo: la estantería con el libro resaltado en el esquema y en la foto.
 - Una estantería nueva se puede crear con su número de estantes; el mapa muestra una miniatura de la foto de la estantería y cuántas fotos esperan a Claude.
 - En el móvil la aplicación ya no hace zoom, ni con doble toque ni al escribir en un campo.
+- Notas, citas y subrayados de los libros, con página, persona, etiquetas y fotos de páginas; las notas privadas solo las ves tú.
+- Texto de una página fotografiada (OCR en eslovaco, checo, inglés, alemán y español): marca un párrafo con el dedo o el ratón y el texto pasa a la cita.
+- Página de notas: todas las citas y notas en un solo lugar, búsqueda sin tener en cuenta los acentos, filtros por tipo, persona y etiqueta, y descarga en Markdown.
+- Claude puede leer notas y citas y proponer otras nuevas (p. ej. la transcripción de una página fotografiada), como propuesta para aprobar.
 
 ### Corregido
 

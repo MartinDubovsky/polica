@@ -65,16 +65,28 @@ def _prepare(img: Image.Image) -> bytes:
     return out.getvalue()
 
 
+_SENTENCE_END = re.compile(r"[.!?…:;\"'»«“”„)\]]$")
+
+
 def tidy(text: str) -> str:
-    """Join lines of a paragraph and words split at the end of a line."""
+    """Join lines of a paragraph and words split at the end of a line.
+
+    A blank line in the middle of a sentence (the previous block does not end
+    a sentence and the next one starts in lower case) is OCR noise, not a new
+    paragraph, so the two blocks are joined too.
+    """
     text = text.replace("\f", "").replace("\r", "")
     paragraphs = re.split(r"\n\s*\n", text)
-    out = []
+    out: list[str] = []
     for para in paragraphs:
         para = re.sub(r"(\w)[-­]\n(\w)", r"\1\2", para.strip())
         para = re.sub(r"[ \t]*\n[ \t]*", " ", para)
         para = re.sub(r"[ \t]{2,}", " ", para)
-        if para:
+        if not para:
+            continue
+        if out and not _SENTENCE_END.search(out[-1]) and para[0].islower():
+            out[-1] += " " + para
+        else:
             out.append(para)
     return "\n\n".join(out)
 

@@ -185,6 +185,44 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await expect(page.getByText(title).first()).toBeVisible();
 });
 
+test('quotes and notes: add on the book page, find them on the notes page', async ({
+	page
+}, info) => {
+	const title = `Zimná rozprávka ${info.project.name}`;
+	const tag = `zima${info.project.name}`;
+	const quote = `Sneh nad mestom ${info.project.name} padal potichu, akoby sa bál zobudiť ulice.`;
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('tab', { name: 'Ručne' }).click();
+	await page.fill('#title', title);
+	await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
+	await page.waitForURL(/\/works\//);
+
+	// a quote with a page and tags
+	await page.getByRole('button', { name: 'Pridať poznámku' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByLabel('Text').fill(quote);
+	await dialog.getByLabel('Strana').fill('12');
+	await dialog.getByLabel('Štítky').fill(`${tag}, ticho`);
+	await dialog.getByRole('button', { name: 'Uložiť' }).click();
+	await expect(page.getByText(quote)).toBeVisible();
+	await expect(page.getByText(`#${tag}`)).toBeVisible();
+
+	// the notes page finds it without diacritics and filters by tag
+	await page.goto(`/l/${lib}/notes`);
+	await page
+		.getByRole('searchbox', { name: 'Hľadať v poznámkach' })
+		.fill(`zobudit ulice ${info.project.name}`);
+	await expect(page.getByText(quote)).toBeVisible();
+	await expect(page.getByRole('link', { name: title })).toBeVisible();
+	await page.getByRole('searchbox', { name: 'Hľadať v poznámkach' }).fill('nic take tu nie je');
+	await expect(page.getByText('Nič sa nenašlo')).toBeVisible();
+	await page.goto(`/l/${lib}/notes?tag=${encodeURIComponent(tag)}`);
+	await expect(page.getByText(quote)).toBeVisible();
+});
+
 test('Claude connects, proposes a book and a manager approves it', async ({
 	page,
 	request

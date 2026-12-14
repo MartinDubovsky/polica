@@ -23,7 +23,9 @@
 
 	const base = $derived(`/l/${libraryId}`);
 	let input: HTMLInputElement | undefined = $state();
-	let text = $state(page.url.searchParams.get('q') ?? '');
+	// `q` is the library search only on the library page (other pages, e.g. notes, have their own)
+	const urlText = () => (page.url.pathname === base ? (page.url.searchParams.get('q') ?? '') : '');
+	let text = $state(urlText());
 	let result = $state<Schemas['SearchResult'] | null>(null);
 	let open = $state(false);
 	let active = $state(-1);
@@ -31,7 +33,7 @@
 
 	$effect(() => {
 		// keep the box in sync when navigating (e.g. back button)
-		text = page.url.searchParams.get('q') ?? '';
+		text = urlText();
 	});
 
 	const options = $derived.by<Option[]>(() => {

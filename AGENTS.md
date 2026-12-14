@@ -5,13 +5,14 @@ self-hosted home library manager. Read this file fully before any change.
 
 ## Project status
 
-- **Phase: implementation of stage 1.** Milestones M0–M6 are done: skeleton,
+- **Phase: implementation of stage 1.** Milestones M0–M7 are done: skeleton,
   accounts, libraries, the catalogue, the frontend screens (browse, add/scan,
   detail, map, wishes, history, trash, settings) and browsing (FTS5 search,
   filter trees, lists, saved views, global search, bulk edit), readings, loans,
   reading calendar and iCal feed, the MCP server with OAuth and proposals
   with their approval UI, shelf photos (straightening, shelf strips, spine
-  boxes, the photo queue for Claude) and the bookcase page. Next is M7. The plan lives in
+  boxes, the photo queue for Claude), the bookcase page, and notes, quotes and
+  highlights with page photos and OCR (Tesseract). Next is M8. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -145,8 +146,10 @@ backend/            Python package `polica` (FastAPI)
     proposals.py    change sets: propose (dry run), approve, reject, withdraw
     oauth.py        OAuth clients, consent, grants and tokens for MCP
     photos.py       shelf photos: upload, straighten, shelf strips, bookcase view
+    notes.py        notes, quotes, highlights (personal or shared), Markdown export
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
+  polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)
   polica/models/    SQLAlchemy models
   polica/metadata/  external book data providers + allow-listed HTTP client
   polica/migrations Alembic migrations

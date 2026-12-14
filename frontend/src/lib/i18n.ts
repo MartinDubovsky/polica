@@ -120,7 +120,8 @@ export const entityLabel = (t: string): string =>
 		loan: m.entity_loan(),
 		list: m.entity_list(),
 		view: m.entity_view(),
-		shelf_photo: m.entity_shelf_photo()
+		shelf_photo: m.entity_shelf_photo(),
+		note: m.entity_note()
 	})[t] ?? t;
 
 export const photoStatusLabel = (s: string): string =>
@@ -215,7 +216,12 @@ export const fieldLabel = (f: string): string =>
 		bookcase_id: m.entity_bookcase(),
 		spine_box: m.field_spine_box(),
 		status: m.field_status(),
-		shelf_bounds: m.field_shelf_bounds()
+		shelf_bounds: m.field_shelf_bounds(),
+		text: m.field_text(),
+		page: m.field_page(),
+		tags: m.field_tags(),
+		attachments: m.field_attachments(),
+		personal: m.field_personal()
 	})[f] ?? f.replaceAll('_', ' ');
 
 /** Count with a correctly pluralised noun, e.g. "3 knihy" / "5 kníh". */

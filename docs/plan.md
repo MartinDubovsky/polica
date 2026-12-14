@@ -113,6 +113,10 @@ Princípy:
 | 2026-12-14 | Na mobile je **zoomovanie vypnuté** (viewport `maximum-scale=1, user-scalable=no`, bez dvojklepnutia), polia formulárov majú na dotykových zariadeniach 16 px | Na želanie vlastníka: aplikácia sa správa ako natívna a pri ťuknutí do poľa sa nezväčší. Odchýlka od WCAG 1.4.4 (zväčšenie textu ostáva cez nastavenia písma v systéme); Safari na iPhone zväčšenie prstami povolí vždy |
 | 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
 | 2026-12-14 | **Obálky knih predvolene vypnuté** (`POLICA_OBALKY_KNIH_ENABLED`); zapnúť len s IP adresou registrovanou v Obálkach knih. Keď sú zapnuté: /api/books s parametrom `multi`, pri hľadaní podľa názvu jedna dávka pre výsledky s ISBN; prázdny priehľadný obrázok sa neponúkne ako obálka | API aj obrázky obálok vydávajú len registrovaným knižniciam (IP adresa alebo adresa katalógu); ostatní dostanú 404 |
+| 2026-12-14 | **Poznámky** (`Note`): druh poznámka / citát / zvýraznenie, dielo (+ voliteľne vydanie), strana ako text („72“, „xii“), osoba, štítky, prílohy = fotky strán s výrezom (zlomky). Pridať môže každý člen vrátane čitateľa ako **súkromnú** (vidí ju len autor); spoločnú pridá editor a vyššie. S dielom idú do koša | Citáty si zapisuje aj čitateľ; súkromné poznámky ostanú súkromné aj pred správcom |
+| 2026-12-14 | **OCR: Tesseract** ako podproces s pevnými argumentmi (obrázok cez stdin, text cez stdout), jazyky len zo zoznamu (sk, cs, en, de, es), max. 2 naraz, limit 60 s; text sa upraví (spojenie riadkov a rozdelených slov). Beží synchrónne pri žiadosti, nie cez frontu úloh. Ak Tesseract chýba, prepis sa v UI nezobrazí | Odsek trvá pár sekúnd; používateľ čaká na výsledok pri úprave citátu |
+| 2026-12-14 | Fotky strán: druh médií `page` (3000 / 1600 / 400 px, WebP kvalita 90), nahrať môže aj čitateľ | Text musí ostať čitateľný pre OCR aj pre človeka |
+| 2026-12-14 | Hľadanie v poznámkach cez `LIKE` nad zloženým textom bez diakritiky (`search_key`), nie FTS5; export **Markdown** zoskupený podľa diel. MCP: `list_notes`, poznámky v `get_work` a v návrhoch (len spoločné, súkromné sa navrhnúť nedajú) | Poznámok je rádovo menej ako kníh; Markdown sa dá otvoriť kdekoľvek |
 
 ## 3. Architektúra a technológie
 
@@ -739,7 +743,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M4 Čítanie a výpožičky** ✅ | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
 | **M5 MCP a návrhy** ✅ | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
-| **M7 Poznámky** | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
+| **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
 | **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 |
 

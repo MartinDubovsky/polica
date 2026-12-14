@@ -34,11 +34,15 @@ class _In(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# [x, y, w, h]; a list, not a tuple, so the client types stay plain arrays.
+Crop = Annotated[list[Fraction], Field(min_length=4, max_length=4)]
+
+
 class Attachment(_In):
     """A photo of a page; ``crop`` = [x, y, w, h] is the marked area (fractions)."""
 
     media_id: uuid.UUID
-    crop: tuple[Fraction, Fraction, Fraction, Fraction] | None = None
+    crop: Crop | None = None
 
     @model_validator(mode="after")
     def _crop_inside(self) -> "Attachment":
@@ -295,7 +299,7 @@ def recognize(
     library_id: uuid.UUID,
     *,
     media_id: uuid.UUID,
-    crop: tuple[float, float, float, float] | None,
+    crop: list[float] | None,
     languages: list[str],
 ) -> str:
     """Text in the marked area of a page photo."""
