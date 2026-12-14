@@ -1,9 +1,23 @@
 name: CI
 
+# Actions minutes are limited (private repository): CI runs for pull requests,
+# pushes to main and on demand ("Run workflow"), not for every push to a work
+# branch; run the same checks locally before pushing (see AGENTS.md).
+# Changes that only touch docs do not start it (the changelogs still do).
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**/*.md"
+      - "changelog/**"
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**/*.md"
+      - "changelog/**"
   workflow_dispatch:
 
 permissions:
@@ -77,12 +91,14 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:e2e
 
-  audit:
-    name: Dependency audit
+  security:
+    # One job for both checks: every job is billed in whole minutes.
+    name: Security (dependency audit, secret scan)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -92,15 +108,6 @@ jobs:
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit --strict --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
-
-  secrets:
-    name: Secret scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

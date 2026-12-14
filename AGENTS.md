@@ -219,5 +219,8 @@ via `m.key()` from `#lib/paraglide/messages.js`; colours only via tokens in
   user-visible changes; `docs/plan.md` updated if scope or decisions changed.
 - CI (GitHub Actions): lint, type-check, tests, e2e, dependency audit, secret
   scan, image scan; on release builds and pushes the image to
-  `ghcr.io/martindubovsky/polica`.
+  `ghcr.io/martindubovsky/polica`. Actions minutes are limited, so CI runs only
+  for pull requests, pushes to `main` and on demand, not for pushes to work
+  branches: run the backend and frontend checks locally before every push.
+  Keep jobs few (each is billed in whole minutes); Dependabot runs monthly.
 - Do not commit generated files, local data, `.env` files or secrets.

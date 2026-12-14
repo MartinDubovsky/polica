@@ -106,6 +106,7 @@ Princípy:
 | 2026-12-14 | Schválenie viacerých zmien = **jedna skupina v histórii** so zdrojom `mcp` (vrátiteľná naraz); zmenený záznam → konflikt, schváliť sa dá „aj tak“ (force) alebo s úpravou; zmena so závislosťou vyžaduje schválenie závislosti (UI ju vyberie automaticky) | Rovnaký model ako hromadné úpravy |
 | 2026-12-14 | Návrh starší ako 30 dní sa označí, po 90 dňoch (`POLICA_PROPOSAL_EXPIRE_DAYS`) expiruje | |
 | 2026-12-14 | Odložené z M5: nástroje a prompt pre **fotky polic** (M6), `get_statistics` (M8), poznámky v návrhoch (M7), filter zoznamu sád a klávesové skratky na schvaľovanie (M9) | Závisia od neskorších častí |
+| 2026-12-14 | **Šetrenie minút GitHub Actions**: CI beží pri pull requeste, pushi do `main` a ručne (nie pri každom pushi do pracovnej vetvy), nie pri zmenách len v dokumentácii; audit závislostí a sken tajomstiev v jednom jobe; Dependabot mesačne. Runtime image dostáva bezpečnostné aktualizácie Debianu a nemá pip | Súkromný repozitár má obmedzené minúty; kontroly sa pred pushom spúšťajú lokálne |
 
 ## 3. Architektúra a technológie
 
