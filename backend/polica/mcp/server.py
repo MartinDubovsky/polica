@@ -273,7 +273,7 @@ def build_server(state: AppState) -> MCPServer:
                         "shelves_marked": [
                             {"shelf_id": str(i), "name": n}
                             for i, n in r.shelves
-                            if str(i) in r.photo.shelf_bounds
+                            if str(i) in (r.photo.shelf_bounds or {})
                         ],
                         "note": r.photo.note,
                     }
@@ -323,7 +323,7 @@ def build_server(state: AppState) -> MCPServer:
                         "shelf_id": str(s.id),
                         "name": s.name,
                         "position_from_top": s.position,
-                        "strip_on_photo": photo.shelf_bounds.get(str(s.id)),
+                        "strip_on_photo": (photo.shelf_bounds or {}).get(str(s.id)),
                         "copies_in_order": [
                             {
                                 "item_id": str(i.item_id),

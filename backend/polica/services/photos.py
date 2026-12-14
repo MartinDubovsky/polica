@@ -89,7 +89,9 @@ def _validate(ctx: Ctx, library_id: uuid.UUID, data: dict[str, Any], obj: Any) -
     )
     if data.get("shelf_id") is not None and data["shelf_id"] not in shelf_ids:
         raise InvalidInput("the shelf is not in this bookcase", field="shelf_id")
-    if data.get("shelf_bounds") is not None:
+    if "shelf_bounds" in data and data["shelf_bounds"] is None:
+        data["shelf_bounds"] = {}  # no shelves marked yet
+    if data.get("shelf_bounds"):
         bounds = data["shelf_bounds"]
         if set(bounds) - shelf_ids:
             raise InvalidInput("the shelf is not in this bookcase", field="shelf_bounds")

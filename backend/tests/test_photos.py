@@ -293,6 +293,12 @@ def test_mcp_shelf_photos(http: TestClient, admin: Client, library: str, outside
     data = _bookcase(admin, library)
     bookcase, shelf = data["bookcase_id"], data["shelf"]
     photo = _upload(admin, library, bookcase).json()
+    # a fresh photo without marked shelves can be read
+    fresh = connect(http, admin, library)
+    content = _content(fresh, "get_shelf_photo", photo_id=photo["id"])
+    assert json.loads(content[0]["text"])["shelves"][0]["strip_on_photo"] is None
+    assert fresh.call("list_shelf_photos")["photos"][0]["shelves_marked"] == []
+    assert admin.get(_url(library, f"shelf-photos/{photo['id']}")).json()["shelf_bounds"] == {}
     photo = admin.post(
         _url(library, f"shelf-photos/{photo['id']}/straighten"),
         json={"corners": CORNERS, "version": photo["version"]},
