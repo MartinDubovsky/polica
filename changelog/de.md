@@ -72,6 +72,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 
 ### Behoben
 
+- ISBN-Scan auf dem iPhone: Findet der Leser des Browsers im Livebild nichts, übernimmt der Leser von Polica. Neu ist auch die Schaltfläche „Strichcode fotografieren“ – die Kamera des Handys stellt auch aus der Nähe scharf – und ein Tipp, wenn ein Code länger nicht gelesen wird.
 - Die Buchsuche in Google Books funktioniert wieder. Bisher blieb jede Suche ohne Ergebnis.
 - Obálky knih ist standardmäßig aus, weil der Dienst nur registrierten Bibliotheken antwortet. Die Suche wartet daher nicht mehr darauf. Ein Server mit registrierter IP-Adresse kann ihn einschalten.
 

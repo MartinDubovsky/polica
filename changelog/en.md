@@ -72,6 +72,7 @@ Versions are named by their release date (YYYY.MM.DD).
 
 ### Fixed
 
+- ISBN scanning on iPhone: when the browser's own reader finds nothing in the live picture, Polica's reader takes over. There is also a “Photograph the barcode” button – the phone's camera focuses up close – and a tip when a code cannot be read for a while.
 - Book lookups in Google Books work again. Until now every search came back empty.
 - Obálky knih is off by default because it answers only registered libraries, so searches no longer wait for it. A server with a registered IP address can turn it on.
 

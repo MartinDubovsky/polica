@@ -1,7 +1,8 @@
 <script lang="ts">
+	import Camera from '@lucide/svelte/icons/camera';
 	import CameraOff from '@lucide/svelte/icons/camera-off';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import { getDecoder } from '#lib/barcode.ts';
+	import { getDecoder, readPhoto } from '#lib/barcode.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
@@ -16,6 +17,47 @@
 	let ready = $state(false);
 	let last = '';
 	let lastAt = 0;
+	// no code for a while: suggest a better distance or a photo
+	let slow = $state(false);
+	let slowTimer: ReturnType<typeof setTimeout> | undefined;
+	const watch = () => {
+		clearTimeout(slowTimer);
+		slow = false;
+		slowTimer = setTimeout(() => (slow = true), 8000);
+	};
+
+	function found(codes: string[]): boolean {
+		for (const v of codes) {
+			const now = Date.now();
+			if (/^97[89]\d{10}$/.test(v) && (v !== last || now - lastAt > 4000)) {
+				last = v;
+				lastAt = now;
+				navigator.vibrate?.(60);
+				watch();
+				ondetect(v);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// a photo from the phone's own camera app, which focuses up close
+	let reading = $state(false);
+	let photoError = $state('');
+	async function photo(file: File | undefined) {
+		if (!file) return;
+		reading = true;
+		photoError = '';
+		try {
+			const codes = await readPhoto(file);
+			last = ''; // the same book again on purpose is fine
+			if (!found(codes)) photoError = m.scan_photo_none();
+		} catch {
+			photoError = m.scan_photo_none();
+		} finally {
+			reading = false;
+		}
+	}
 
 	$effect(() => {
 		if (!video) return;
@@ -46,20 +88,12 @@
 			el.srcObject = s;
 			await el.play().catch(() => {});
 			ready = true;
+			watch();
 			const loop = async () => {
 				if (stopped) return;
 				if (!paused && el.readyState >= 2) {
 					try {
-						for (const v of await decode(el)) {
-							const now = Date.now();
-							if (/^97[89]\d{10}$/.test(v) && (v !== last || now - lastAt > 4000)) {
-								last = v;
-								lastAt = now;
-								navigator.vibrate?.(60);
-								ondetect(v);
-								break;
-							}
-						}
+						found(await decode(el));
 					} catch {
 						/* frame not ready */
 					}
@@ -73,39 +107,73 @@
 		return () => {
 			stopped = true;
 			clearTimeout(timer);
+			clearTimeout(slowTimer);
 			stream?.getTracks().forEach((t) => t.stop());
 		};
 	});
 </script>
 
-{#if error}
-	<div
-		class="flex items-center gap-3 rounded-md bg-surface-container-low p-4 text-body-md text-on-surface-variant"
-	>
-		<CameraOff size={20} aria-hidden="true" />
-		{error}
-	</div>
-{:else}
-	<div class="relative overflow-hidden rounded-lg bg-on-surface">
-		<!-- svelte-ignore a11y_media_has_caption -->
-		<video
-			bind:this={video}
-			class="aspect-[4/3] w-full object-cover transition-opacity duration-200 {ready
-				? 'opacity-100'
-				: 'opacity-0'}"
-			playsinline
-			muted
-		></video>
-		{#if !ready}
-			<div class="absolute inset-0 flex items-center justify-center text-white/80">
-				<LoaderCircle size={28} class="animate-spin" aria-hidden="true" />
-			</div>
-		{/if}
-		<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-			<div
-				class="h-1/3 w-3/4 rounded-md border-2 border-accent/90 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]"
-			></div>
+<div class="flex flex-col gap-3">
+	{#if error}
+		<div
+			class="flex items-center gap-3 rounded-md bg-surface-container-low p-4 text-body-md text-on-surface-variant"
+		>
+			<CameraOff size={20} aria-hidden="true" />
+			{error}
 		</div>
-		<p class="absolute inset-x-0 bottom-3 text-center text-label-md text-white">{m.scan_hint()}</p>
-	</div>
-{/if}
+	{:else}
+		<div class="relative overflow-hidden rounded-lg bg-on-surface">
+			<!-- svelte-ignore a11y_media_has_caption -->
+			<video
+				bind:this={video}
+				class="aspect-[4/3] w-full object-cover transition-opacity duration-200 {ready
+					? 'opacity-100'
+					: 'opacity-0'}"
+				playsinline
+				muted
+			></video>
+			{#if !ready}
+				<div class="absolute inset-0 flex items-center justify-center text-white/80">
+					<LoaderCircle size={28} class="animate-spin" aria-hidden="true" />
+				</div>
+			{/if}
+			<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+				<div
+					class="h-1/3 w-3/4 rounded-md border-2 border-accent/90 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]"
+				></div>
+			</div>
+			<p
+				class="absolute inset-x-0 bottom-3 px-3 text-center text-label-md text-white"
+				aria-live="polite"
+			>
+				{slow && !paused ? m.scan_slow() : m.scan_hint()}
+			</p>
+		</div>
+	{/if}
+	<!-- the camera app focuses up close, live video in a browser often cannot -->
+	<label
+		class="btn-outline cursor-pointer {error ? '' : 'hidden pointer-coarse:inline-flex'} {slow &&
+		!error
+			? 'border-primary-deep'
+			: ''}"
+	>
+		{#if reading}<LoaderCircle
+				size={18}
+				class="animate-spin"
+				aria-hidden="true"
+			/>{m.scan_photo_reading()}
+		{:else}<Camera size={18} aria-hidden="true" />{m.scan_photo()}{/if}
+		<input
+			type="file"
+			accept="image/*"
+			capture="environment"
+			class="sr-only"
+			disabled={reading}
+			onchange={(e) => {
+				void photo(e.currentTarget.files?.[0]);
+				e.currentTarget.value = '';
+			}}
+		/>
+	</label>
+	{#if photoError}<p class="text-body-sm text-error" role="alert">{photoError}</p>{/if}
+</div>
