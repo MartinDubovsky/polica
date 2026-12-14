@@ -43,7 +43,21 @@ ARG POLICA_VERSION=dev
 # debugging with `docker exec`. The app runs as an unprivileged user; with
 # bind mounts, run the container as the owner of the host directories
 # (`user:` in compose).
-RUN useradd --system --uid 10001 --user-group --home-dir /app --no-create-home polica \
+#
+# Security fixes released after the base image was built are installed here,
+# and pip (with its bundled packages) is removed: the app runs from /opt/venv
+# and never installs anything at runtime.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+RUN rm -rf /usr/local/lib/python3*/site-packages/pip \
+           /usr/local/lib/python3*/site-packages/pip-*.dist-info \
+           /usr/local/lib/python3*/site-packages/setuptools \
+           /usr/local/lib/python3*/site-packages/setuptools-*.dist-info \
+           /usr/local/lib/python3*/site-packages/wheel \
+           /usr/local/lib/python3*/site-packages/wheel-*.dist-info \
+           /usr/local/bin/pip /usr/local/bin/pip3* \
+ && useradd --system --uid 10001 --user-group --home-dir /app --no-create-home polica \
  && mkdir -p /data /library /backups /dropin \
  && chown polica:polica /data /library /backups /dropin
 
