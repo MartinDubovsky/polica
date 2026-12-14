@@ -5,7 +5,8 @@ self-hosted home library manager. Read this file fully before any change.
 
 ## Project status
 
-- **Phase: planning.** No application code exists yet. The plan lives in
+- **Phase: implementation of stage 1.** The backend skeleton, accounts,
+  libraries and the catalogue backend exist; the frontend is next. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -106,10 +107,12 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
 
 - Version = release date in CalVer: `YYYY.MM.DD`, or `YYYY.MM.DD.N` for more
   releases on the same day. Shown in the app and returned by the API.
-- Every user-visible change adds an entry to `CHANGELOG.md` under
-  *Unreleased*, written for users in Slovak, grouped as
-  **Nové / Zlepšené / Opravené / Bezpečnosť**. Releasing moves *Unreleased*
-  to the new version heading.
+- The changelog exists in four languages: `changelog/sk.md`, `en.md`, `de.md`,
+  `es.md` (shown in the app in the user's language). Every user-visible change
+  adds an entry to **all four** under the "upcoming" heading, written for users,
+  grouped as New / Improved / Fixed / Security (translated headings). Releasing
+  turns the upcoming section into a `## YYYY.MM.DD` heading in all four files;
+  a test checks that the version headings match.
 
 ## Design
 
@@ -126,18 +129,45 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
 
 ## Repository layout
 
-*TBD (M0).* Planned:
+```
+backend/            Python package `polica` (FastAPI)
+  polica/api/       HTTP routes (thin: parse, call a service, serialize)
+  polica/services/  business logic; the only write path (see Hard rules)
+    entities.py     generic create/update/delete/restore/undo + history
+    catalog.py      entity specs (schemas, references, dependants) for the catalogue
+  polica/models/    SQLAlchemy models
+  polica/metadata/  external book data providers + allow-listed HTTP client
+  polica/migrations Alembic migrations
+  tests/            pytest (API-level tests through TestClient)
+changelog/          user-facing changelog in sk/en/de/es
+docs/plan.md        plan and decision log (Slovak)
+docs/design/        design system and screen mock-ups from Google Stitch
+frontend/           SvelteKit app (planned)
+docker/             Dockerfile, compose example (planned)
+```
 
-```
-backend/     FastAPI app, services, MCP server, jobs, migrations, tests
-frontend/    SvelteKit app, i18n messages, e2e tests
-docs/        plan and documentation
-docker/      Dockerfile, compose example
-```
+Adding a new kind of library record: write Create/Update schemas and an
+`EntitySpec` in a service module, register it, add the collection name in
+`polica/api/entities.py` (`COLLECTIONS`) and generate a migration. CRUD routes,
+history, undo, trash and IDOR checks then come for free; still add tests.
 
 ## Commands
 
-*TBD (M0)* – install, run dev server, lint, type-check, test, e2e, build image.
+Backend (run in `backend/`, requires `uv`):
+
+```
+uv sync                                  # install
+uv run ruff format polica tests          # format
+uv run ruff check polica tests           # lint
+uv run mypy                              # type-check (strict)
+uv run pytest                            # tests
+uv run alembic revision --autogenerate -m "..."   # new migration (set POLICA_DATA_DIR to a scratch dir)
+uv run alembic check                     # models and migrations in sync
+POLICA_DATA_DIR=./.data POLICA_BACKUP_DIR=./.data/backups POLICA_COOKIE_SECURE=false \
+  POLICA_EXPOSE_API_DOCS=true uv run python -m polica   # dev server on :8000
+```
+
+Frontend and Docker commands: *TBD*.
 
 ## Workflow
 

@@ -1,0 +1,98 @@
+"""Runtime configuration.
+
+Values come from environment variables prefixed with ``POLICA_`` (or a ``.env``
+file in development). Secrets can also be passed as files via
+``POLICA_<NAME>_FILE`` (Docker secrets).
+"""
+
+import os
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_SECRET_FIELDS = ("google_books_api_key", "smtp_password")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="POLICA_", env_file=".env", extra="ignore")
+
+    # Storage
+    data_dir: Path = Path("/data")
+    library_dir: Path = Path("/library")
+    backup_dir: Path = Path("/backups")
+    dropin_dir: Path = Path("/dropin")
+    log_dir: Path | None = None  # defaults to <data_dir>/logs
+    static_dir: Path | None = None  # built frontend; served at "/"
+
+    # HTTP
+    public_url: str = "http://localhost:8000"
+    cookie_secure: bool = True
+    session_days: int = Field(default=30, ge=1, le=365)
+    expose_api_docs: bool = False
+
+    # Logging
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_to_file: bool = True
+
+    # Login protection
+    login_max_failures: int = Field(default=5, ge=1)
+    login_lockout_minutes: int = Field(default=15, ge=1)
+
+    # Metadata providers
+    google_books_enabled: bool = True
+    google_books_api_key: str | None = None
+    open_library_enabled: bool = True
+    obalky_knih_enabled: bool = True
+    metadata_contact: str | None = None  # contact shown in User-Agent (Open Library asks for it)
+    http_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
+    # Email (optional)
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    smtp_starttls: bool = True
+
+    @field_validator("public_url")
+    @classmethod
+    def _strip_slash(cls, v: str) -> str:
+        return v.rstrip("/")
+
+    @property
+    def database_path(self) -> Path:
+        return self.data_dir / "polica.db"
+
+    @property
+    def database_url(self) -> str:
+        return f"sqlite:///{self.database_path}"
+
+    @property
+    def media_dir(self) -> Path:
+        return self.data_dir / "media"
+
+    @property
+    def effective_log_dir(self) -> Path:
+        return self.log_dir or self.data_dir / "logs"
+
+    def ensure_dirs(self) -> None:
+        for d in (self.data_dir, self.media_dir, self.backup_dir, self.effective_log_dir):
+            d.mkdir(parents=True, exist_ok=True)
+
+
+def _load_secret_files() -> None:
+    for name in _SECRET_FIELDS:
+        env = f"POLICA_{name.upper()}"
+        file_env = f"{env}_FILE"
+        path = os.environ.get(file_env)
+        if path and env not in os.environ:
+            os.environ[env] = Path(path).read_text(encoding="utf-8").strip()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    _load_secret_files()
+    return Settings()

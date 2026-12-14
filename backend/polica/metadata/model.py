@@ -1,0 +1,58 @@
+"""Normalized book metadata returned by providers."""
+
+from pydantic import BaseModel, Field
+
+# MARC language codes used by Open Library → ISO 639-1
+MARC_TO_ISO = {
+    "slo": "sk",
+    "cze": "cs",
+    "eng": "en",
+    "ger": "de",
+    "spa": "es",
+    "fre": "fr",
+    "pol": "pl",
+    "hun": "hu",
+    "rus": "ru",
+    "ita": "it",
+    "ukr": "uk",
+    "por": "pt",
+    "dut": "nl",
+    "swe": "sv",
+    "nor": "no",
+    "dan": "da",
+    "fin": "fi",
+    "lat": "la",
+    "jpn": "ja",
+    "chi": "zh",
+    "hrv": "hr",
+    "srp": "sr",
+    "slv": "sl",
+    "rum": "ro",
+}
+
+
+class BookMetadata(BaseModel):
+    source: str
+    isbn13: str | None = None
+    isbn10: str | None = None
+    title: str | None = None
+    subtitle: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    publisher: str | None = None
+    published_year: int | None = None
+    language: str | None = None
+    page_count: int | None = None
+    description: str | None = None
+    subjects: list[str] = Field(default_factory=list)
+    cover_urls: list[str] = Field(default_factory=list)  # best quality first
+    external_ids: dict[str, str] = Field(default_factory=dict)
+    links: list[str] = Field(default_factory=list)
+
+
+def parse_year(value: object) -> int | None:
+    if value is None:
+        return None
+    import re
+
+    m = re.search(r"\b(1[0-9]{3}|20[0-9]{2})\b", str(value))
+    return int(m.group(1)) if m else None

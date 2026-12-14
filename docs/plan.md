@@ -77,6 +77,8 @@ Princípy:
 | 2026-12-14 | **GitHub Actions** na testy a zostavenie obrazu do GitHub Container Registry | |
 | 2026-12-14 | Etapa 1 = evidencia a všetko okolo; **etapa 2 = e-knihy, audioknihy, čítačka, prehrávač, drop-in** | Najväčší samostatný celok ide neskôr; dátový model je pripravený hneď |
 | 2026-12-14 | Jednorazové importy existujúcich rodinných dát **cez MCP, nie kódom v aplikácii** | Aplikácia ostáva všeobecná |
+| 2026-12-14 | **Changelog v štyroch jazykoch** (SK, EN, DE, ES) – `changelog/<jazyk>.md` | Zobrazuje sa v aplikácii v jazyku používateľa; test kontroluje, že všetky jazyky majú rovnaké verzie |
+| 2026-12-14 | Dizajn z Google Stitch: dizajnový systém „Forget-Me-Not“ (Fraunces + Nunito Sans, pastelová modrá) | Podklady v `docs/design/` |
 
 ## 3. Architektúra a technológie
 
@@ -648,9 +650,10 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 
 - **Verzia = dátum vydania**: `RRRR.MM.DD`, pri viacerých vydaniach v jeden deň
   `RRRR.MM.DD.N`. Zobrazená v aplikácii (pätička / O aplikácii) a v API.
-- **Changelog** (`CHANGELOG.md`): ľudsky čitateľný, zoskupený podľa verzií
-  (Nové / Zlepšené / Opravené / Bezpečnosť), písaný pre používateľa, nie pre
-  programátora. Dostupný v aplikácii.
+- **Changelog** (`changelog/sk.md`, `en.md`, `de.md`, `es.md`): ľudsky
+  čitateľný, zoskupený podľa verzií (Nové / Zlepšené / Opravené / Bezpečnosť),
+  písaný pre používateľa, nie pre programátora. V aplikácii sa zobrazí v jazyku
+  používateľa.
 - **Logovanie do súboru**: štruktúrované (JSON lines) s rotáciou a nastaviteľnou
   úrovňou, súčasne na stdout; ID požiadavky pre dohľadanie; bez hesiel, tokenov
   a citlivých údajov. Auditné udalosti (prihlásenia, zmeny oprávnení, schválenia)
@@ -727,7 +730,4 @@ aby sa aplikácia dala používať čo najskôr.
 
 ## 19. Otvorené otázky
 
-- Jazyk changelogu: len slovenčina, alebo slovenčina + angličtina (kvôli
-  zverejneniu)? Preklad do všetkých štyroch jazykov je náročný na údržbu.
-- Výsledný dizajn z Google Stitch → doplniť dizajnové tokeny do kapitoly 13.
 - Podmienky použitia API Obálky knih – overiť pred implementáciou M2.

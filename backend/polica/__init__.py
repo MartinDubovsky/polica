@@ -1,0 +1,1 @@
+"""Polica – home library manager."""

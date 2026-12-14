@@ -1,0 +1,21 @@
+# Changelog
+
+Versions are named by their release date (YYYY.MM.DD).
+
+## Upcoming
+
+### New
+- First run: create the administrator account; no default passwords.
+- Sign in, sign out, list of signed-in devices and password change.
+- Libraries with owner, manager, editor and reader roles; invitations by link.
+- Household members (also without an account, e.g. children) and contacts.
+- Catalogue: works, editions and copies, authors, series, wishes, rooms, bookcases and shelves.
+- Extra details for each copy: condition, signature, dedication, acquisition, price and value.
+- Book lookup by ISBN or title (Google Books, Open Library, Obálky knih) and adding a book in one step, including its cover.
+- "Do we have it?" – check by ISBN and warnings about possible duplicates.
+- Change history with undo of a whole operation, and a trash with restore.
+
+### Security
+- Passwords protected with Argon2id; protection against repeated sign-in attempts.
+- Protection against forged requests (CSRF) and strict security headers.
+- Uploaded images are re-encoded and stripped of hidden data (e.g. GPS).
