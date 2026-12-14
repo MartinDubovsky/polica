@@ -218,7 +218,10 @@ def update_profile(
     locale: str | None = None,
     theme: str | None = None,
     timezone: str | None = None,
+    email_notifications: bool | None = None,
 ) -> User:
+    if email_notifications is not None:
+        user.email_notifications = email_notifications
     if display_name is not None:
         display_name = display_name.strip()
         if not display_name or len(display_name) > 200:

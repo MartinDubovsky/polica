@@ -52,6 +52,8 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Statistik: was eure Bibliothek enthält (Formate, Sprachen, Genres, Autoren, Räume, Jahrzehnte, Zuwachs, Ausleihen) und wer wie viel gelesen hat – nach Jahren und Monaten, Seiten, durchschnittliche Bewertung, meistgelesene Autoren und Genres. Mit demselben Filter wie die Bibliothek eingrenzbar; Claude kann sie auch zusammenfassen.
 - Export der Bücher, die du gerade siehst (mit Filter und Reihenfolge): eine CSV-Tabelle mit den gewählten Spalten für Excel oder Google Tabellen, oder eine Seite zum Drucken oder Speichern als PDF – als Liste oder Katalog mit Umschlägen. Auch die Statistik lässt sich drucken; gedruckt wird immer im hellen Design.
 - Automatische tägliche Sicherungen (Datenbank und Bilder in einer ZIP-Datei, die sich auch ohne Polica öffnen lässt), rotiert auf 7 tägliche, 4 wöchentliche und 12 monatliche. Der Serveradministrator findet „Serververwaltung“ im Kontomenü: jetzt sichern, herunterladen, Wiederherstellung prüfen, löschen und eine Anleitung zur Wiederherstellung. Eine fehlgeschlagene Sicherung oder eine fehlende Festplatte wird dort angezeigt.
+- Benachrichtigungen an einem Ort (die Glocke im Kopfbereich, über alle deine Bibliotheken): Ausleihen vor und nach dem Termin, Vorschläge zum Prüfen für Verwalter und Probleme mit der Sicherung für den Serveradministrator.
+- E-Mail (optional, wenn der Serveradministrator SMTP einrichtet): einmal täglich eine Zusammenfassung des Neuen – alles kommt nur einmal; in den Kontoeinstellungen abschaltbar. Eine Einladung mit E-Mail-Adresse verschickt Polica direkt. Der Serveradministrator sieht die E-Mail-Einstellungen und kann eine Test-E-Mail senden.
 
 ### Behoben
 

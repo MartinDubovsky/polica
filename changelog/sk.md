@@ -52,6 +52,8 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Štatistiky: čo v knižnici máte (formáty, jazyky, žánre, autori, miestnosti, desaťročia, pribúdanie, výpožičky) a kto koľko prečítal – po rokoch aj mesiacoch, strany, priemerné hodnotenie, najčítanejší autori a žánre. Dajú sa zúžiť rovnakým filtrom ako knižnica a Claude ich vie zhrnúť.
 - Export kníh, ktoré práve vidíš (s filtrom a poradím): tabuľka CSV s vybranými stĺpcami pre Excel či Google Tabuľky, alebo stránka na tlač a uloženie do PDF – ako zoznam alebo katalóg s obálkami. Vytlačiť sa dajú aj štatistiky; tlač je vždy vo svetlom vzhľade.
 - Automatické zálohy každý deň (databáza a obrázky v jednom ZIP súbore, ktorý sa dá otvoriť aj bez Polica) s rotáciou 7 denných, 4 týždenných a 12 mesačných. Správca servera nájde v menu účtu „Správa servera“: zálohu teraz, stiahnutie, overenie obnovy, zmazanie a návod na obnovu. Ak záloha zlyhá alebo disk nie je pripojený, uvidí to tam.
+- Upozornenia na jednom mieste (zvonček v hlavičke, naprieč všetkými knižnicami): výpožičky pred termínom a po ňom, návrhy na schválenie pre správcov a problémy so zálohou pre správcu servera.
+- E-mail (voliteľný, ak správca servera nastaví SMTP): raz denne súhrn toho, čo je nové – každá vec príde len raz; v nastaveniach účtu sa dá vypnúť. Pozvánku do knižnice s e-mailovou adresou Polica rovno pošle. Správca servera vidí nastavenie e-mailu a môže poslať skúšobný e-mail.
 
 ### Opravené
 

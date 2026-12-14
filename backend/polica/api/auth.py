@@ -37,6 +37,7 @@ class UserOut(BaseModel):
     locale: str
     theme: str
     timezone: str
+    email_notifications: bool
 
 
 class SessionOut(BaseModel):
@@ -54,6 +55,7 @@ class ProfileIn(BaseModel):
     locale: Locale | None = None
     theme: Literal["system", "light", "dark"] | None = None
     timezone: str | None = None
+    email_notifications: bool | None = None
 
 
 class PasswordIn(BaseModel):

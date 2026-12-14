@@ -6,8 +6,11 @@ from datetime import datetime
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from polica import mailer
 from polica.api.deps import CtxDep, State
+from polica.models import User
 from polica.services import libraries as svc
+from polica.services import mail_texts
 from polica.services.context import Role
 
 router = APIRouter(prefix="/libraries", tags=["libraries"])
@@ -66,6 +69,8 @@ class InviteOut(BaseModel):
 class NewInviteOut(InviteOut):
     token: str
     url: str
+    emailed: bool = False
+    """True when the link was sent to the invite's email address."""
 
 
 def _out(lib: object, role: str) -> LibraryOut:
@@ -140,11 +145,24 @@ def list_invites(library_id: uuid.UUID, ctx: CtxDep) -> list[InviteOut]:
 def create_invite(library_id: uuid.UUID, body: InviteIn, ctx: CtxDep, state: State) -> NewInviteOut:
     new = svc.create_invite(ctx, library_id, role=body.role, email=body.email, days=body.days)
     base = InviteOut.model_validate(new.invite, from_attributes=True)
-    return NewInviteOut(
-        **base.model_dump(),
-        token=new.token,
-        url=f"{state.settings.public_url}/invite/{new.token}",
-    )
+    url = f"{state.settings.public_url}/invite/{new.token}"
+    emailed = False
+    if new.invite.email and mailer.configured(state.settings):
+        lib, _ = svc.get_library(ctx, library_id)
+        inviter = ctx.db.get(User, ctx.actor.user_id)
+        subject, text = mail_texts.invite(
+            inviter.locale if inviter else "en",
+            inviter.display_name if inviter else "Polica",
+            lib.name,
+            url,
+            new.invite.expires_at.date(),
+        )
+        try:
+            mailer.send(state.settings, new.invite.email, subject, text)
+            emailed = True
+        except mailer.MailError:
+            emailed = False
+    return NewInviteOut(**base.model_dump(), token=new.token, url=url, emailed=emailed)
 
 
 @router.delete("/{library_id}/invites/{invite_id}", status_code=204)

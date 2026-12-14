@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Uuid
+from sqlalchemy import Boolean, ForeignKey, Integer, String, UniqueConstraint, Uuid, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from polica.db import Base, UTCDateTime
@@ -22,6 +22,7 @@ class User(IdMixin, TimestampMixin, Base):
     theme: Mapped[str] = mapped_column(String(10), default="system")
     timezone: Mapped[str] = mapped_column(String(64), default="Europe/Bratislava")
     password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    email_notifications: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
 
 
 class UserSession(IdMixin, Base):
@@ -58,3 +59,16 @@ class Invite(IdMixin, TimestampMixin, Base):
     max_uses: Mapped[int] = mapped_column(Integer, default=1)
     uses: Mapped[int] = mapped_column(Integer, default=0)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+
+
+class NotificationSent(IdMixin, Base):
+    """An event already reported to a user by email, so it is not sent twice."""
+
+    __tablename__ = "notifications_sent"
+    __table_args__ = (UniqueConstraint("user_id", "key"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    key: Mapped[str] = mapped_column(String(200))
+    sent_at: Mapped[datetime] = mapped_column(UTCDateTime)

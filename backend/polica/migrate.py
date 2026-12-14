@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 from alembic import command
@@ -47,6 +48,34 @@ def backup_database(settings: Settings, reason: str) -> Path | None:
     return dest
 
 
+def run_safely(url: str, step: Callable[[Config], None]) -> None:
+    """Run Alembic with foreign keys switched off, then check them.
+
+    SQLite cannot alter most columns, so batch mode rebuilds a table: copy, drop
+    the old one, rename. With foreign keys on, dropping the old table would
+    cascade-delete every row that references it (``ON DELETE CASCADE``). The
+    pragma is ignored inside a transaction, so it is set before one starts.
+    """
+    cfg = alembic_config(url)
+    engine = make_engine(url)
+    try:
+        with engine.connect() as conn:
+            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            conn.commit()
+            try:
+                with conn.begin():
+                    cfg.attributes["connection"] = conn
+                    step(cfg)
+                    broken = conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+                    if broken:
+                        raise RuntimeError(f"migration left broken references: {broken[:5]}")
+            finally:
+                conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+                conn.commit()
+    finally:
+        engine.dispose()
+
+
 def upgrade(settings: Settings) -> None:
     url = settings.database_url
     current, head = revisions(url)
@@ -56,12 +85,10 @@ def upgrade(settings: Settings) -> None:
         backup = backup_database(settings, "pre-migration")
         if backup:
             log.info("database backed up before migration", extra={"backup": backup.name})
-    cfg = alembic_config(url)
-    engine = make_engine(url)
-    try:
-        with engine.begin() as conn:
-            cfg.attributes["connection"] = conn
-            command.upgrade(cfg, "head")
-    finally:
-        engine.dispose()
+    run_safely(url, lambda cfg: command.upgrade(cfg, "head"))
     log.info("database migrated")
+
+
+def downgrade(settings: Settings, revision: str) -> None:
+    """Go back to ``revision`` (for tests and manual recovery)."""
+    run_safely(settings.database_url, lambda cfg: command.downgrade(cfg, revision))

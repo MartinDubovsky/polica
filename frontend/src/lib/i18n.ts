@@ -328,6 +328,8 @@ export function errorMessage(e: unknown): string {
 			return m.error_backup_busy();
 		case 'backup_failed':
 			return m.error_backup_failed();
+		case 'mail_failed':
+			return m.error_mail_failed({ detail: e.message });
 		case 'csrf':
 		case 'bad_origin':
 			return m.error_session_expired();

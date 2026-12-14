@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import contextlib
+import functools
 import hashlib
 import logging
 import re
@@ -15,7 +16,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from polica import backups, mcp, migrate, search
+from polica import backups, jobs, mailer, mcp, migrate, search
 from polica.api import (
     admin,
     auth,
@@ -27,6 +28,7 @@ from polica.api import (
     libraries,
     middleware,
     notes,
+    notifications,
     oauth,
     photos,
     proposals,
@@ -73,16 +75,25 @@ def create_app(
         async with AsyncExitStack() as stack:
             for running in mcp_sessions:
                 await stack.enter_async_context(running)
-            scheduled = (
-                asyncio.create_task(backups.scheduler(settings), name="backups")
-                if settings.backup_enabled
-                else None
-            )
+            tasks: list[asyncio.Task[None]] = []
+            if settings.backup_enabled:
+                on_failure = functools.partial(jobs.backup_failed, settings, state.database)
+                tasks.append(
+                    asyncio.create_task(
+                        backups.scheduler(settings, lambda _: on_failure()), name="backups"
+                    )
+                )
+            if mailer.configured(settings):
+                tasks.append(
+                    asyncio.create_task(
+                        jobs.digest_loop(settings, state.database), name="notifications"
+                    )
+                )
             yield
-            if scheduled:
-                scheduled.cancel()
+            for task in tasks:
+                task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
-                    await scheduled
+                    await task
         state.database.dispose()
         state.metadata.http.close()
 
@@ -112,6 +123,7 @@ def create_app(
     api.include_router(export.router)
     api.include_router(oauth.router)
     api.include_router(admin.router)
+    api.include_router(notifications.router)
     for router in entities.all_routers():
         api.include_router(router)
 

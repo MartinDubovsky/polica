@@ -102,6 +102,10 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
    secrets never in repo or logs.
 7. **Schema changes only via Alembic migrations**, tested up and down.
    A migration runs automatically on start, after an automatic backup.
+   Migrations run with SQLite foreign keys off (`migrate.run_safely`): a batch
+   rebuild drops the old table, which would otherwise cascade-delete rows. Add
+   columns with a plain `op.add_column` when you can, and add a data-keeping
+   case to `tests/test_migrations.py` for any migration that rebuilds a table.
 8. **Data stays readable outside the app**: library files in the
    human-readable folder structure with `metadata.json` (plan section 10).
 9. **Soft delete.** Deletions go to trash; permanent removal only by explicit
@@ -147,11 +151,13 @@ backend/            Python package `polica` (FastAPI)
     oauth.py        OAuth clients, consent, grants and tokens for MCP
     photos.py       shelf photos: upload, straighten, shelf strips, bookcase view
     notes.py        notes, quotes, highlights (personal or shared), Markdown export
+    notifications.py what needs a user's attention; the daily email digest (mail_texts.py)
     stats.py        statistics of the library and of its readers (same filter tree)
     export.py       rows for the CSV export and the print view of filtered works
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler
+  polica/mailer.py  SMTP from the environment (stdlib smtplib); polica/jobs.py daily digest loop
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)
   polica/models/    SQLAlchemy models
   polica/metadata/  external book data providers + allow-listed HTTP client

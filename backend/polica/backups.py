@@ -388,15 +388,21 @@ def zone(settings: Settings) -> ZoneInfo:
     return ZoneInfo(settings.timezone)
 
 
-def next_run(settings: Settings, after: datetime) -> datetime:
-    """The next scheduled time (in UTC) strictly after ``after``."""
+def next_at(settings: Settings, hhmm: str, after: datetime) -> datetime:
+    """The next time ``hhmm`` (local time in ``settings.timezone``), in UTC,
+    strictly after ``after``."""
     tz = zone(settings)
-    hour, minute = (int(x) for x in settings.backup_time.split(":"))
+    hour, minute = (int(x) for x in hhmm.split(":"))
     local = after.astimezone(tz)
     candidate = datetime.combine(local.date(), time(hour, minute), tz)
     if candidate <= local:
         candidate = datetime.combine(local.date() + timedelta(days=1), time(hour, minute), tz)
     return candidate.astimezone(UTC)
+
+
+def next_run(settings: Settings, after: datetime) -> datetime:
+    """The next scheduled backup (in UTC) strictly after ``after``."""
+    return next_at(settings, settings.backup_time, after)
 
 
 def missed(settings: Settings, now: datetime) -> bool:

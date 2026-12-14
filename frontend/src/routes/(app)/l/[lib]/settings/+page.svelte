@@ -149,12 +149,14 @@
 	let inviteEmail = $state('');
 	let inviteDays = $state(14);
 	let inviteUrl = $state('');
+	let inviteEmailed = $state('');
 	let inviteError = $state('');
 	function openInvite() {
 		inviteRole = 'viewer';
 		inviteEmail = '';
 		inviteDays = 14;
 		inviteUrl = '';
+		inviteEmailed = '';
 		inviteError = '';
 		inviteOpen = true;
 	}
@@ -169,6 +171,7 @@
 				})
 			);
 			inviteUrl = inv.url;
+			inviteEmailed = inv.emailed && inv.email ? inv.email : '';
 			await load();
 		} catch (err) {
 			inviteError = errorMessage(err);
@@ -451,7 +454,10 @@
 
 <Modal bind:open={inviteOpen} title={m.invite_create()}>
 	{#if inviteUrl}
-		<p class="mb-3 text-body-md">{m.invite_created_text()}</p>
+		{#if inviteEmailed}
+			<Alert tone="success">{m.invite_emailed({ email: inviteEmailed })}</Alert>
+		{/if}
+		<p class="my-3 text-body-md">{m.invite_created_text()}</p>
 		<div class="flex gap-2">
 			<input
 				class="input font-mono text-body-sm"

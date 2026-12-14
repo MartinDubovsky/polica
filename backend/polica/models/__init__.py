@@ -1,6 +1,6 @@
 """All ORM models; importing this module registers them on ``Base.metadata``."""
 
-from polica.models.auth import Invite, User, UserSession
+from polica.models.auth import Invite, NotificationSent, User, UserSession
 from polica.models.catalog import (
     Bookcase,
     Creator,
@@ -53,6 +53,7 @@ __all__ = [
     "Media",
     "Membership",
     "Note",
+    "NotificationSent",
     "OAuthClient",
     "OAuthCode",
     "OAuthRequest",

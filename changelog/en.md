@@ -52,6 +52,8 @@ Versions are named by their release date (YYYY.MM.DD).
 - Statistics: what your library holds (formats, languages, genres, authors, rooms, decades, growth, loans) and who read how much – by year and month, pages, average rating, most read authors and genres. Narrow them with the same filter as the library; Claude can summarise them too.
 - Export the books you're looking at (with their filter and order): a CSV spreadsheet with the columns you pick, for Excel or Google Sheets, or a page to print or save as PDF – as a list or a catalogue with covers. Statistics can be printed too; printing always uses the light theme.
 - Automatic daily backups (database and images in one ZIP file you can open without Polica), rotated to keep 7 daily, 4 weekly and 12 monthly. The server administrator finds "Server administration" in the account menu: back up now, download, verify a restore, delete, and how to restore. A failed backup or a missing disk shows up there.
+- Notifications in one place (the bell in the header, across all your libraries): loans before and after their due date, proposals to review for managers, and backup problems for the server administrator.
+- Email (optional, once the server administrator sets up SMTP): a daily summary of what is new – each thing is sent only once; you can turn it off in your account settings. An invitation with an email address is sent by Polica straight away. The server administrator sees the email settings and can send a test email.
 
 ### Fixed
 

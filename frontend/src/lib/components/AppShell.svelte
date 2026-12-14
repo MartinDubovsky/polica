@@ -30,7 +30,7 @@
 	import { logout, session } from '#lib/session.svelte.ts';
 	import Flower from './Flower.svelte';
 	import Logo from './Logo.svelte';
-	import Reminders from './Reminders.svelte';
+	import Notifications from './Notifications.svelte';
 	import SearchBox from './SearchBox.svelte';
 
 	let { children }: { children: Snippet } = $props();
@@ -202,10 +202,11 @@
 			{/if}
 
 			{#if lib}
-				{#key lib.id}<SearchBox libraryId={lib.id} /><Reminders libraryId={lib.id} />{/key}
+				{#key lib.id}<SearchBox libraryId={lib.id} />{/key}
 			{:else}
 				<div class="ml-auto"></div>
 			{/if}
+			<Notifications />
 
 			<DropdownMenu.Root>
 				<DropdownMenu.Trigger

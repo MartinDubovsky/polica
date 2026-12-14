@@ -8,9 +8,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from polica import backups
+from polica import backups, mailer
 from polica.api.deps import RequiredAuth, State
 from polica.db import utcnow
+from polica.services import mail_texts
 from polica.services.errors import Conflict, Forbidden, NotFound
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -154,3 +155,46 @@ def delete_backup(name: str, _: Admin, state: State) -> Response:
     except (FileNotFoundError, backups.BackupError) as e:
         raise NotFound("backup not found") from e
     return Response(status_code=204)
+
+
+class MailOut(BaseModel):
+    configured: bool
+    host: str | None
+    port: int
+    starttls: bool
+    sender: str | None
+    username: str | None
+    password_set: bool
+    notify_time: str
+    timezone: str
+
+
+@router.get("/mail", response_model=MailOut)
+def mail_settings(_: Admin, state: State) -> MailOut:
+    s = state.settings
+    return MailOut(
+        configured=mailer.configured(s),
+        host=s.smtp_host,
+        port=s.smtp_port,
+        starttls=s.smtp_starttls and s.smtp_port != 465,
+        sender=s.smtp_from,
+        username=s.smtp_username,
+        password_set=bool(s.smtp_password),
+        notify_time=s.notify_time,
+        timezone=s.timezone,
+    )
+
+
+class MailTestOut(BaseModel):
+    to: str
+
+
+@router.post("/mail/test", response_model=MailTestOut)
+async def mail_test(_: Admin, auth: RequiredAuth, state: State) -> MailTestOut:
+    """Send a test message to the administrator's own address."""
+    subject, text = mail_texts.test(auth.user.locale, state.settings.public_url)
+    try:
+        await run_in_threadpool(mailer.send, state.settings, auth.user.email, subject, text)
+    except mailer.MailError as e:
+        raise Conflict(str(e), code="mail_failed") from e
+    return MailTestOut(to=auth.user.email)

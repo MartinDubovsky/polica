@@ -52,6 +52,8 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Estadísticas: qué hay en vuestra biblioteca (formatos, idiomas, géneros, autores, habitaciones, décadas, crecimiento, préstamos) y quién ha leído cuánto, por años y meses, páginas, valoración media, autores y géneros más leídos. Se pueden acotar con el mismo filtro que la biblioteca y Claude también puede resumirlas.
 - Exporta los libros que estás viendo (con su filtro y orden): una hoja CSV con las columnas que elijas, para Excel o Hojas de cálculo de Google, o una página para imprimir o guardar como PDF, como lista o catálogo con portadas. También se pueden imprimir las estadísticas; la impresión siempre usa el tema claro.
 - Copias de seguridad automáticas diarias (base de datos e imágenes en un ZIP que se puede abrir sin Polica), con rotación de 7 diarias, 4 semanales y 12 mensuales. El administrador del servidor encuentra «Administración del servidor» en el menú de la cuenta: copia ahora, descarga, verificación de la restauración, borrado e instrucciones para restaurar. Si una copia falla o falta el disco, se ve ahí.
+- Avisos en un solo lugar (la campana de la cabecera, en todas tus bibliotecas): préstamos antes y después de su fecha, propuestas por revisar para los administradores y problemas con las copias para el administrador del servidor.
+- Correo (opcional, si el administrador del servidor configura SMTP): un resumen diario de lo nuevo; cada cosa se envía una sola vez y se puede desactivar en los ajustes de la cuenta. Polica envía directamente las invitaciones con dirección de correo. El administrador del servidor ve la configuración del correo y puede enviar un correo de prueba.
 
 ### Corregido
 

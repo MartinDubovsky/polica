@@ -77,6 +77,7 @@ class Settings(BaseSettings):
     smtp_password: str | None = None
     smtp_from: str | None = None
     smtp_starttls: bool = True
+    notify_time: str = "08:00"  # daily email digest, local time in `timezone`
 
     @field_validator("public_url")
     @classmethod
@@ -92,11 +93,11 @@ class Settings(BaseSettings):
             raise ValueError(f"unknown time zone {v!r}") from e
         return v
 
-    @field_validator("backup_time")
+    @field_validator("backup_time", "notify_time")
     @classmethod
     def _hh_mm(cls, v: str) -> str:
         if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", v):
-            raise ValueError("backup_time must be HH:MM")
+            raise ValueError("time must be HH:MM")
         return v
 
     @property

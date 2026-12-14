@@ -345,9 +345,10 @@ test('Claude connects, proposes a book and a manager approves it', async ({
 	});
 	const setId = (await proposed.json()).result.structuredContent.change_set_id;
 
-	// nothing changed yet; the manager reviews and approves the whole set
+	// nothing changed yet; the bell leads the manager to the set, who approves it
 	await page.goto(`/l/${lib}/proposals`);
-	await page.getByRole('link', { name: new RegExp(`Nová kniha ${info.project.name}`) }).click();
+	await page.getByRole('button', { name: /^Upozornenia/ }).click();
+	await page.getByRole('menuitem', { name: new RegExp(`Nová kniha ${info.project.name}`) }).click();
 	await page.waitForURL(new RegExp(`/proposals/${setId}`));
 	await expect(page.getByText('Chrbát knihy na fotke')).toBeVisible();
 	await page.getByLabel('Vybrať všetko').check();

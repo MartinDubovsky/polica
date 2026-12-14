@@ -30,6 +30,13 @@
 	let locale = $state('sk');
 	let theme = $state<Theme>('system');
 	let timezone = $state('');
+	let emailNotifications = $state(true);
+	let mailAvailable = $state(true);
+	$effect(() => {
+		api(client.GET('/api/v1/notifications'))
+			.then((r) => (mailAvailable = r.email))
+			.catch(() => {});
+	});
 	let profileError = $state('');
 	$effect(() => {
 		const u = session.user;
@@ -39,6 +46,7 @@
 			locale = u.locale;
 			theme = u.theme as Theme;
 			timezone = u.timezone;
+			emailNotifications = u.email_notifications;
 		});
 	});
 	async function saveProfile(e: SubmitEvent) {
@@ -47,7 +55,13 @@
 		try {
 			session.user = await api(
 				client.PATCH('/api/v1/auth/me', {
-					body: { display_name: displayName, locale: locale as 'sk', theme, timezone }
+					body: {
+						display_name: displayName,
+						locale: locale as 'sk',
+						theme,
+						timezone,
+						email_notifications: emailNotifications
+					}
 				})
 			);
 			applyTheme(theme);
@@ -232,6 +246,19 @@
 					{/each}
 				</div>
 			</fieldset>
+			<label class="flex items-start gap-3 text-body-md">
+				<input
+					type="checkbox"
+					class="mt-1 size-4 accent-primary-deep"
+					bind:checked={emailNotifications}
+				/>
+				<span>
+					<span class="block text-on-surface">{m.email_notifications()}</span>
+					<span class="block text-body-sm text-on-surface-variant">
+						{mailAvailable ? m.email_notifications_hint() : m.email_notifications_off()}
+					</span>
+				</span>
+			</label>
 			<div><button class="btn-primary" type="submit">{m.save()}</button></div>
 		</form>
 	</section>

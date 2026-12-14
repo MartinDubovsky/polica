@@ -19,9 +19,15 @@ def run() -> None:
     if connection is not None:
         _run_with(connection)
         return
+    # The alembic command line: foreign keys off as in polica.migrate.run_safely,
+    # or rebuilding a table would cascade-delete rows that reference it.
     engine = make_engine(get_settings().database_url)
     with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        conn.commit()
         _run_with(conn)
+        conn.exec_driver_sql("PRAGMA foreign_keys=ON")
+        conn.commit()
     engine.dispose()
 
 

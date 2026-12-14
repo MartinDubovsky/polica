@@ -4,6 +4,7 @@
 	import CircleDashed from '@lucide/svelte/icons/circle-dashed';
 	import Download from '@lucide/svelte/icons/download';
 	import HardDriveDownload from '@lucide/svelte/icons/hard-drive-download';
+	import Send from '@lucide/svelte/icons/send';
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
@@ -16,6 +17,7 @@
 	import { toast } from '#lib/toasts.svelte.ts';
 
 	type Backups = Schemas['BackupsOut'];
+	type Mail = Schemas['MailOut'];
 	type Backup = Schemas['BackupOut'];
 
 	const isAdmin = $derived(!!session.user?.is_instance_admin);
@@ -25,6 +27,8 @@
 	let verifying = $state<string | null>(null);
 	let deleting = $state<Backup | null>(null);
 	let deleteOpen = $state(false);
+	let mail = $state<Mail | null>(null);
+	let testing = $state(false);
 
 	async function load() {
 		try {
@@ -36,8 +40,24 @@
 	}
 
 	$effect(() => {
-		if (isAdmin) void load();
+		if (!isAdmin) return;
+		void load();
+		api(client.GET('/api/v1/admin/mail'))
+			.then((r) => (mail = r))
+			.catch(() => (mail = null));
 	});
+
+	async function testMail() {
+		testing = true;
+		try {
+			const r = await api(client.POST('/api/v1/admin/mail/test'));
+			toast(m.mail_test_sent({ email: r.to }));
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error', ms: 10000 });
+		} finally {
+			testing = false;
+		}
+	}
 
 	async function backupNow() {
 		creating = true;
@@ -272,6 +292,45 @@
 					<li>{m.backups_restore_4()}</li>
 				</ol>
 			</details>
+		</section>
+	{/if}
+
+	{#if isAdmin && mail}
+		<section class="card flex flex-col gap-4 p-5" aria-labelledby="mail">
+			<div class="flex flex-wrap items-start gap-3">
+				<div class="min-w-0 flex-1">
+					<h2 id="mail" class="font-headline text-headline-md">{m.mail_title()}</h2>
+					<p class="mt-1 text-body-md text-on-surface-variant">{m.mail_intro()}</p>
+				</div>
+				{#if mail.configured}
+					<button class="btn-soft" onclick={testMail} disabled={testing} aria-busy={testing}>
+						<Send size={18} aria-hidden="true" />{m.mail_test()}
+					</button>
+				{/if}
+			</div>
+			{#if mail.configured}
+				<dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-md">
+					<dt class="text-on-surface-variant">{m.mail_server()}</dt>
+					<dd class="break-all">
+						{mail.host}:{mail.port}
+						{mail.port === 465 ? '(TLS)' : mail.starttls ? '(STARTTLS)' : ''}
+					</dd>
+					<dt class="text-on-surface-variant">{m.mail_sender()}</dt>
+					<dd class="break-all">{mail.sender}</dd>
+					{#if mail.username}
+						<dt class="text-on-surface-variant">{m.mail_username()}</dt>
+						<dd class="break-all">
+							{mail.username} · {mail.password_set
+								? m.mail_password_set()
+								: m.mail_password_missing()}
+						</dd>
+					{/if}
+					<dt class="text-on-surface-variant">{m.mail_digest()}</dt>
+					<dd>{m.mail_digest_time({ time: mail.notify_time, timezone: mail.timezone })}</dd>
+				</dl>
+			{:else}
+				<Alert tone="info">{m.mail_not_configured()}</Alert>
+			{/if}
 		</section>
 	{/if}
 </div>

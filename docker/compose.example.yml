@@ -49,6 +49,8 @@ services:
       # POLICA_SMTP_USERNAME: polica@example.org
       # POLICA_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
       # POLICA_SMTP_FROM: Polica <polica@example.org>
+      # POLICA_SMTP_PORT: "587"           # 465 = TLS, otherwise STARTTLS
+      # POLICA_NOTIFY_TIME: "08:00"       # daily email summary
     volumes:
       - /srv/polica/data:/data           # database, media, logs
       - /srv/media/books:/library        # ebook and audiobook files
