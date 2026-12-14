@@ -192,6 +192,26 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await page.getByRole('tab', { name: 'Čítanie' }).click();
 	const readers = page.locator('section', { hasText: 'Čitatelia' });
 	await expect(readers.getByText('Eva Vzorová')).toBeVisible();
+
+	// export the filtered view as CSV and open it for printing
+	await page.goto(`/l/${lib}?rs=finished`);
+	await page.getByRole('button', { name: 'Exportovať' }).click();
+	const exportDialog = page.getByRole('dialog');
+	const [download] = await Promise.all([
+		page.waitForEvent('download'),
+		exportDialog.getByRole('link', { name: 'Stiahnuť' }).click()
+	]);
+	const csv = await page.request.get(download.url());
+	expect(await csv.text()).toContain(title);
+
+	await page.getByRole('button', { name: 'Exportovať' }).click();
+	await exportDialog.getByText('Tlač alebo PDF').click();
+	const [print] = await Promise.all([
+		page.waitForEvent('popup'),
+		exportDialog.getByRole('link', { name: 'Otvoriť na tlač' }).click()
+	]);
+	await expect(print.getByRole('cell', { name: title })).toBeVisible();
+	await expect(print.getByRole('button', { name: /Tlačiť/ })).toBeVisible();
 });
 
 test('quotes and notes: add on the book page, find them on the notes page', async ({

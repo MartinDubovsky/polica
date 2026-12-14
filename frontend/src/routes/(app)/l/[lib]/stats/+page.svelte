@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
+	import Printer from '@lucide/svelte/icons/printer';
 	import X from '@lucide/svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -240,10 +241,13 @@
 					<X size={16} aria-hidden="true" />{m.clear_filters()}
 				</a>
 			{:else}
-				<a class="chip" href={base}>
+				<a class="chip print:hidden" href={base}>
 					<ListFilterIcon size={16} aria-hidden="true" />{m.stats_filter_hint()}
 				</a>
 			{/if}
+			<button class="btn-ghost print:hidden" onclick={() => window.print()}>
+				<Printer size={16} aria-hidden="true" />{m.export_print()}
+			</button>
 		</div>
 	</div>
 
@@ -444,7 +448,7 @@
 										<th class="py-2 pr-3 font-normal">
 											<span class="flex items-center gap-2">
 												<span
-													class="size-2.5 shrink-0 rounded-full"
+													class="chart-swatch size-2.5 shrink-0 rounded-full"
 													style="background: var(--c-chart-{slot ?? 8})"
 													aria-hidden="true"
 												></span>{p.name}

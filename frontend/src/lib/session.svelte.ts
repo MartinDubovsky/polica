@@ -30,6 +30,15 @@ export function initTheme(): void {
 		const t = localStorage.getItem(THEME_KEY);
 		if (t !== 'light' && t !== 'dark') applyTheme('system');
 	});
+	// Paper is white: print and "Save as PDF" always use the light theme.
+	let screenTheme: string | undefined;
+	window.addEventListener('beforeprint', () => {
+		screenTheme = document.documentElement.dataset.theme;
+		document.documentElement.dataset.theme = 'light';
+	});
+	window.addEventListener('afterprint', () => {
+		if (screenTheme) document.documentElement.dataset.theme = screenTheme;
+	});
 }
 
 function isLocale(value: string): value is (typeof locales)[number] {

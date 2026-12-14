@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from dataclasses import dataclass
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -165,9 +166,9 @@ def work_filter(
     shelf_id: uuid.UUID | None = None,
     list: list[uuid.UUID] = Query(default_factory=list),
     unplaced: bool = False,
-) -> Group:
+) -> "FilterQuery":
     """The library filter from query parameters (same as ``/browse``)."""
-    return _filter_from_query(
+    group = _filter_from_query(
         filter,
         q,
         [str(f) for f in format],
@@ -179,9 +180,20 @@ def work_filter(
         list,
         unplaced,
     )
+    return FilterQuery(group, list)
 
 
-WorkFilter = Annotated[Group, Depends(work_filter)]
+@dataclass
+class FilterQuery:
+    group: Group
+    lists: list[uuid.UUID]  # the first one gives the order for ``sort=list``
+
+    @property
+    def list_id(self) -> uuid.UUID | None:
+        return self.lists[0] if self.lists else None
+
+
+WorkFilter = Annotated[FilterQuery, Depends(work_filter)]
 
 
 @router.get("/browse", response_model=BrowsePage)

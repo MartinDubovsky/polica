@@ -73,18 +73,18 @@ class ReadingStats(_Out):
 
 
 @router.get("/library", response_model=LibraryStats)
-def library_stats(library_id: uuid.UUID, ctx: CtxDep, group: WorkFilter) -> Any:
+def library_stats(library_id: uuid.UUID, ctx: CtxDep, query: WorkFilter) -> Any:
     """Counts of the works that match the library filter."""
-    return svc.library(ctx, library_id, group)
+    return svc.library(ctx, library_id, query.group)
 
 
 @router.get("/reading", response_model=ReadingStats)
 def reading_stats(
     library_id: uuid.UUID,
     ctx: CtxDep,
-    group: WorkFilter,
+    query: WorkFilter,
     year: int | None = Query(None, ge=1000, le=3000),
     person: list[uuid.UUID] = Query(default_factory=list),
 ) -> Any:
     """Readings of the works that match the filter, per person (and month, for a year)."""
-    return svc.readers(ctx, library_id, year=year, person_ids=person, group=group)
+    return svc.readers(ctx, library_id, year=year, person_ids=person, group=query.group)

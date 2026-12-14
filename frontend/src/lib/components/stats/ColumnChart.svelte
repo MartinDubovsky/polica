@@ -82,7 +82,7 @@
 		{#each series as s (s.label)}
 			<li class="flex items-center gap-1.5">
 				<span
-					class="size-2.5 rounded-full"
+					class="chart-swatch size-2.5 rounded-full"
 					style="background: var(--c-chart-{s.color})"
 					aria-hidden="true"
 				></span>{s.label}
@@ -171,7 +171,7 @@
 	{/if}
 </div>
 
-<details class="mt-2 text-body-sm">
+<details class="mt-2 text-body-sm print:hidden">
 	<summary class="cursor-pointer text-on-surface-variant hover:text-on-surface">
 		{m.stats_show_table()}
 	</summary>

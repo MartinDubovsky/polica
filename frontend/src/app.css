@@ -312,3 +312,13 @@
 		font-size: 16px;
 	}
 }
+
+/* Chart colours drawn as backgrounds: keep them on paper. */
+@media print {
+	.chart-swatch {
+		print-color-adjust: exact;
+	}
+	.card {
+		break-inside: avoid;
+	}
+}

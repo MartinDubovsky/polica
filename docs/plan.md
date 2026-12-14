@@ -118,6 +118,7 @@ Princípy:
 | 2026-12-14 | Fotky strán: druh médií `page` (3000 / 1600 / 400 px, WebP kvalita 90), nahrať môže aj čitateľ | Text musí ostať čitateľný pre OCR aj pre človeka |
 | 2026-12-14 | Hľadanie v poznámkach cez `LIKE` nad zloženým textom bez diakritiky (`search_key`), nie FTS5; export **Markdown** zoskupený podľa diel. MCP: `list_notes`, poznámky v `get_work` a v návrhoch (len spoločné, súkromné sa navrhnúť nedajú) | Poznámok je rádovo menej ako kníh; Markdown sa dá otvoriť kdekoľvek |
 | 2026-12-14 | **Štatistiky** počíta server (SQL agregácie pre knižnicu, čítania v Pythone kvôli presnosti dátumov: čítanie známe len rokom sa počíta do roka, nie do mesiaca); rovnaký filter ako knižnica; MCP `get_statistics`. Grafy sú **vlastné SVG komponenty** (stĺpce, pruhy, popis pri prejdení, tabuľka) namiesto LayerChart; farby radov sú tokeny `--c-chart-1…8` overené pre farbosleposť; farba patrí osobe, nie poradiu | Žiadna nová závislosť pre pár jednoduchých grafov |
+| 2026-12-14 | **Export vybraných kníh**: CSV (UTF-8 s BOM, voliteľné stĺpce, bodkočiarka s desatinnou čiarkou alebo čiarka, bunky začínajúce `= + - @` dostanú apostrof proti vkladaniu vzorcov) a **PDF cez tlačovú stránku v prehliadači** (zoznam alebo katalóg s obálkami, najviac 5 000 kníh) namiesto WeasyPrint; tlač vždy vo svetlom vzhľade, tlačiť sa dajú aj štatistiky | WeasyPrint by pridal veľké natívne závislosti do obrazu; prehliadač vie „Uložiť ako PDF“ všade |
 
 ## 3. Architektúra a technológie
 
@@ -159,7 +160,7 @@ Princípy:
 | Úlohy na pozadí | vlastná fronta v databáze + asyncio worker + plánovač | Bez Redis, jeden kontajner |
 | Obrázky | Pillow | Náhľady WebP, narovnanie fotiek (perspektívna transformácia v Pillow) |
 | OCR | Tesseract (slk, ces, eng, deu, spa) | Lokálne, zadarmo |
-| PDF export | WeasyPrint (HTML → PDF) | Pekné tlačové šablóny |
+| PDF export | tlačová stránka v prehliadači („Uložiť ako PDF“) | Žiadna závislosť, rovnaký vzhľad ako aplikácia |
 | E-mail | aiosmtplib | Len ak je nastavené SMTP |
 | Živé aktualizácie | Server-Sent Events | Počet návrhov, priebeh úloh |
 | Etapa 2 | ebooklib/OPF parsing, mutagen, ffprobe | Metadáta súborov, kapitoly M4B |
@@ -717,7 +718,7 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 ## 16. Nasadenie
 
 - Jeden Docker obraz (viacfázové zostavenie: frontend v Node → statické súbory;
-  runtime Python slim s Tesseractom a knižnicami pre WeasyPrint), platforma
+  runtime Python slim s Tesseractom), platforma
   `linux/amd64`.
 - `docker-compose.yml` ako príklad: služba `polica` + voliteľne `cloudflared`;
   dátové adresáre ako bind mounts mimo kontajnera; healthcheck.

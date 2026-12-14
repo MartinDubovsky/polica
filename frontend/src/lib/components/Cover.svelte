@@ -7,12 +7,15 @@
 		coverId,
 		title,
 		size = '400',
+		eager = false,
 		class: klass = ''
 	}: {
 		libraryId: string;
 		coverId: string | null | undefined;
 		title: string;
 		size?: '200' | '400' | 'full';
+		/** load at once (the print view), not when scrolled into view */
+		eager?: boolean;
 		class?: string;
 	} = $props();
 
@@ -33,7 +36,7 @@
 		<img
 			src={mediaUrl(libraryId, coverId, size)}
 			alt=""
-			loading="lazy"
+			loading={eager ? 'eager' : 'lazy'}
 			decoding="async"
 			class="size-full object-cover"
 			onerror={() => (failed = true)}

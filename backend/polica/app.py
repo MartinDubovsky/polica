@@ -20,6 +20,7 @@ from polica.api import (
     catalog,
     entities,
     errors,
+    export,
     libraries,
     middleware,
     notes,
@@ -96,6 +97,7 @@ def create_app(
     api.include_router(notes.router)  # before the generic /notes routes
     api.include_router(proposals.router)
     api.include_router(stats.router)
+    api.include_router(export.router)
     api.include_router(oauth.router)
     for router in entities.all_routers():
         api.include_router(router)

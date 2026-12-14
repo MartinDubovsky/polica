@@ -3,6 +3,7 @@
 	import ArrowUpNarrowWide from '@lucide/svelte/icons/arrow-up-narrow-wide';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
+	import Download from '@lucide/svelte/icons/download';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -17,6 +18,7 @@
 	import BulkBar from '#lib/components/BulkBar.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import ExportDialog from '#lib/components/ExportDialog.svelte';
 	import FacetFilter from '#lib/components/FacetFilter.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
@@ -64,6 +66,7 @@
 	const desc = $derived(params.get('desc') === '1');
 	const view = $derived(params.get('view') === 'table' ? 'table' : 'grid');
 	const filtered = $derived(tree.items.length > 0);
+	let exporting = $state(false);
 	// the filter as URL parameters, for pages that use the same filter (statistics, export)
 	const filterQuery = $derived.by(() => {
 		const q = new URLSearchParams();
@@ -342,6 +345,9 @@
 			<a class="btn-ghost" href="/l/{lib.id}/stats{filterQuery}">
 				<ChartColumn size={18} aria-hidden="true" />{m.nav_stats()}
 			</a>
+			<button class="btn-ghost" onclick={() => (exporting = true)}>
+				<Download size={18} aria-hidden="true" />{m.export_button()}
+			</button>
 			{#if canEdit()}
 				<a class="btn-primary" href="/l/{lib.id}/add">
 					<Plus size={18} aria-hidden="true" />{m.add_book()}
@@ -692,3 +698,13 @@
 		<button class="btn-primary" onclick={applyMore}>{m.filter_apply()}</button>
 	{/snippet}
 </Modal>
+
+<ExportDialog
+	bind:open={exporting}
+	libraryId={lib.id}
+	filter={query.filter}
+	{filterQuery}
+	{sort}
+	{desc}
+	listId={singleList}
+/>

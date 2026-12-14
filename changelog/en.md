@@ -50,6 +50,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Notes page: all quotes and notes in one place, search that ignores diacritics, filters by kind, person and tag, and download as Markdown.
 - Claude can read notes and quotes and propose new ones (e.g. a transcript of a photographed page) – as a proposal to approve.
 - Statistics: what your library holds (formats, languages, genres, authors, rooms, decades, growth, loans) and who read how much – by year and month, pages, average rating, most read authors and genres. Narrow them with the same filter as the library; Claude can summarise them too.
+- Export the books you're looking at (with their filter and order): a CSV spreadsheet with the columns you pick, for Excel or Google Sheets, or a page to print or save as PDF – as a list or a catalogue with covers. Statistics can be printed too; printing always uses the light theme.
 
 ### Fixed
 

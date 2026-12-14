@@ -50,6 +50,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Stránka Poznámky: všetky citáty a poznámky na jednom mieste, hľadanie bez ohľadu na diakritiku, filtre podľa druhu, osoby a štítku a stiahnutie ako Markdown.
 - Claude vie čítať poznámky a citáty a navrhnúť nové (napr. prepis odfotenej strany) – ako návrh na schválenie.
 - Štatistiky: čo v knižnici máte (formáty, jazyky, žánre, autori, miestnosti, desaťročia, pribúdanie, výpožičky) a kto koľko prečítal – po rokoch aj mesiacoch, strany, priemerné hodnotenie, najčítanejší autori a žánre. Dajú sa zúžiť rovnakým filtrom ako knižnica a Claude ich vie zhrnúť.
+- Export kníh, ktoré práve vidíš (s filtrom a poradím): tabuľka CSV s vybranými stĺpcami pre Excel či Google Tabuľky, alebo stránka na tlač a uloženie do PDF – ako zoznam alebo katalóg s obálkami. Vytlačiť sa dajú aj štatistiky; tlač je vždy vo svetlom vzhľade.
 
 ### Opravené
 

@@ -29,7 +29,7 @@
 					</span>
 				</div>
 				<div
-					class="mt-1 h-2 rounded-r-[4px] bg-chart-1"
+					class="chart-swatch mt-1 h-2 rounded-r-[4px] bg-chart-1"
 					style="width: {Math.max(1, (row.count / max) * 100)}%"
 					aria-hidden="true"
 				></div>

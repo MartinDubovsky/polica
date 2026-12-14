@@ -148,6 +148,7 @@ backend/            Python package `polica` (FastAPI)
     photos.py       shelf photos: upload, straighten, shelf strips, bookcase view
     notes.py        notes, quotes, highlights (personal or shared), Markdown export
     stats.py        statistics of the library and of its readers (same filter tree)
+    export.py       rows for the CSV export and the print view of filtered works
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)

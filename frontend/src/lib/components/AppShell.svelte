@@ -101,7 +101,7 @@
 <div class="flex min-h-dvh">
 	<!-- Desktop navigation rail -->
 	<aside
-		class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface p-4 lg:flex"
+		class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface p-4 lg:flex print:hidden"
 	>
 		<div class="flex flex-col gap-6">
 			<div class="px-2 pt-1"><Logo href={base || '/'} /></div>
@@ -150,7 +150,7 @@
 	<div class="flex min-w-0 flex-1 flex-col">
 		<!-- Top header -->
 		<header
-			class="sticky top-0 z-30 flex items-center gap-3 border-b border-outline-variant bg-surface/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-surface/85 md:px-6"
+			class="sticky top-0 z-30 flex items-center gap-3 border-b border-outline-variant bg-surface/95 px-4 py-3 backdrop-blur print:hidden supports-[backdrop-filter]:bg-surface/85 md:px-6"
 		>
 			<div class="lg:hidden">
 				<a href={base || '/'} aria-label="Polica"><Flower size={28} /></a>
@@ -250,7 +250,7 @@
 			</DropdownMenu.Root>
 		</header>
 
-		<main id="main" class="flex-1 pb-24 lg:pb-8" tabindex="-1">
+		<main id="main" class="flex-1 pb-24 lg:pb-8 print:pb-0" tabindex="-1">
 			{@render children()}
 		</main>
 	</div>
@@ -260,7 +260,7 @@
 {#if lib}
 	<nav
 		aria-label={m.nav_main()}
-		class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-outline-variant bg-surface px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+		class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end print:hidden border-t border-outline-variant bg-surface px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
 	>
 		{#each [nav[0], nav.find((n) => n.href.endsWith('/map'))] as item (item?.href)}
 			{#if item}
