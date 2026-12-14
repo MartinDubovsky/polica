@@ -84,7 +84,10 @@ class SafeHttp:
                         request=resp.request,
                     )
             except httpx.HTTPError as exc:
-                log.warning("upstream request failed", extra={"host": urlsplit(url).hostname})
+                log.warning(
+                    "upstream request failed",
+                    extra={"host": urlsplit(url).hostname, "error": type(exc).__name__},
+                )
                 raise UpstreamError("upstream request failed") from exc
         raise UpstreamError("too many redirects")
 

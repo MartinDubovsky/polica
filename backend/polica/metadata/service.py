@@ -83,8 +83,18 @@ class MetadataService:
         def safe(p: Provider) -> T | None:
             try:
                 return fn(p)
-            except ServiceError:
-                log.warning("metadata provider failed", extra={"provider": p.name})
+            except ServiceError as exc:
+                # Never log the URL: it can carry the Google Books API key.
+                cause = exc.__cause__
+                log.warning(
+                    "metadata provider failed",
+                    extra={
+                        "provider": p.name,
+                        "reason": str(exc),
+                        "upstream_status": exc.details.get("status"),
+                        "cause": type(cause).__name__ if cause else None,
+                    },
+                )
                 return None
 
         if not self.providers:

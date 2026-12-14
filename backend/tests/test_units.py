@@ -5,10 +5,11 @@ import httpx
 import pytest
 
 from polica import isbn
+from polica.config import Settings
 from polica.db import uuid7
 from polica.metadata.http import SafeHttp, host_allowed
 from polica.metadata.model import BookMetadata
-from polica.metadata.service import merge
+from polica.metadata.service import MetadataService, merge
 from polica.services.errors import InvalidInput
 from polica.text import fold
 
@@ -61,6 +62,20 @@ def test_redirect_to_disallowed_host_blocked() -> None:
     http = SafeHttp(user_agent="t", timeout=1, transport=httpx.MockTransport(handler))
     with pytest.raises(InvalidInput):
         http.get_json("https://openlibrary.org/api/books")
+
+
+def test_provider_failure_logs_reason(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"error": "quota"})
+
+    http = SafeHttp(user_agent="t", timeout=1, transport=httpx.MockTransport(handler))
+    settings = Settings(data_dir=tmp_path, google_books_api_key="secret-key")
+    with caplog.at_level("WARNING"):
+        assert MetadataService(settings, http=http).search("anything") == []
+    failures = [r for r in caplog.records if r.getMessage() == "metadata provider failed"]
+    assert {r.provider for r in failures} >= {"google_books", "open_library"}  # type: ignore[attr-defined]
+    assert {r.upstream_status for r in failures} == {429}  # type: ignore[attr-defined]
+    assert "secret-key" not in caplog.text
 
 
 def test_merge_priorities() -> None:
