@@ -7,6 +7,7 @@
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import HandHelping from '@lucide/svelte/icons/hand-helping';
+	import Inbox from '@lucide/svelte/icons/inbox';
 	import Info from '@lucide/svelte/icons/info';
 	import LibraryBig from '@lucide/svelte/icons/library-big';
 	import ListIcon from '@lucide/svelte/icons/list';
@@ -21,7 +22,7 @@
 	import type { Component, Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { canEdit, canManage, current } from '#lib/library.svelte.ts';
+	import { canEdit, canManage, current, pending, refreshPending } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { logout, session } from '#lib/session.svelte.ts';
 	import Flower from './Flower.svelte';
@@ -31,10 +32,25 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	type NavItem = { href: string; label: string; icon: Component; show: boolean; exact?: boolean };
+	type NavItem = {
+		href: string;
+		label: string;
+		icon: Component;
+		show: boolean;
+		exact?: boolean;
+		badge?: number;
+	};
 
 	const lib = $derived(current.library && page.params.lib ? current.library : null);
 	const base = $derived(lib ? `/l/${lib.id}` : '');
+
+	// Proposals waiting for approval; refreshed when moving around the app.
+	$effect(() => {
+		void page.url.pathname;
+		void lib?.id;
+		void refreshPending();
+	});
+	const waiting = $derived(pending.proposals);
 	const nav: NavItem[] = $derived(
 		lib
 			? [
@@ -45,6 +61,13 @@
 					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
 					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
 					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
+					{
+						href: `${base}/proposals`,
+						label: m.nav_proposals(),
+						icon: Inbox,
+						show: true,
+						badge: waiting
+					},
 					{ href: `${base}/history`, label: m.nav_history(), icon: ClockFading, show: true },
 					{ href: `${base}/trash`, label: m.nav_trash(), icon: Trash, show: canEdit() }
 				].filter((i) => i.show)
@@ -92,6 +115,12 @@
 					>
 						<Icon size={20} aria-hidden="true" />
 						{item.label}
+						{#if item.badge}<span
+								class="ml-auto rounded-full bg-accent px-2 text-label-sm text-on-accent"
+								aria-label={m.proposals_waiting({ count: item.badge })}
+							>
+								{item.badge}
+							</span>{/if}
 					</a>
 				{/each}
 			</nav>
@@ -277,7 +306,13 @@
 			<DropdownMenu.Trigger
 				class="flex flex-col items-center gap-0.5 rounded-md py-1 text-label-sm text-on-surface-variant"
 			>
-				<Ellipsis size={22} aria-hidden="true" />
+				<span class="relative">
+					<Ellipsis size={22} aria-hidden="true" />
+					{#if waiting}<span
+							class="absolute -top-1 -right-2 size-2.5 rounded-full bg-accent ring-2 ring-surface"
+							aria-hidden="true"
+						></span>{/if}
+				</span>
 				{m.nav_more()}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Portal>
@@ -297,6 +332,12 @@
 						>
 							<Icon size={18} aria-hidden="true" />
 							{item.label}
+							{#if item.badge}<span
+									class="ml-auto rounded-full bg-accent px-2 text-label-sm text-on-accent"
+									aria-label={m.proposals_waiting({ count: item.badge })}
+								>
+									{item.badge}
+								</span>{/if}
 						</DropdownMenu.Item>
 					{/each}
 					{#if canManage()}

@@ -1,8 +1,11 @@
 <script lang="ts">
+	import Copy from '@lucide/svelte/icons/copy';
 	import Laptop from '@lucide/svelte/icons/laptop';
+	import Unplug from '@lucide/svelte/icons/unplug';
 	import { untrack } from 'svelte';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Confirm from '#lib/components/Confirm.svelte';
 	import { errorMessage, formatDateTime } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { applyLocale, applyTheme, session, type Theme } from '#lib/session.svelte.ts';
@@ -109,6 +112,49 @@
 			toast(errorMessage(e), { tone: 'error' });
 		}
 	}
+
+	// ---------------------------------------------------------------- Claude (MCP)
+	let mcp = $state<Schemas['McpInfo'] | null>(null);
+	let connections = $state<Schemas['Connection'][]>([]);
+	async function loadConnections() {
+		try {
+			connections = await api(client.GET('/api/v1/mcp/connections'));
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+	$effect(() => {
+		api(client.GET('/api/v1/mcp/info'))
+			.then((r) => (mcp = r))
+			.catch(() => {});
+		untrack(loadConnections);
+	});
+	async function copyUrl() {
+		try {
+			await navigator.clipboard.writeText(mcp?.url ?? '');
+			toast(m.copied());
+		} catch {
+			toast(m.copy_failed(), { tone: 'error' });
+		}
+	}
+	let disconnecting = $state<Schemas['Connection'] | null>(null);
+	let disconnectOpen = $state(false);
+	async function disconnect() {
+		if (!disconnecting) return;
+		try {
+			await api(
+				client.DELETE('/api/v1/mcp/connections/{grant_id}', {
+					params: { path: { grant_id: disconnecting.id } }
+				})
+			);
+			toast(m.mcp_disconnected());
+			disconnectOpen = false;
+			await loadConnections();
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+	const scopeLabel = (s: string) => (s === 'library:propose' ? m.scope_propose() : m.scope_read());
 
 	/** A short readable device name from the user agent. */
 	function device(ua: string | null | undefined): string {
@@ -256,4 +302,69 @@
 			{/each}
 		</ul>
 	</section>
+
+	<section id="claude" class="card scroll-mt-20 p-5">
+		<h2 class="mb-2 font-headline text-headline-md">{m.mcp_title()}</h2>
+		{#if mcp && !mcp.enabled}
+			<Alert tone="info">{m.mcp_disabled()}</Alert>
+		{:else if mcp}
+			<p class="mb-4 text-body-md text-on-surface-variant">{m.mcp_text()}</p>
+			<label class="label" for="mcp-url">{m.mcp_url()}</label>
+			<div class="flex gap-2">
+				<input id="mcp-url" class="input font-mono" readonly value={mcp.url} />
+				<button class="btn-outline shrink-0" onclick={copyUrl}>
+					<Copy size={18} aria-hidden="true" />{m.copy()}
+				</button>
+			</div>
+		{/if}
+		<h3 class="mt-6 mb-2 text-title-md text-on-surface">{m.mcp_connections()}</h3>
+		{#if connections.length === 0}
+			<p class="text-body-md text-on-surface-variant">{m.mcp_no_connections()}</p>
+		{:else}
+			<ul class="divide-y divide-outline-variant">
+				{#each connections as c (c.id)}
+					<li class="flex items-center gap-3 py-3">
+						<div class="min-w-0 flex-1">
+							<div class="flex flex-wrap items-center gap-2 text-body-lg text-on-surface">
+								{c.client_name || m.consent_unknown_client()}
+								<span class="text-on-surface-variant">· {c.library_name}</span>
+								{#each c.scopes as s (s)}<span class="badge bg-surface-container text-on-surface">
+										{scopeLabel(s)}
+									</span>{/each}
+							</div>
+							<div class="text-body-sm text-on-surface-variant">
+								{m.mcp_connected_on({ date: formatDateTime(c.created_at) })} ·
+								{c.last_used_at
+									? m.mcp_last_used({ date: formatDateTime(c.last_used_at) })
+									: m.mcp_never_used()}
+							</div>
+						</div>
+						<button
+							class="btn-ghost min-h-8 px-2 text-label-md"
+							onclick={() => {
+								disconnecting = c;
+								disconnectOpen = true;
+							}}
+						>
+							<Unplug size={16} aria-hidden="true" />{m.mcp_disconnect()}
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
 </div>
+
+<Confirm
+	bind:open={disconnectOpen}
+	title={m.mcp_disconnect_title()}
+	text={disconnecting
+		? m.mcp_disconnect_text({
+				client: disconnecting.client_name || m.consent_unknown_client(),
+				library: disconnecting.library_name
+			})
+		: ''}
+	confirmLabel={m.mcp_disconnect()}
+	danger
+	onconfirm={disconnect}
+/>

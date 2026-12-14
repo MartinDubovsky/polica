@@ -35,6 +35,10 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Výpožičky oboma smermi: komu sme knihu požičali a od koho sme si ju požičali, s termínom vrátenia; prehľad aktuálnych, po termíne a histórie.
 - Pripomienky výpožičiek, ktoré sa blížia k termínu alebo sú po ňom.
 - Filter podľa čítania: prečítané, rozčítané a neprečítané – pre kohokoľvek alebo konkrétnu osobu; ďalšie filtre aj podľa hodnotenia.
+- Pripojenie Clauda (claude.ai, aj v mobilnej aplikácii) ako vlastného konektora: Claude vie čítať knižnicu – knihy, police, čítania, výpožičky – a vyhľadať údaje o knihách.
+- Návrhy zmien od Clauda: nič sa nezmení, kým ich vlastník alebo správca neschváli. Porovnanie pred → po, upozornenia na duplicity a konflikty, hromadné schválenie (aj „všetko nad X % istoty“), úprava pred schválením a komentár pre Clauda.
+- Počet čakajúcich návrhov v menu; schválené zmeny sú v histórii označené ako od Clauda a dajú sa vrátiť.
+- V nastaveniach účtu adresa konektora a zoznam pripojených aplikácií s možnosťou odpojenia.
 
 ### Bezpečnosť
 - Heslá chránené algoritmom Argon2id, ochrana proti opakovaným pokusom o prihlásenie.
@@ -42,3 +46,4 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Nahrané obrázky sa prekódujú a zbavia skrytých údajov (napr. GPS).
 - Obálky z externých zdrojov sa načítavajú cez server – prehliadač nekontaktuje cudzie servery.
 - Odkaz na odber kalendára sa ukladá len ako odtlačok a prestane fungovať, keď ho zrušíš alebo keď osoba prestane byť členom knižnice.
+- Pripojenie Clauda prebieha cez OAuth s potvrdením v Polica: vyberieš knižnicu a rozsah prístupu (čítanie, navrhovanie). Prístupové údaje sa ukladajú len ako odtlačky, dajú sa kedykoľvek odvolať a prestanú platiť, keď prestaneš byť členom knižnice.

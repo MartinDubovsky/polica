@@ -35,6 +35,10 @@ Versions are named by their release date (YYYY.MM.DD).
 - Loans in both directions: who we lent a book to and who we borrowed one from, with a due date; overview of current, overdue and past loans.
 - Reminders for loans that are due soon or overdue.
 - Reading filter: read, in progress and unread – for anyone or a specific person; more filters also by rating.
+- Connect Claude (claude.ai, including the mobile app) as a custom connector: Claude can read the library – books, shelves, readings, loans – and look up book data.
+- Change proposals from Claude: nothing changes until an owner or manager approves them. Before → after comparison, warnings about duplicates and conflicts, bulk approval (including “everything above X % confidence”), editing before approval and a comment for Claude.
+- Number of waiting proposals in the menu; approved changes are marked as made by Claude in the history and can be undone.
+- The connector address and a list of connected apps you can disconnect, in your account settings.
 
 ### Security
 - Passwords protected with Argon2id; protection against repeated sign-in attempts.
@@ -42,3 +46,4 @@ Versions are named by their release date (YYYY.MM.DD).
 - Uploaded images are re-encoded and stripped of hidden data (e.g. GPS).
 - Covers from external sources are loaded through the server – the browser does not contact third-party servers.
 - The calendar subscription link is stored only as a hash and stops working when you revoke it or when the person is no longer a library member.
+- Claude connects via OAuth with a confirmation in Polica: you choose the library and the access (read, propose). Credentials are stored only as hashes, can be revoked at any time and stop working once you are no longer a library member.

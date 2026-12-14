@@ -29,6 +29,7 @@ class AppState:
     database: Database
     login_guard: LoginGuard
     metadata: MetadataService
+    mcp_active: bool = False
 
 
 def get_state(request: Request) -> AppState:

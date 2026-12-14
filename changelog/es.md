@@ -35,6 +35,10 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Préstamos en ambas direcciones: a quién prestamos un libro y quién nos prestó uno, con fecha de devolución; resumen de préstamos actuales, vencidos y pasados.
 - Recordatorios de préstamos que vencen pronto o ya vencieron.
 - Filtro de lectura: leídos, en curso y no leídos – para cualquiera o una persona concreta; más filtros también por valoración.
+- Conecta Claude (claude.ai, también en la aplicación móvil) como conector personalizado: Claude puede leer la biblioteca – libros, estantes, lecturas, préstamos – y buscar datos de libros.
+- Propuestas de cambios de Claude: nada cambia hasta que un propietario o administrador las aprueba. Comparación antes → después, avisos de duplicados y conflictos, aprobación en bloque (también «todo lo que supere X % de confianza»), edición antes de aprobar y un comentario para Claude.
+- Número de propuestas pendientes en el menú; los cambios aprobados aparecen en el historial como hechos por Claude y se pueden deshacer.
+- En los ajustes de la cuenta, la dirección del conector y la lista de aplicaciones conectadas, que puedes desconectar.
 
 ### Seguridad
 - Contraseñas protegidas con Argon2id; protección contra intentos repetidos de inicio de sesión.
@@ -42,3 +46,4 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Las imágenes subidas se vuelven a codificar y se eliminan sus datos ocultos (p. ej. GPS).
 - Las cubiertas de fuentes externas se cargan a través del servidor: el navegador no contacta con servidores de terceros.
 - El enlace de suscripción al calendario solo se guarda como hash y deja de funcionar cuando lo revocas o cuando la persona deja de ser miembro de la biblioteca.
+- Claude se conecta mediante OAuth con una confirmación en Polica: eliges la biblioteca y el acceso (leer, proponer). Las credenciales solo se guardan como hash, se pueden revocar en cualquier momento y dejan de funcionar cuando dejas de ser miembro de la biblioteca.

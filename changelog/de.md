@@ -35,6 +35,10 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Ausleihen in beide Richtungen: an wen wir ein Buch verliehen und von wem wir eines geliehen haben, mit Rückgabedatum; Übersicht über aktuelle, überfällige und vergangene Ausleihen.
 - Erinnerungen an bald fällige oder überfällige Ausleihen.
 - Lesefilter: gelesen, angefangen und ungelesen – für alle oder eine bestimmte Person; weitere Filter auch nach Bewertung.
+- Claude verbinden (claude.ai, auch in der mobilen App) als eigener Konnektor: Claude kann die Bibliothek lesen – Bücher, Regale, Lesungen, Ausleihen – und Buchdaten nachschlagen.
+- Änderungsvorschläge von Claude: Nichts ändert sich, bis ein Eigentümer oder Verwalter sie genehmigt. Vergleich vorher → nachher, Hinweise auf Duplikate und Konflikte, Sammelgenehmigung (auch „alles über X % Sicherheit“), Bearbeiten vor der Genehmigung und ein Kommentar für Claude.
+- Anzahl offener Vorschläge im Menü; genehmigte Änderungen sind in der Historie als von Claude gekennzeichnet und lassen sich rückgängig machen.
+- In den Kontoeinstellungen die Konnektor-Adresse und eine Liste verbundener Apps, die du trennen kannst.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.
@@ -42,3 +46,4 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Hochgeladene Bilder werden neu kodiert und von versteckten Daten (z. B. GPS) befreit.
 - Umschläge aus externen Quellen werden über den Server geladen – der Browser kontaktiert keine fremden Server.
 - Der Kalender-Link wird nur als Hash gespeichert und funktioniert nicht mehr, sobald du ihn widerrufst oder die Person kein Mitglied der Bibliothek mehr ist.
+- Claude verbindet sich per OAuth mit einer Bestätigung in Polica: Du wählst die Bibliothek und den Zugriff (lesen, vorschlagen). Zugangsdaten werden nur als Hash gespeichert, lassen sich jederzeit widerrufen und verlieren ihre Gültigkeit, sobald du kein Mitglied der Bibliothek mehr bist.

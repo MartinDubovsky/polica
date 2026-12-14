@@ -97,6 +97,15 @@ Princípy:
 | 2026-12-14 | **iCal odber**: jeden tajný odkaz na používateľa a knižnicu, v DB len hash; pri každom stiahnutí sa overí členstvo; nový odkaz zruší starý. Obsah: dočítané čítania s presným dňom za posledné 3 roky a termíny otvorených výpožičiek | Kalendárové aplikácie nevedia posielať prihlásenie; odkaz sa dá kedykoľvek zneplatniť |
 | 2026-12-14 | **Pripomienky** výpožičiek sa počítajú pri zobrazení (7 dní pred termínom a po ňom), bez uložených notifikácií; e-mailom až s notifikáciami v M8 | Žiadna fronta úloh navyše |
 | 2026-12-14 | Filtre podľa čítania: `read_status`, `read_by`, `reading_by`, `reader` (osoby) a `rating` (rozsah) v strome filtra; rýchly filter „Čítanie“ v URL (`rs`, `rp`) | Rovnaký strom pre knižnicu, pohľady aj kalendár |
+| 2026-12-14 | MCP server cez oficiálne **MCP Python SDK 2.x** (Streamable HTTP v bezstavovom režime s JSON odpoveďami) na `/mcp`, OAuth endpointy (`/register`, `/authorize`, `/token`, `/revoke`, metadata v `/.well-known/…`) zo SDK s vlastným poskytovateľom nad DB | Štandard, ktorý claude.ai podporuje; menej vlastného kódu v citlivej časti |
+| 2026-12-14 | MCP je zapnuté, len ak `POLICA_PUBLIC_URL` používa **https** (výnimka localhost); povolený je len host a pôvod z verejnej adresy | OAuth bez HTTPS nie je bezpečný; ochrana proti DNS rebinding |
+| 2026-12-14 | **Pripojenie (grant) = aplikácia + používateľ + knižnica**; rozsahy `library:read` (vždy) a `library:propose` (len pri role aspoň editor). Navrhovať môže editor, schvaľuje správca/vlastník | Prístup sa dá obmedziť na jednu knižnicu a odvolať samostatne |
+| 2026-12-14 | Prístupový token 60 min, obnovovací 30 dní s **rotáciou**; v DB len hashe; odvolanie tokenu odvolá celé pripojenie; pri každom volaní sa overí členstvo v knižnici; limit 120 volaní za minútu na pripojenie | Uniknutý token má krátku platnosť; odchodom z knižnice prístup končí |
+| 2026-12-14 | Registrácia klientov (DCR) otvorená, max. 1 000 klientov; každý klient dostane naše rozsahy | claude.ai sa registruje sám; prístup aj tak vyžaduje prihlásenie a súhlas používateľa |
+| 2026-12-14 | Návrhy: dočasné odkazy `$ref:<meno>` v rámci sady, **skúšobné uplatnenie** (savepoint, vždy vrátené) pri navrhnutí, kontrola verzie (`stale`), idempotencia cez kľúč volania; max. 100 zmien na volanie a 1 000 v sade | Chyby sa ukážu hneď Claudovi, nie až správcovi |
+| 2026-12-14 | Schválenie viacerých zmien = **jedna skupina v histórii** so zdrojom `mcp` (vrátiteľná naraz); zmenený záznam → konflikt, schváliť sa dá „aj tak“ (force) alebo s úpravou; zmena so závislosťou vyžaduje schválenie závislosti (UI ju vyberie automaticky) | Rovnaký model ako hromadné úpravy |
+| 2026-12-14 | Návrh starší ako 30 dní sa označí, po 90 dňoch (`POLICA_PROPOSAL_EXPIRE_DAYS`) expiruje | |
+| 2026-12-14 | Odložené z M5: nástroje a prompt pre **fotky polic** (M6), `get_statistics` (M8), poznámky v návrhoch (M7), filter zoznamu sád a klávesové skratky na schvaľovanie (M9) | Závisia od neskorších častí |
 
 ## 3. Architektúra a technológie
 
@@ -399,7 +408,7 @@ Značky: **E1** = etapa 1, **E2** = etapa 2.
   servera, Authorization Code + PKCE, registrácia klienta). Prihlásenie a súhlas
   prebehnú v Polica; token je viazaný na používateľa a knižnicu, má rozsah
   (čítanie / návrhy), expiruje a dá sa odvolať v nastaveniach.
-  Presné požiadavky claude.ai na custom connector overiť pri implementácii.
+  Klient sa registruje sám (DCR); súhlas je stránka `/oauth/consent`.
 - Pred `/mcp` nesmie stáť nič, čo zablokuje servery Anthropic (napr. Cloudflare
   Access bez výnimky). Limit požiadaviek na token.
 
@@ -718,7 +727,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M2 Katalóg** ✅ | Dielo/vydanie/exemplár, séria, doplnkové údaje, externé zdroje, obálky, skenovanie ISBN, „Už to máme?“, duplicity, želania |
 | **M3 Prehliadanie** ✅ | Karty/tabuľka, stĺpce, filtre (A/ALEBO/NIE), pohľady, zoznamy, globálne hľadanie, hromadná úprava, detail diela |
 | **M4 Čítanie a výpožičky** ✅ | Čítania a stavy, hodnotenie, kalendár, časová os, iCal odber, výpožičky oboma smermi, pripomienky |
-| **M5 MCP a návrhy** | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
+| **M5 MCP a návrhy** ✅ | OAuth, MCP nástroje a prompty, sady návrhov, schvaľovanie, konflikty, história a vrátenie, kôš. *Po M5 je možný jednorazový import histórie čítania cez Claude.* |
 | **M6 Mapa a fotky** | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |

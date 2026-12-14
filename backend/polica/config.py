@@ -49,6 +49,13 @@ class Settings(BaseSettings):
     metadata_contact: str | None = None  # contact shown in User-Agent (Open Library asks for it)
     http_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
 
+    # Proposals and MCP
+    proposal_expire_days: int = Field(default=90, ge=7, le=3650)
+    mcp_enabled: bool = True
+    mcp_access_token_minutes: int = Field(default=60, ge=5, le=1440)
+    mcp_refresh_token_days: int = Field(default=30, ge=1, le=365)
+    mcp_requests_per_minute: int = Field(default=120, ge=10, le=10000)
+
     # Email (optional)
     smtp_host: str | None = None
     smtp_port: int = 587

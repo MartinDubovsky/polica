@@ -20,11 +20,22 @@ from polica.models.catalog import (
 from polica.models.history import HistoryEntry
 from polica.models.library import Library, Membership, Person
 from polica.models.organize import ListEntry, SavedView, WorkList
+from polica.models.proposals import (
+    Change,
+    ChangeSet,
+    McpGrant,
+    McpToken,
+    OAuthClient,
+    OAuthCode,
+    OAuthRequest,
+)
 from polica.models.reading import CalendarFeed, Loan, Reading, ReadingParticipant
 
 __all__ = [
     "Bookcase",
     "CalendarFeed",
+    "Change",
+    "ChangeSet",
     "Creator",
     "Edition",
     "EditionContributor",
@@ -35,8 +46,13 @@ __all__ = [
     "Library",
     "ListEntry",
     "Loan",
+    "McpGrant",
+    "McpToken",
     "Media",
     "Membership",
+    "OAuthClient",
+    "OAuthCode",
+    "OAuthRequest",
     "Person",
     "Reading",
     "ReadingParticipant",

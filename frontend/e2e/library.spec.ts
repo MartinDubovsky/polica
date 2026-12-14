@@ -148,3 +148,115 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await page.goto(`/l/${lib}?rs=finished`);
 	await expect(page.getByText(title).first()).toBeVisible();
 });
+
+test('Claude connects, proposes a book and a manager approves it', async ({
+	page,
+	request
+}, info) => {
+	const title = `Tichý potok ${info.project.name}`;
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	const redirect = 'https://claude.ai/api/mcp/auth_callback';
+	const base = new URL(page.url()).origin;
+
+	// Claude registers itself and asks for access (OAuth with PKCE)
+	const client = await (
+		await request.post('/register', {
+			data: {
+				redirect_uris: [redirect],
+				client_name: 'Claude',
+				token_endpoint_auth_method: 'client_secret_post',
+				grant_types: ['authorization_code', 'refresh_token'],
+				response_types: ['code']
+			}
+		})
+	).json();
+	const b64 = (bytes: Uint8Array) =>
+		btoa(String.fromCharCode(...bytes))
+			.replaceAll('+', '-')
+			.replaceAll('/', '_')
+			.replace(/=+$/, '');
+	const verifier = b64(crypto.getRandomValues(new Uint8Array(32)));
+	const challenge = b64(
+		new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
+	);
+	let code = '';
+	await page.route('https://claude.ai/**', (route) => {
+		code = new URL(route.request().url()).searchParams.get('code') ?? '';
+		return route.fulfill({ body: 'ok' });
+	});
+	const query = new URLSearchParams({
+		response_type: 'code',
+		client_id: client.client_id,
+		redirect_uri: redirect,
+		code_challenge: challenge,
+		code_challenge_method: 'S256',
+		state: 'e2e',
+		resource: `${base}/mcp`
+	});
+	await page.goto(`/authorize?${query}`);
+	await expect(page.getByRole('heading', { name: 'Pripojiť Clauda' })).toBeVisible();
+	await page.getByRole('button', { name: 'Povoliť', exact: true }).click();
+	await expect.poll(() => code).not.toBe('');
+
+	const tokens = await (
+		await request.post('/token', {
+			form: {
+				grant_type: 'authorization_code',
+				code,
+				redirect_uri: redirect,
+				client_id: client.client_id,
+				client_secret: client.client_secret,
+				code_verifier: verifier,
+				resource: `${base}/mcp`
+			}
+		})
+	).json();
+	const proposed = await request.post('/mcp', {
+		headers: {
+			authorization: `Bearer ${tokens.access_token}`,
+			accept: 'application/json, text/event-stream',
+			'mcp-protocol-version': '2025-11-25'
+		},
+		data: {
+			jsonrpc: '2.0',
+			id: 1,
+			method: 'tools/call',
+			params: {
+				name: 'propose_changes',
+				arguments: {
+					title: `Nová kniha ${info.project.name}`,
+					changes: [
+						{ op: 'create', entity: 'creator', ref: 'a', data: { name: 'Oto Vzorový' } },
+						{
+							op: 'create',
+							entity: 'work',
+							data: { title, contributors: [{ creator_id: '$ref:a' }] },
+							reason: 'Chrbát knihy na fotke',
+							confidence: 0.9
+						}
+					]
+				}
+			}
+		}
+	});
+	const setId = (await proposed.json()).result.structuredContent.change_set_id;
+
+	// nothing changed yet; the manager reviews and approves the whole set
+	await page.goto(`/l/${lib}/proposals`);
+	await page.getByRole('link', { name: new RegExp(`Nová kniha ${info.project.name}`) }).click();
+	await page.waitForURL(new RegExp(`/proposals/${setId}`));
+	await expect(page.getByText('Chrbát knihy na fotke')).toBeVisible();
+	await page.getByLabel('Vybrať všetko').check();
+	await page.getByRole('button', { name: 'Schváliť', exact: true }).click();
+	await expect(page.getByText('Schválené', { exact: true })).toHaveCount(2);
+
+	await page.goto(`/l/${lib}?q=${encodeURIComponent(title)}`);
+	await expect(page.getByText(title).first()).toBeVisible();
+
+	// the connection is listed in the account settings and can be revoked
+	await page.goto('/settings');
+	await page.getByRole('button', { name: 'Odpojiť' }).first().click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Odpojiť' }).click();
+	await expect(page.getByText('Odpojené')).toBeVisible();
+});

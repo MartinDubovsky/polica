@@ -28,7 +28,7 @@ def make_settings(root: Path) -> Settings:
         dropin_dir=root / "dropin",
         log_to_file=False,
         cookie_secure=False,
-        public_url="http://testserver",
+        public_url="http://localhost",
         metadata_contact=None,
         google_books_api_key=None,
     )
@@ -87,7 +87,7 @@ class Client:
     """Test client that remembers the CSRF token of its session."""
 
     def __init__(self, app: Any) -> None:
-        self.http = TestClient(app)
+        self.http = TestClient(app, base_url="http://localhost")
         self.csrf = ""
         self.user: dict[str, Any] = {}
 

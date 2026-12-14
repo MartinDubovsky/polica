@@ -5,7 +5,7 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +13,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from polica import migrate, search
+from polica import mcp, migrate, search
 from polica.api import (
     auth,
     browse,
@@ -22,6 +22,8 @@ from polica.api import (
     errors,
     libraries,
     middleware,
+    oauth,
+    proposals,
     reading,
     system,
 )
@@ -56,10 +58,15 @@ def create_app(
             db.commit()
             log.info("search index rebuilt")
 
+    mcp_sessions: list[AbstractAsyncContextManager[None]] = []
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         log.info("polica started", extra={"version": get_version()})
-        yield
+        async with AsyncExitStack() as stack:
+            for running in mcp_sessions:
+                await stack.enter_async_context(running)
+            yield
         state.database.dispose()
         state.metadata.http.close()
 
@@ -82,6 +89,8 @@ def create_app(
     api.include_router(catalog.router)
     api.include_router(browse.router)
     api.include_router(reading.router)
+    api.include_router(proposals.router)
+    api.include_router(oauth.router)
     for router in entities.all_routers():
         api.include_router(router)
 
@@ -93,6 +102,9 @@ def create_app(
 
     app.include_router(api)
     app.include_router(reading.feeds)
+    running = mcp.install(app, state)
+    if running is not None:
+        mcp_sessions.append(running)
     errors.install(app)
     middleware.install(app, settings)
     if settings.static_dir:

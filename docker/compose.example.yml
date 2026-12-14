@@ -26,7 +26,11 @@ services:
     security_opt:
       - no-new-privileges:true
     environment:
+      # Public HTTPS address; the Claude connector is https://books.example.org/mcp.
+      # Do not put /mcp, /register, /authorize, /token, /revoke and /.well-known/
+      # behind Cloudflare Access: Anthropic's servers must reach them.
       POLICA_PUBLIC_URL: https://books.example.org
+      # POLICA_MCP_ENABLED: "false"   # turn the Claude connector off
       # Optional: contact for the Open Library User-Agent (their API asks for one).
       # POLICA_METADATA_CONTACT: admin@example.org
       # Optional email (password from a secret file):

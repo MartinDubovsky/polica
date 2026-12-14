@@ -107,10 +107,8 @@ def events(ctx: Ctx, library_id: uuid.UUID) -> list[Event]:
     }
     people = {p.id: p.name for p in ctx.db.scalars(select(Person).where(Person.id.in_(person_ids)))}
     authors = _authors(ctx, work_ids)
-    # Result has keys(), so dict() needs the rows as a list
-    titles: dict[uuid.UUID, str] = dict(
-        ctx.db.execute(select(Work.id, Work.title).where(Work.id.in_(work_ids))).tuples().all()
-    )
+    rows = ctx.db.execute(select(Work.id, Work.title).where(Work.id.in_(work_ids))).all()
+    titles: dict[uuid.UUID, str] = {row[0]: row[1] for row in rows}
     out: list[Event] = []
     for r in finished:
         who = ", ".join(people.get(p.person_id, "") for p in r.participants)

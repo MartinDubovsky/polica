@@ -5,11 +5,12 @@ self-hosted home library manager. Read this file fully before any change.
 
 ## Project status
 
-- **Phase: implementation of stage 1.** Milestones M0–M4 are done: skeleton,
+- **Phase: implementation of stage 1.** Milestones M0–M5 are done: skeleton,
   accounts, libraries, the catalogue, the frontend screens (browse, add/scan,
   detail, map, wishes, history, trash, settings) and browsing (FTS5 search,
   filter trees, lists, saved views, global search, bulk edit), readings, loans,
-  reading calendar and iCal feed. Next is M5. The plan lives in
+  reading calendar and iCal feed, the MCP server with OAuth and proposals
+  with their approval UI. Next is M6. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -140,6 +141,9 @@ backend/            Python package `polica` (FastAPI)
     catalog.py      entity specs (schemas, references, dependants) for the catalogue
     filters.py      filter tree (AND/OR/NOT) compiled to SQL; organize.py lists + views
     reading.py      readings and loans; calendar.py iCal export and feed tokens
+    proposals.py    change sets: propose (dry run), approve, reject, withdraw
+    oauth.py        OAuth clients, consent, grants and tokens for MCP
+  polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/models/    SQLAlchemy models
   polica/metadata/  external book data providers + allow-listed HTTP client

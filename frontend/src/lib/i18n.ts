@@ -130,6 +130,82 @@ export const actionLabel = (a: string): string =>
 		restore: m.action_restore()
 	})[a] ?? a;
 
+export const opLabel = (op: string): string =>
+	({
+		create: m.op_create(),
+		update: m.op_update(),
+		delete: m.op_delete(),
+		move: m.op_move()
+	})[op] ?? op;
+
+export const changeStatusLabel = (s: string): string =>
+	({
+		pending: m.change_status_pending(),
+		approved: m.change_status_approved(),
+		modified: m.change_status_modified(),
+		rejected: m.change_status_rejected(),
+		conflict: m.change_status_conflict(),
+		withdrawn: m.change_status_withdrawn(),
+		expired: m.change_status_expired()
+	})[s] ?? s;
+
+/** Label of a record field as the API names it (falls back to the raw name). */
+export const fieldLabel = (f: string): string =>
+	({
+		title: m.field_title(),
+		subtitle: m.field_subtitle(),
+		original_title: m.field_original_title(),
+		name: m.field_name(),
+		description: m.field_description(),
+		note: m.field_note(),
+		language: m.field_language(),
+		subjects: m.field_subjects(),
+		audience: m.field_audience(),
+		authors: m.field_authors(),
+		contributors: m.field_contributors(),
+		first_published_year: m.field_first_published(),
+		page_count: m.field_pages(),
+		shelf_position: m.field_shelf_position(),
+		work_ids: m.entity_work(),
+		creator_id: m.entity_creator(),
+		rating: m.rating(),
+		review: m.reading_review(),
+		started_on: m.reading_started(),
+		finished_on: m.reading_finished(),
+		participants: m.field_participants(),
+		direction: m.loan_direction(),
+		lent_on: m.field_lent_on(),
+		due_on: m.loan_due(),
+		returned_on: m.loan_returned_on(),
+		priority: m.priority(),
+		kind: m.person_kind(),
+		series_id: m.field_series(),
+		series_position: m.field_series_position(),
+		publisher: m.field_publisher(),
+		published_year: m.field_published_year(),
+		format: m.field_format(),
+		binding: m.field_binding(),
+		edition_statement: m.field_edition_statement(),
+		first_edition: m.field_first_edition(),
+		ownership: m.field_ownership(),
+		condition: m.field_condition(),
+		shelf_id: m.field_shelf(),
+		acquired_on: m.field_acquired_on(),
+		acquired_from: m.field_acquired_from(),
+		price: m.field_price(),
+		currency: m.field_currency(),
+		signed: m.field_signed(),
+		inscription: m.field_inscription(),
+		phone: m.field_phone(),
+		email: m.field_email(),
+		edition_id: m.entity_edition(),
+		work_id: m.entity_work(),
+		item_id: m.entity_item(),
+		person_id: m.entity_person(),
+		room_id: m.entity_room(),
+		bookcase_id: m.entity_bookcase()
+	})[f] ?? f.replaceAll('_', ' ');
+
 /** Count with a correctly pluralised noun, e.g. "3 knihy" / "5 kníh". */
 export function plural(
 	n: number,
@@ -213,6 +289,12 @@ export function errorMessage(e: unknown): string {
 			return m.error_invalid_isbn();
 		case 'invite_invalid':
 			return m.error_invite_invalid();
+		case 'dependency':
+			return m.error_dependency();
+		case 'apply_failed':
+			return m.error_apply_failed();
+		case 'decided':
+			return m.error_decided();
 		case 'csrf':
 		case 'bad_origin':
 			return m.error_session_expired();
