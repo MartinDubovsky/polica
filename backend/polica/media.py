@@ -39,6 +39,15 @@ def _decode(data: bytes) -> Image.Image:
     return upright.convert("RGBA" if upright.mode in ("RGBA", "LA", "P") else "RGB")
 
 
+def thumbnail_webp(data: bytes, max_side: int = 400) -> bytes:
+    """Decode an untrusted image and return a small re-encoded WebP (not stored)."""
+    img = _decode(data)
+    img.thumbnail((max_side, max_side))
+    out = io.BytesIO()
+    img.save(out, "WEBP", quality=80)
+    return out.getvalue()
+
+
 def media_path(settings: Settings, media: Media, size: str) -> Path:
     if size not in SIZES:
         size = "full"

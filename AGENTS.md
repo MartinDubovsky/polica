@@ -6,7 +6,8 @@ self-hosted home library manager. Read this file fully before any change.
 ## Project status
 
 - **Phase: implementation of stage 1.** The backend skeleton, accounts,
-  libraries and the catalogue backend exist; the frontend is next. The plan lives in
+  libraries, the catalogue backend and the first frontend screens exist (browse,
+  add/scan, detail, map, wishes, history, trash, settings). The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -142,7 +143,11 @@ backend/            Python package `polica` (FastAPI)
 changelog/          user-facing changelog in sk/en/de/es
 docs/plan.md        plan and decision log (Slovak)
 docs/design/        design system and screen mock-ups from Google Stitch
-frontend/           SvelteKit app (planned)
+frontend/           SvelteKit SPA (adapter-static), served by the backend
+  src/lib/          API client, state, i18n helpers, components (`#lib/...`)
+  src/routes/       pages; `(app)/l/[lib]/...` are the library screens
+  messages/         translations sk/en/de/es (Paraglide)
+  e2e/              Playwright tests against the real backend
 docker/             Dockerfile, compose example
 .github/            CI, release workflow, Dependabot
 ```
@@ -179,7 +184,23 @@ Deployment example with Cloudflare Tunnel: `docker/compose.example.yml`.
 Releasing: update the four changelogs, then push a tag `YYYY.MM.DD`; the
 `Release` workflow builds, scans and pushes the image to ghcr.io.
 
-Frontend commands: *TBD*.
+Frontend (run in `frontend/`, Node 22+; the API client is generated from the
+backend, so `uv` is needed too):
+
+```
+npm ci                       # install
+npm run api                  # regenerate the typed API client after backend changes
+npm run dev                  # dev server on :5173, proxies /api to the backend on :8000
+npm run check                # i18n compile + svelte-check (strict, warnings fail)
+npm run format               # prettier
+npm run build                # static build into build/ (served via POLICA_STATIC_DIR)
+npm run test:e2e             # Playwright; run `npm run build` first
+```
+
+Frontend conventions: SvelteKit 3 uses `#lib/...` imports with explicit
+extensions (`.ts`, `.svelte`, paraglide `.js`); Svelte 5 runes only; every text
+via `m.key()` from `#lib/paraglide/messages.js`; colours only via tokens in
+`src/app.css`; the backend caches `index.html`, so restart it after a rebuild.
 
 ## Workflow
 

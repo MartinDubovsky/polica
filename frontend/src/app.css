@@ -1,0 +1,273 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/nunito-sans';
+
+/*
+ * Design tokens from docs/design/design-system.md ("Forget-Me-Not").
+ * Colours are CSS variables so the dark theme only swaps values; components use
+ * the Tailwind names (bg-surface, text-on-surface-variant, …), never raw colours.
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+	--c-background: #f6f9fc;
+	--c-on-background: #2c3a52;
+	--c-surface: #ffffff;
+	--c-on-surface: #2c3a52;
+	--c-surface-container: #e8f2ff;
+	--c-surface-container-low: #f1f6fc;
+	--c-on-surface-variant: #515f79;
+	--c-primary: #8fb3e0;
+	--c-on-primary: #2c3a52;
+	--c-primary-deep: #3c6189;
+	--c-on-primary-deep: #ffffff;
+	--c-primary-tint: #eaf1ff;
+	--c-on-primary-tint: #224970;
+	--c-secondary: #c9dcf2;
+	--c-on-secondary: #2c3a52;
+	--c-accent: #f5d77a;
+	--c-on-accent: #3c2f00;
+	--c-outline: #9aadc2;
+	--c-outline-variant: #d1e4fb;
+	--c-success: #3b7a57;
+	--c-success-container: #e7f3ec;
+	--c-on-success-container: #1f4b32;
+	--c-warning-container: #fff0c9;
+	--c-on-warning-container: #3c2f00;
+	--c-error: #ba1a1a;
+	--c-on-error: #ffffff;
+	--c-error-container: #ffdad6;
+	--c-on-error-container: #690005;
+	--c-violet-container: #ede8fa;
+	--c-on-violet-container: #432c7a;
+	--c-petal: #8fb3e0;
+	--c-petal-soft: #c9dcf2;
+	--c-shadow: 44 58 82;
+	color-scheme: light;
+}
+
+[data-theme='dark'] {
+	--c-background: #111824;
+	--c-on-background: #ebf2fa;
+	--c-surface: #182232;
+	--c-on-surface: #ebf2fa;
+	--c-surface-container: #202d42;
+	--c-surface-container-low: #141d2b;
+	--c-on-surface-variant: #a8b9d0;
+	--c-primary: #8fb3e0;
+	--c-on-primary: #111824;
+	--c-primary-deep: #a9c7ec;
+	--c-on-primary-deep: #111824;
+	--c-primary-tint: #22324a;
+	--c-on-primary-tint: #c9dcf2;
+	--c-secondary: #2d4059;
+	--c-on-secondary: #ebf2fa;
+	--c-outline: #536884;
+	--c-outline-variant: #2d4059;
+	--c-success: #7cc79b;
+	--c-success-container: #1b3b2b;
+	--c-on-success-container: #a7e0be;
+	--c-warning-container: #3b3116;
+	--c-on-warning-container: #f5d77a;
+	--c-error: #ffb4ab;
+	--c-on-error: #690005;
+	--c-error-container: #5c1a17;
+	--c-on-error-container: #ffdad6;
+	--c-violet-container: #2e2547;
+	--c-on-violet-container: #d9ccff;
+	--c-petal: #7fa3d3;
+	--c-petal-soft: #2d4059;
+	--c-shadow: 0 0 0;
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-background: var(--c-background);
+	--color-on-background: var(--c-on-background);
+	--color-surface: var(--c-surface);
+	--color-on-surface: var(--c-on-surface);
+	--color-surface-container: var(--c-surface-container);
+	--color-surface-container-low: var(--c-surface-container-low);
+	--color-on-surface-variant: var(--c-on-surface-variant);
+	--color-primary: var(--c-primary);
+	--color-on-primary: var(--c-on-primary);
+	--color-primary-deep: var(--c-primary-deep);
+	--color-on-primary-deep: var(--c-on-primary-deep);
+	--color-primary-tint: var(--c-primary-tint);
+	--color-on-primary-tint: var(--c-on-primary-tint);
+	--color-secondary: var(--c-secondary);
+	--color-on-secondary: var(--c-on-secondary);
+	--color-accent: var(--c-accent);
+	--color-on-accent: var(--c-on-accent);
+	--color-outline: var(--c-outline);
+	--color-outline-variant: var(--c-outline-variant);
+	--color-success: var(--c-success);
+	--color-success-container: var(--c-success-container);
+	--color-on-success-container: var(--c-on-success-container);
+	--color-warning-container: var(--c-warning-container);
+	--color-on-warning-container: var(--c-on-warning-container);
+	--color-error: var(--c-error);
+	--color-on-error: var(--c-on-error);
+	--color-error-container: var(--c-error-container);
+	--color-on-error-container: var(--c-on-error-container);
+	--color-violet-container: var(--c-violet-container);
+	--color-on-violet-container: var(--c-on-violet-container);
+	--color-petal: var(--c-petal);
+	--color-petal-soft: var(--c-petal-soft);
+}
+
+@theme {
+	--font-headline: 'Fraunces Variable', ui-serif, Georgia, serif;
+	--font-body: 'Nunito Sans Variable', ui-rounded, system-ui, sans-serif;
+
+	--text-display-lg: 36px;
+	--text-display-lg--line-height: 44px;
+	--text-display-lg--letter-spacing: -0.5px;
+	--text-display-lg--font-weight: 600;
+	--text-display-sm: 28px;
+	--text-display-sm--line-height: 36px;
+	--text-display-sm--letter-spacing: -0.25px;
+	--text-display-sm--font-weight: 600;
+	--text-headline-lg: 26px;
+	--text-headline-lg--line-height: 34px;
+	--text-headline-lg--letter-spacing: -0.25px;
+	--text-headline-lg--font-weight: 600;
+	--text-headline-md: 20px;
+	--text-headline-md--line-height: 28px;
+	--text-headline-md--letter-spacing: -0.1px;
+	--text-headline-md--font-weight: 600;
+	--text-title-md: 16px;
+	--text-title-md--line-height: 22px;
+	--text-title-md--font-weight: 600;
+	--text-body-lg: 15px;
+	--text-body-lg--line-height: 22px;
+	--text-body-md: 14px;
+	--text-body-md--line-height: 20px;
+	--text-body-sm: 12px;
+	--text-body-sm--line-height: 18px;
+	--text-body-sm--letter-spacing: 0.1px;
+	--text-label-lg: 14px;
+	--text-label-lg--line-height: 20px;
+	--text-label-lg--letter-spacing: 0.1px;
+	--text-label-lg--font-weight: 600;
+	--text-label-md: 13px;
+	--text-label-md--line-height: 18px;
+	--text-label-md--letter-spacing: 0.1px;
+	--text-label-md--font-weight: 600;
+	--text-label-sm: 11px;
+	--text-label-sm--line-height: 16px;
+	--text-label-sm--letter-spacing: 0.3px;
+	--text-label-sm--font-weight: 700;
+
+	--radius-sm: 6px;
+	--radius-cover: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-xl: 20px;
+
+	--shadow-card: 0 8px 24px -6px rgb(var(--c-shadow) / 0.07);
+	--shadow-cover: 0 6px 16px -4px rgb(var(--c-shadow) / 0.14);
+	--shadow-pop: 0 16px 40px -8px rgb(var(--c-shadow) / 0.18);
+
+	--ease-gentle: cubic-bezier(0.2, 0, 0, 1);
+	--animate-enter: enter 240ms var(--ease-gentle);
+
+	@keyframes enter {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+	body {
+		@apply bg-background font-body text-body-md text-on-background antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply font-headline text-balance;
+	}
+	:focus-visible {
+		outline: 2px solid var(--c-primary-deep);
+		outline-offset: 2px;
+	}
+	::selection {
+		background: var(--c-secondary);
+		color: var(--c-on-secondary);
+	}
+}
+
+@utility btn {
+	@apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 text-label-lg transition-colors duration-120 ease-out select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+	@apply btn bg-primary-deep text-on-primary-deep hover:bg-primary-deep/90;
+}
+
+@utility btn-soft {
+	@apply btn bg-primary-tint text-on-primary-tint hover:bg-secondary;
+}
+
+@utility btn-ghost {
+	@apply btn text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface;
+}
+
+@utility btn-outline {
+	@apply btn border border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low;
+}
+
+@utility btn-danger {
+	@apply btn bg-error text-on-error hover:bg-error/90;
+}
+
+@utility btn-icon {
+	@apply inline-flex size-10 items-center justify-center rounded-md text-on-surface-variant transition-colors duration-120 hover:bg-surface-container-low hover:text-on-surface disabled:opacity-50;
+}
+
+@utility input {
+	@apply block min-h-10 w-full rounded-md border border-outline-variant bg-surface px-3 py-2 text-body-md text-on-surface transition-colors duration-120 placeholder:text-on-surface-variant/70 hover:border-outline focus:border-primary-deep focus:outline-none aria-invalid:border-error;
+}
+
+@utility label {
+	@apply mb-1 block text-label-md text-on-surface-variant;
+}
+
+@utility card {
+	@apply rounded-lg border border-outline-variant bg-surface shadow-card;
+}
+
+@utility chip {
+	@apply inline-flex min-h-8 items-center gap-1.5 rounded-full border border-outline-variant bg-surface px-3 text-label-md text-on-surface-variant transition-colors duration-120 hover:bg-surface-container-low;
+}
+
+.chip[aria-pressed='true'],
+.chip[data-state='on'] {
+	@apply border-primary bg-primary-tint text-on-primary-tint;
+}
+
+@utility badge {
+	@apply inline-flex items-center rounded-full px-2 py-0.5 text-label-sm tabular-nums;
+}
+
+@utility page {
+	@apply mx-auto w-full max-w-6xl px-4 py-6 md:px-7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+		scroll-behavior: auto !important;
+	}
+}

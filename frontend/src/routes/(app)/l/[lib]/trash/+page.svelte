@@ -1,0 +1,180 @@
+<script lang="ts">
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import { untrack } from 'svelte';
+	import { api, client } from '#lib/api/client.ts';
+	import Alert from '#lib/components/Alert.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import { entityLabel, errorMessage, formatDateTime, formatLabel } from '#lib/i18n.ts';
+	import { canEdit } from '#lib/library.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from '#lib/toasts.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const lib = $derived(data.library);
+
+	// Collections shown in the trash, in this order.
+	const KINDS = [
+		['work', 'works'],
+		['edition', 'editions'],
+		['item', 'items'],
+		['creator', 'creators'],
+		['series', 'series'],
+		['person', 'people'],
+		['room', 'rooms'],
+		['bookcase', 'bookcases'],
+		['shelf', 'shelves']
+	] as const;
+	type Kind = (typeof KINDS)[number][0];
+
+	type Row = {
+		id: string;
+		deleted_at: string | null;
+		title?: string | null;
+		name?: string | null;
+		isbn13?: string | null;
+		format?: string;
+		work_ids?: string[];
+		edition_id?: string;
+		note?: string | null;
+	};
+	let rows = $state<Record<string, Row[]> | null>(null);
+	let error = $state('');
+	let busy = $state<string | null>(null);
+
+	async function load() {
+		try {
+			const lists = await Promise.all(
+				KINDS.map(([, coll]) =>
+					api(
+						client.GET(
+							`/api/v1/libraries/{library_id}/${coll}` as '/api/v1/libraries/{library_id}/works',
+							{
+								params: { path: { library_id: lib.id }, query: { deleted: true, limit: 500 } }
+							}
+						)
+					).then((p) => p.items as Row[])
+				)
+			);
+			rows = Object.fromEntries(KINDS.map(([kind], i) => [kind, lists[i]!]));
+		} catch (e) {
+			error = errorMessage(e);
+		}
+	}
+	$effect(() => {
+		void lib.id;
+		untrack(load);
+	});
+
+	// Editions and copies removed together with their book are restored with it, so they are
+	// not listed on their own.
+	const visible = $derived.by(() => {
+		if (!rows) return [];
+		const works = new Set(rows.work!.map((w) => w.id));
+		const editions = rows.edition!.filter(
+			(e) => !(e.work_ids ?? []).every((id) => works.has(id)) || !e.work_ids?.length
+		);
+		const editionIds = new Set(rows.edition!.map((e) => e.id));
+		const items = rows.item!.filter((i) => !editionIds.has(i.edition_id ?? ''));
+		const shown: Record<string, Row[]> = { ...rows, edition: editions, item: items };
+		return KINDS.map(([kind, coll]) => ({ kind, coll, rows: shown[kind]! })).filter(
+			(g) => g.rows.length
+		);
+	});
+
+	const label = (kind: Kind, r: Row) => {
+		if (kind === 'edition')
+			return [r.title, r.isbn13, r.format ? formatLabel(r.format) : null]
+				.filter(Boolean)
+				.join(' · ');
+		if (kind === 'item') return r.note || entityLabel('item');
+		return r.title ?? r.name ?? '';
+	};
+
+	// Undoing the deletion brings back everything removed in the same step (e.g. a book with
+	// its editions and copies); a plain restore is the fallback.
+	async function restore(coll: string, r: Row) {
+		busy = r.id;
+		try {
+			const path = { library_id: lib.id };
+			const hist = await api(
+				client.GET('/api/v1/libraries/{library_id}/history', {
+					params: { path, query: { entity_id: r.id, limit: 1 } }
+				})
+			);
+			const last = hist[0];
+			let done = false;
+			if (last && last.action === 'delete' && !last.reverted_by) {
+				done = await api(
+					client.POST('/api/v1/libraries/{library_id}/history/{group_id}/revert', {
+						params: { path: { ...path, group_id: last.group_id } }
+					})
+				).then(
+					() => true,
+					() => false
+				);
+			}
+			if (!done) {
+				await api(
+					client.POST(
+						`/api/v1/libraries/{library_id}/${coll}/{entity_id}/restore` as '/api/v1/libraries/{library_id}/works/{entity_id}/restore',
+						{
+							params: { path: { ...path, entity_id: r.id } }
+						}
+					)
+				);
+			}
+			toast(m.restored());
+			await load();
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		} finally {
+			busy = null;
+		}
+	}
+</script>
+
+<svelte:head><title>{m.nav_trash()} · Polica</title></svelte:head>
+
+<div class="page max-w-4xl">
+	<h1 class="mb-1 text-display-sm text-on-surface md:text-display-lg">{m.nav_trash()}</h1>
+	<p class="mb-5 text-body-md text-on-surface-variant">{m.trash_intro()}</p>
+
+	{#if error}
+		<Alert>{error}</Alert>
+	{:else if rows === null}
+		<Spinner />
+	{:else if visible.length === 0}
+		<EmptyState title={m.trash_empty()} />
+	{:else}
+		{#each visible as g (g.kind)}
+			<section class="mb-6">
+				<h2 class="mb-2 font-headline text-title-md text-on-surface">
+					{entityLabel(g.kind)} <span class="text-on-surface-variant">({g.rows.length})</span>
+				</h2>
+				<ul class="card divide-y divide-outline-variant">
+					{#each g.rows as r (r.id)}
+						<li class="flex items-center gap-3 px-4 py-3">
+							<div class="min-w-0 flex-1">
+								<div class="truncate text-body-lg text-on-surface">{label(g.kind, r)}</div>
+								<div class="text-body-sm text-on-surface-variant">
+									{m.deleted_at({ date: formatDateTime(r.deleted_at!) })}
+								</div>
+							</div>
+							{#if canEdit()}
+								<button
+									class="btn-outline min-h-9 px-3"
+									disabled={busy === r.id}
+									onclick={() => restore(g.coll, r)}
+								>
+									<RotateCcw size={15} aria-hidden="true" />{m.restore()}
+								</button>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/each}
+	{/if}
+</div>

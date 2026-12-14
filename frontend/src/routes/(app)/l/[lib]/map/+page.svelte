@@ -1,0 +1,381 @@
+<script lang="ts">
+	import DoorOpen from '@lucide/svelte/icons/door-open';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Plus from '@lucide/svelte/icons/plus';
+	import Trash from '@lucide/svelte/icons/trash';
+	import { page } from '$app/state';
+	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import Alert from '#lib/components/Alert.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import Flower from '#lib/components/Flower.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import { books, errorMessage } from '#lib/i18n.ts';
+	import { canEdit } from '#lib/library.svelte.ts';
+	import { getLocations } from '#lib/locations.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from '#lib/toasts.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const lib = $derived(data.library);
+	const highlighted = $derived(page.url.searchParams.get('shelf'));
+
+	let tree = $state<Schemas['LocationTree'] | null>(null);
+	let loadError = $state('');
+
+	async function load() {
+		try {
+			tree = await getLocations(lib.id);
+		} catch (e) {
+			loadError = errorMessage(e);
+		}
+	}
+	$effect(() => {
+		void lib.id;
+		void load();
+	});
+
+	// --- create / rename dialog
+	type Kind = 'room' | 'bookcase' | 'shelf';
+	let dialog = $state<{
+		open: boolean;
+		kind: Kind;
+		id: string | null;
+		parentId: string | null;
+		version: number;
+		name: string;
+		position: number;
+	}>({ open: false, kind: 'room', id: null, parentId: null, version: 0, name: '', position: 0 });
+	let dialogError = $state('');
+
+	const titles: Record<Kind, [() => string, () => string]> = {
+		room: [m.add_room, m.edit_room],
+		bookcase: [m.add_bookcase, m.edit_bookcase],
+		shelf: [m.add_shelf, m.edit_shelf]
+	};
+
+	function openCreate(kind: Kind, parentId: string | null, position: number, name = '') {
+		dialogError = '';
+		dialog = { open: true, kind, id: null, parentId, version: 0, name, position };
+	}
+	function openEdit(
+		kind: Kind,
+		node: { id: string; name: string; version: number; position: number }
+	) {
+		dialogError = '';
+		dialog = {
+			open: true,
+			kind,
+			id: node.id,
+			parentId: null,
+			version: node.version,
+			name: node.name,
+			position: node.position
+		};
+	}
+
+	async function save(e: SubmitEvent) {
+		e.preventDefault();
+		dialogError = '';
+		const path = { library_id: lib.id };
+		const name = dialog.name.trim();
+		try {
+			if (dialog.id) {
+				const ids = { ...path, entity_id: dialog.id };
+				const body = { name, version: dialog.version };
+				if (dialog.kind === 'room')
+					await api(
+						client.PATCH('/api/v1/libraries/{library_id}/rooms/{entity_id}', {
+							params: { path: ids },
+							body
+						})
+					);
+				else if (dialog.kind === 'bookcase')
+					await api(
+						client.PATCH('/api/v1/libraries/{library_id}/bookcases/{entity_id}', {
+							params: { path: ids },
+							body
+						})
+					);
+				else
+					await api(
+						client.PATCH('/api/v1/libraries/{library_id}/shelves/{entity_id}', {
+							params: { path: ids },
+							body
+						})
+					);
+			} else if (dialog.kind === 'room') {
+				await api(
+					client.POST('/api/v1/libraries/{library_id}/rooms', {
+						params: { path },
+						body: { name, position: dialog.position }
+					})
+				);
+			} else if (dialog.kind === 'bookcase') {
+				await api(
+					client.POST('/api/v1/libraries/{library_id}/bookcases', {
+						params: { path },
+						body: { name, room_id: dialog.parentId!, position: dialog.position }
+					})
+				);
+			} else {
+				await api(
+					client.POST('/api/v1/libraries/{library_id}/shelves', {
+						params: { path },
+						body: { name, bookcase_id: dialog.parentId!, position: dialog.position }
+					})
+				);
+			}
+			dialog.open = false;
+			await load();
+		} catch (err) {
+			dialogError = errorMessage(err);
+		}
+	}
+
+	async function remove(kind: Kind, id: string, version: number) {
+		const ids = { library_id: lib.id, entity_id: id };
+		const query = { version };
+		try {
+			if (kind === 'room')
+				await api(
+					client.DELETE('/api/v1/libraries/{library_id}/rooms/{entity_id}', {
+						params: { path: ids, query }
+					})
+				);
+			else if (kind === 'bookcase')
+				await api(
+					client.DELETE('/api/v1/libraries/{library_id}/bookcases/{entity_id}', {
+						params: { path: ids, query }
+					})
+				);
+			else
+				await api(
+					client.DELETE('/api/v1/libraries/{library_id}/shelves/{entity_id}', {
+						params: { path: ids, query }
+					})
+				);
+			await load();
+			toast(m.moved_to_trash({ count: 1 }));
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
+	const maxCount = $derived(
+		Math.max(
+			1,
+			...(tree?.rooms ?? []).flatMap((r) =>
+				r.bookcases.flatMap((b) => b.shelves.map((s) => s.item_count))
+			)
+		)
+	);
+
+	$effect(() => {
+		if (tree && highlighted) {
+			document
+				.getElementById(`shelf-${highlighted}`)
+				?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+		}
+	});
+</script>
+
+<svelte:head><title>{m.map_title()} · Polica</title></svelte:head>
+
+<div class="page">
+	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+		<div>
+			<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.map_title()}</h1>
+			{#if tree && tree.unplaced_items > 0}
+				<a
+					class="mt-1 inline-block text-body-md text-primary-deep hover:underline"
+					href="/l/{lib.id}?unplaced=1"
+				>
+					{m.unplaced_count({ count: tree.unplaced_items })}
+				</a>
+			{/if}
+		</div>
+		{#if canEdit()}
+			<button class="btn-primary" onclick={() => openCreate('room', null, tree?.rooms.length ?? 0)}>
+				<Plus size={18} aria-hidden="true" />{m.add_room()}
+			</button>
+		{/if}
+	</div>
+
+	{#if loadError}
+		<Alert>{loadError}</Alert>
+	{:else if !tree}
+		<Spinner />
+	{:else if tree.rooms.length === 0}
+		<EmptyState title={m.map_empty()} text={m.map_empty_text()}>
+			{#if canEdit()}
+				<button class="btn-primary" onclick={() => openCreate('room', null, 0)}>
+					{m.add_room()}
+				</button>
+			{/if}
+		</EmptyState>
+	{:else}
+		<div class="flex flex-col gap-6">
+			{#each tree.rooms as room (room.id)}
+				<section class="card p-5" aria-labelledby="room-{room.id}">
+					<div class="mb-4 flex items-center gap-3">
+						<DoorOpen size={20} class="text-primary-deep" aria-hidden="true" />
+						<h2 id="room-{room.id}" class="text-headline-md">
+							<a class="hover:underline" href="/l/{lib.id}?room={room.id}">{room.name}</a>
+						</h2>
+						{#if canEdit()}
+							<span class="ml-auto flex gap-1">
+								<button
+									class="btn-ghost min-h-8 px-2 text-label-md"
+									onclick={() =>
+										openCreate(
+											'bookcase',
+											room.id,
+											room.bookcases.length,
+											m.bookcase_default({ n: room.bookcases.length + 1 })
+										)}
+								>
+									<Plus size={16} aria-hidden="true" />{m.add_bookcase()}
+								</button>
+								<button
+									class="btn-icon size-8"
+									aria-label={m.edit_room()}
+									onclick={() => openEdit('room', room)}
+								>
+									<Pencil size={15} />
+								</button>
+								<button
+									class="btn-icon size-8"
+									aria-label={m.delete_room()}
+									onclick={() => remove('room', room.id, room.version)}
+								>
+									<Trash size={15} />
+								</button>
+							</span>
+						{/if}
+					</div>
+
+					{#if room.bookcases.length === 0}
+						<p class="text-body-md text-on-surface-variant">{m.room_empty()}</p>
+					{:else}
+						<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+							{#each room.bookcases as bc (bc.id)}
+								<div class="rounded-lg border border-outline-variant bg-surface-container-low p-3">
+									<div class="mb-2 flex items-center gap-2">
+										<h3 class="font-headline text-title-md">{bc.name}</h3>
+										{#if canEdit()}
+											<span class="ml-auto flex">
+												<button
+													class="btn-icon size-8"
+													aria-label={m.add_shelf()}
+													onclick={() =>
+														openCreate(
+															'shelf',
+															bc.id,
+															bc.shelves.length,
+															m.shelf_default({ n: bc.shelves.length + 1 })
+														)}
+												>
+													<Plus size={15} />
+												</button>
+												<button
+													class="btn-icon size-8"
+													aria-label={m.edit_bookcase()}
+													onclick={() => openEdit('bookcase', bc)}
+												>
+													<Pencil size={15} />
+												</button>
+												<button
+													class="btn-icon size-8"
+													aria-label={m.delete_bookcase()}
+													onclick={() => remove('bookcase', bc.id, bc.version)}
+												>
+													<Trash size={15} />
+												</button>
+											</span>
+										{/if}
+									</div>
+									<!-- the bookcase: shelves from top to bottom -->
+									<div
+										class="flex flex-col gap-1.5 rounded-md border-x-4 border-t-4 border-b-8 border-secondary bg-surface p-1.5"
+									>
+										{#each bc.shelves as s (s.id)}
+											<div
+												id="shelf-{s.id}"
+												class="group flex items-center gap-2 rounded-sm border-b-2 border-secondary px-2 py-1.5 transition-colors duration-120 {highlighted ===
+												s.id
+													? 'bg-warning-container ring-2 ring-accent'
+													: 'hover:bg-primary-tint'}"
+											>
+												<a
+													class="flex min-w-0 flex-1 items-center gap-2"
+													href="/l/{lib.id}?shelf={s.id}"
+												>
+													<span class="w-20 shrink-0 truncate text-label-md text-on-surface">
+														{s.name}
+													</span>
+													<span
+														class="flex h-4 flex-1 items-end gap-px overflow-hidden"
+														aria-hidden="true"
+													>
+														{#each Array.from( { length: Math.min(24, Math.ceil((s.item_count / maxCount) * 24)) } ) as _, i (i)}
+															<span
+																class="w-1.5 rounded-t-[2px] bg-primary"
+																style="height: {60 + ((i * 37) % 40)}%"
+															></span>
+														{/each}
+													</span>
+													<span class="shrink-0 text-body-sm text-on-surface-variant tabular-nums">
+														{books(s.item_count)}
+													</span>
+												</a>
+												{#if highlighted === s.id}<Flower size={16} />{/if}
+												{#if canEdit()}
+													<span
+														class="flex opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+													>
+														<button
+															class="btn-icon size-7"
+															aria-label={m.edit_shelf()}
+															onclick={() => openEdit('shelf', s)}
+														>
+															<Pencil size={13} />
+														</button>
+														<button
+															class="btn-icon size-7"
+															aria-label={m.delete_shelf()}
+															onclick={() => remove('shelf', s.id, s.version)}
+														>
+															<Trash size={13} />
+														</button>
+													</span>
+												{/if}
+											</div>
+										{:else}
+											<p class="p-2 text-body-sm text-on-surface-variant">{m.bookcase_empty()}</p>
+										{/each}
+									</div>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</section>
+			{/each}
+		</div>
+	{/if}
+</div>
+
+<Modal bind:open={dialog.open} title={titles[dialog.kind][dialog.id ? 1 : 0]()}>
+	<form id="loc-form" onsubmit={save} class="flex flex-col gap-4">
+		{#if dialogError}<Alert>{dialogError}</Alert>{/if}
+		<div>
+			<label class="label" for="loc-name">{m.field_name()}</label>
+			<input id="loc-name" class="input" required maxlength="200" bind:value={dialog.name} />
+		</div>
+	</form>
+	{#snippet footer()}
+		<button class="btn-ghost" onclick={() => (dialog.open = false)}>{m.cancel()}</button>
+		<button class="btn-primary" type="submit" form="loc-form">{m.save()}</button>
+	{/snippet}
+</Modal>

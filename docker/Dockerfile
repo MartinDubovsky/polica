@@ -3,6 +3,7 @@
 #   docker build -f docker/Dockerfile -t polica .
 
 ARG PYTHON_IMAGE=python:3.13-slim-bookworm
+ARG NODE_IMAGE=node:22-bookworm-slim
 
 # --- Python dependencies -----------------------------------------------------
 FROM ${PYTHON_IMAGE} AS python-deps
@@ -16,6 +17,23 @@ WORKDIR /src
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev --no-install-project
+
+# --- OpenAPI schema (input for the typed frontend client) -------------------
+FROM python-deps AS openapi
+ENV PATH=/opt/venv/bin:$PATH
+COPY backend/alembic.ini ./
+COPY backend/polica ./polica
+RUN python -m polica.openapi /openapi.json
+
+# --- Frontend (static SPA) ---------------------------------------------------
+FROM ${NODE_IMAGE} AS frontend
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund
+COPY frontend/ ./
+COPY --from=openapi /openapi.json src/lib/api/openapi.json
+RUN npm run api:types && npm run build
 
 # --- Runtime -----------------------------------------------------------------
 FROM ${PYTHON_IMAGE} AS runtime
@@ -34,11 +52,13 @@ WORKDIR /app
 COPY backend/alembic.ini ./
 COPY backend/polica ./polica
 COPY changelog ./changelog
+COPY --from=frontend /src/frontend/build ./static
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    POLICA_VERSION=${POLICA_VERSION}
+    POLICA_VERSION=${POLICA_VERSION} \
+    POLICA_STATIC_DIR=/app/static
 
 USER polica
 EXPOSE 8000

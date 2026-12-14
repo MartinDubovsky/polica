@@ -1,0 +1,304 @@
+<script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
+	import PenLine from '@lucide/svelte/icons/pen-line';
+	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
+	import Search from '@lucide/svelte/icons/search';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import Alert from '#lib/components/Alert.svelte';
+	import BookForm from '#lib/components/BookForm.svelte';
+	import EmptyState from '#lib/components/EmptyState.svelte';
+	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import { copies, errorMessage } from '#lib/i18n.ts';
+	import { canEdit } from '#lib/library.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from '#lib/toasts.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const lib = $derived(data.library);
+
+	type Mode = 'scan' | 'search' | 'manual';
+	let mode = $state<Mode>(page.url.searchParams.get('scan') ? 'scan' : 'search');
+
+	// the book being added: metadata (or an empty form) + "do we have it?" result
+	let candidate = $state<{ meta: Schemas['BookMetadata'] | null; key: number } | null>(null);
+	let holdings = $state<Schemas['HoldingOut'][]>([]);
+	let looking = $state(false);
+	let error = $state('');
+	let isbnInput = $state('');
+	let lastAdded = $state<{ workId: string; title: string } | null>(null);
+	let key = 0;
+
+	async function lookupIsbn(isbn: string) {
+		error = '';
+		looking = true;
+		candidate = null;
+		holdings = [];
+		try {
+			const path = { library_id: lib.id, isbn };
+			const [have, meta] = await Promise.all([
+				api(
+					client.GET('/api/v1/libraries/{library_id}/holdings/isbn/{isbn}', { params: { path } })
+				),
+				api(
+					client.GET('/api/v1/libraries/{library_id}/metadata/isbn/{isbn}', { params: { path } })
+				).catch(() => null)
+			]);
+			holdings = have;
+			candidate = { meta: meta ?? emptyMeta(isbn), key: ++key };
+			if (!meta) error = m.isbn_not_found();
+		} catch (e) {
+			error = errorMessage(e);
+		} finally {
+			looking = false;
+		}
+	}
+
+	/** Blank metadata for a book entered by hand. */
+	function emptyMeta(isbn13: string | null = null): Schemas['BookMetadata'] {
+		return {
+			source: 'manual',
+			isbn13,
+			isbn10: null,
+			title: null,
+			subtitle: null,
+			authors: [],
+			publisher: null,
+			published_year: null,
+			language: null,
+			page_count: null,
+			description: null,
+			subjects: [],
+			cover_urls: [],
+			external_ids: {},
+			links: []
+		};
+	}
+
+	// search by title / author in external sources
+	let q = $state('');
+	let results = $state<Schemas['BookMetadata'][] | null>(null);
+	async function searchMeta(e: SubmitEvent) {
+		e.preventDefault();
+		if (q.trim().length < 2) return;
+		error = '';
+		looking = true;
+		results = null;
+		try {
+			results = await api(
+				client.GET('/api/v1/libraries/{library_id}/metadata/search', {
+					params: { path: { library_id: lib.id }, query: { q: q.trim() } }
+				})
+			);
+		} catch (err) {
+			error = errorMessage(err);
+		} finally {
+			looking = false;
+		}
+	}
+
+	async function pick(meta: Schemas['BookMetadata']) {
+		if (meta.isbn13) {
+			const have = await api(
+				client.GET('/api/v1/libraries/{library_id}/holdings/isbn/{isbn}', {
+					params: { path: { library_id: lib.id, isbn: meta.isbn13 } }
+				})
+			).catch(() => []);
+			holdings = have;
+		} else holdings = [];
+		candidate = { meta, key: ++key };
+	}
+
+	function added(result: Schemas['AddedBook'], title: string) {
+		const undo = async () => {
+			try {
+				await api(
+					client.POST('/api/v1/libraries/{library_id}/history/{group_id}/revert', {
+						params: { path: { library_id: lib.id, group_id: result.group_id } }
+					})
+				);
+				toast(m.undone());
+				lastAdded = null;
+			} catch (e) {
+				toast(errorMessage(e), { tone: 'error' });
+			}
+		};
+		toast(m.book_added({ title }), { action: { label: m.undo(), run: undo } });
+		if (mode === 'scan') {
+			// keep scanning: the next book follows
+			lastAdded = { workId: result.work_id, title };
+			candidate = null;
+			holdings = [];
+			isbnInput = '';
+		} else {
+			void goto(`/l/${lib.id}/works/${result.work_id}`);
+		}
+	}
+
+	function setMode(next: Mode) {
+		mode = next;
+		error = '';
+		results = null;
+		holdings = [];
+		candidate = next === 'manual' ? { meta: null, key: ++key } : null;
+	}
+
+	const tabs: { mode: Mode; label: () => string; icon: typeof Search }[] = [
+		{ mode: 'scan', label: m.add_mode_scan, icon: ScanBarcode },
+		{ mode: 'search', label: m.add_mode_search, icon: Search },
+		{ mode: 'manual', label: m.add_mode_manual, icon: PenLine }
+	];
+</script>
+
+<svelte:head><title>{m.add_book()} · Polica</title></svelte:head>
+
+<div class="page max-w-4xl">
+	<h1 class="mb-5 text-display-sm text-on-surface md:text-display-lg">{m.add_book()}</h1>
+
+	{#if !canEdit()}
+		<Alert>{m.error_forbidden()}</Alert>
+	{:else}
+		<div class="mb-6 flex flex-wrap gap-2" role="tablist" aria-label={m.add_book()}>
+			{#each tabs as t (t.mode)}
+				{@const Icon = t.icon}
+				<button
+					role="tab"
+					aria-selected={mode === t.mode}
+					class="chip min-h-10 px-4 text-label-lg"
+					data-state={mode === t.mode ? 'on' : 'off'}
+					onclick={() => setMode(t.mode)}
+				>
+					<Icon size={18} aria-hidden="true" />{t.label()}
+				</button>
+			{/each}
+		</div>
+
+		{#if mode === 'scan'}
+			<div class="mb-6 grid gap-4 md:grid-cols-2">
+				<IsbnScanner paused={looking || candidate !== null} ondetect={(isbn) => lookupIsbn(isbn)} />
+				<div class="flex flex-col gap-3">
+					<form
+						class="flex gap-2"
+						onsubmit={(e) => {
+							e.preventDefault();
+							if (isbnInput.trim()) void lookupIsbn(isbnInput.trim());
+						}}
+					>
+						<label class="sr-only" for="isbn-input">ISBN</label>
+						<input
+							id="isbn-input"
+							class="input"
+							inputmode="numeric"
+							placeholder={m.isbn_placeholder()}
+							bind:value={isbnInput}
+						/>
+						<button class="btn-primary" type="submit">{m.look_up()}</button>
+					</form>
+					<p class="text-body-sm text-on-surface-variant">{m.scan_explain()}</p>
+					{#if lastAdded}
+						<div
+							class="flex items-center gap-2 rounded-md bg-success-container px-3 py-2 text-body-md text-on-success-container"
+						>
+							<Check size={18} aria-hidden="true" />
+							<span class="min-w-0 flex-1 truncate">
+								{m.book_added({ title: lastAdded.title })}
+							</span>
+							<a class="underline" href="/l/{lib.id}/works/{lastAdded.workId}">{m.open()}</a>
+						</div>
+					{/if}
+				</div>
+			</div>
+		{:else if mode === 'search' && !candidate}
+			<form class="mb-6 flex gap-2" role="search" onsubmit={searchMeta}>
+				<label class="sr-only" for="meta-q">{m.add_mode_search()}</label>
+				<input id="meta-q" class="input" placeholder={m.meta_search_placeholder()} bind:value={q} />
+				<button class="btn-primary" type="submit">{m.search()}</button>
+			</form>
+		{/if}
+
+		{#if error}<div class="mb-4"><Alert tone="warning">{error}</Alert></div>{/if}
+
+		{#if looking}
+			<Spinner />
+		{:else if mode === 'search' && !candidate && results}
+			{#if results.length === 0}
+				<EmptyState title={m.no_results()} text={m.meta_no_results()}>
+					<button class="btn-outline" onclick={() => setMode('manual')}>
+						{m.add_mode_manual()}
+					</button>
+				</EmptyState>
+			{:else}
+				<ul class="flex flex-col gap-2">
+					{#each results as r, i (i)}
+						<li>
+							<button
+								class="card flex w-full items-center gap-4 p-3 text-left transition-colors duration-120 hover:bg-surface-container-low"
+								onclick={() => pick(r)}
+							>
+								{#if r.cover_urls[0]}
+									<img
+										src="/api/v1/libraries/{lib.id}/metadata/cover?url={encodeURIComponent(
+											r.cover_urls[0]
+										)}"
+										alt=""
+										loading="lazy"
+										class="aspect-[2/3] w-12 rounded-sm object-cover"
+									/>
+								{:else}
+									<div class="aspect-[2/3] w-12 rounded-sm bg-primary-tint"></div>
+								{/if}
+								<div class="min-w-0">
+									<div class="truncate font-headline text-title-md">{r.title}</div>
+									<div class="truncate text-body-sm text-on-surface-variant">
+										{[r.authors.join(', '), r.publisher, r.published_year]
+											.filter(Boolean)
+											.join(' · ')}
+									</div>
+									{#if r.isbn13}<div class="text-body-sm text-on-surface-variant tabular-nums">
+											ISBN {r.isbn13}
+										</div>{/if}
+								</div>
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{/if}
+
+		{#if holdings.length > 0}
+			<div class="mb-6">
+				<Alert tone="info">
+					<p class="text-label-lg">{m.already_have()}</p>
+					<ul class="mt-1">
+						{#each holdings as h (h.work.id)}
+							<li>
+								<a class="underline" href="/l/{lib.id}/works/{h.work.id}">{h.work.title}</a>
+								· {copies(h.items.length)}
+							</li>
+						{/each}
+					</ul>
+					<p class="mt-1 text-body-sm">{m.already_have_hint()}</p>
+				</Alert>
+			</div>
+		{/if}
+
+		{#if candidate}
+			{#key candidate.key}
+				<div class="card p-5 animate-enter">
+					<div class="mb-4 flex items-center justify-between gap-2">
+						<h2 class="text-headline-md">{m.check_and_add()}</h2>
+						{#if mode !== 'manual'}
+							<button class="btn-ghost" onclick={() => ((candidate = null), (holdings = []))}>
+								{m.cancel()}
+							</button>
+						{/if}
+					</div>
+					<BookForm libraryId={lib.id} meta={candidate.meta} onadded={added} />
+				</div>
+			{/key}
+		{/if}
+	{/if}
+</div>

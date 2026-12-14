@@ -1,16 +1,20 @@
 """Application factory."""
 
+import base64
+import hashlib
 import logging
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from polica import migrate
-from polica.api import auth, catalog, entities, errors, libraries, middleware, system
+from polica.api import auth, browse, catalog, entities, errors, libraries, middleware, system
 from polica.api.deps import AppState
 from polica.api.errors import error_body
 from polica.config import Settings, get_settings
@@ -62,6 +66,7 @@ def create_app(
     api.include_router(auth.invites)
     api.include_router(libraries.router)
     api.include_router(catalog.router)
+    api.include_router(browse.router)
     for router in entities.all_routers():
         api.include_router(router)
 
@@ -79,14 +84,38 @@ def create_app(
     return app
 
 
+class _Assets(StaticFiles):
+    """Built assets; files under ``immutable/`` have hashed names and never change."""
+
+    def file_response(self, full_path: Any, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(full_path, *args, **kwargs)
+        if "/immutable/" in str(full_path).replace("\\", "/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
+_INLINE_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.DOTALL | re.I)
+
+
+def spa_csp(html: str) -> str:
+    """CSP for the SPA page: allow exactly its inline bootstrap scripts, by hash."""
+    hashes = [
+        "'sha256-" + base64.b64encode(hashlib.sha256(m.encode()).digest()).decode() + "'"
+        for m in _INLINE_SCRIPT.findall(html)
+    ]
+    return middleware.CSP.replace("script-src 'self'", " ".join(["script-src 'self'", *hashes]))
+
+
 def _mount_frontend(app: FastAPI, static_dir: Path) -> None:
     """Serve the built SPA; unknown paths fall back to index.html (client routing)."""
-    index = static_dir / "index.html"
-    app.mount("/_app", StaticFiles(directory=static_dir / "_app", check_dir=False), name="assets")
+    index_html = (static_dir / "index.html").read_text(encoding="utf-8")
+    index_headers = {"Cache-Control": "no-cache", "Content-Security-Policy": spa_csp(index_html)}
+    root = static_dir.resolve()
+    app.mount("/_app", _Assets(directory=static_dir / "_app", check_dir=False), name="assets")
 
     @app.get("/{path:path}", include_in_schema=False)
-    def spa(path: str) -> FileResponse:
+    def spa(path: str) -> Response:
         candidate = (static_dir / path).resolve()
-        if path and candidate.is_file() and candidate.is_relative_to(static_dir.resolve()):
+        if path and candidate.is_file() and candidate.is_relative_to(root):
             return FileResponse(candidate)
-        return FileResponse(index, headers={"Cache-Control": "no-cache"})
+        return HTMLResponse(index_html, headers=index_headers)

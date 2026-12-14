@@ -271,3 +271,22 @@ def test_cover_from_disallowed_host_is_ignored(
     )
     assert r.status_code == 201
     assert not upstream.requests
+
+
+def test_cover_preview(
+    admin: Client, library: str, upstream: FakeUpstream, outsider: Client
+) -> None:
+    upstream.add(
+        "covers.openlibrary.org",
+        lambda r: httpx.Response(200, content=_jpeg(), headers={"content-type": "image/jpeg"}),
+    )
+    url = "https://covers.openlibrary.org/b/isbn/9788055604107-L.jpg"
+    r = admin.get(_url(library, "metadata/cover"), params={"url": url})
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"] == "image/webp"
+    img = Image.open(io.BytesIO(r.content))
+    assert max(img.size) <= 400
+
+    r = admin.get(_url(library, "metadata/cover"), params={"url": "https://evil.example/x.jpg"})
+    assert r.status_code == 422
+    assert outsider.get(_url(library, "metadata/cover"), params={"url": url}).status_code == 404

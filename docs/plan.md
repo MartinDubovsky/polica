@@ -79,6 +79,11 @@ Princípy:
 | 2026-12-14 | Jednorazové importy existujúcich rodinných dát **cez MCP, nie kódom v aplikácii** | Aplikácia ostáva všeobecná |
 | 2026-12-14 | **Changelog v štyroch jazykoch** (SK, EN, DE, ES) – `changelog/<jazyk>.md` | Zobrazuje sa v aplikácii v jazyku používateľa; test kontroluje, že všetky jazyky majú rovnaké verzie |
 | 2026-12-14 | Dizajn z Google Stitch: dizajnový systém „Forget-Me-Not“ (Fraunces + Nunito Sans, pastelová modrá) | Podklady v `docs/design/` |
+| 2026-12-14 | Frontend na **SvelteKit 3 / Svelte 5 / Vite 8**, ikony **Lucide**, písma priamo v aplikácii (bez CDN) | Aktuálne verzie bez známych zraniteľností; žiadne požiadavky na cudzie servery |
+| 2026-12-14 | Prehliadanie cez jeden endpoint `/browse` – filtrovanie, triedenie a stránkovanie na serveri; hľadanie zatiaľ bez diakritiky cez LIKE, **FTS5 v M3** | Plynulé aj pri desiatkach tisíc kníh |
+| 2026-12-14 | Náhľady obálok z externých zdrojov idú **cez server** (prekódované do WebP) | Prísne CSP nepovolí obrázky z cudzích domén; prehliadač nekontaktuje tretie strany |
+| 2026-12-14 | CSP pre SPA s **hashmi inline skriptov** (bez `unsafe-inline` pre skripty) | |
+| 2026-12-14 | Rozhranie **tyká** (SK „ty“, DE „du“, ES „tú“) | Domáca aplikácia; jednotný tón |
 
 ## 3. Architektúra a technológie
 
@@ -136,7 +141,9 @@ Princípy:
 | Dlhé zoznamy | virtualizácia (TanStack Virtual) | |
 | Preklady | Paraglide JS | Typovo bezpečné, SK/EN/DE/ES |
 | Grafy | LayerChart | |
-| Skenovanie ISBN | BarcodeDetector API, záloha zxing-wasm | |
+| Skenovanie ISBN | BarcodeDetector API, záloha zxing-wasm | Záloha neskôr; bez podpory sa ISBN zadá ručne |
+| Ikony | Lucide (`@lucide/svelte`) | Importujú sa jednotlivo |
+| E2E testy | Playwright proti reálnemu backendu | Desktop aj mobil |
 | Etapa 2 | foliate-js (EPUB), pdf.js (PDF), HTML5 audio + Media Session API | |
 
 ## 4. Doménový model

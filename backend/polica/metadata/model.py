@@ -1,6 +1,6 @@
 """Normalized book metadata returned by providers."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # MARC language codes used by Open Library → ISO 639-1
 MARC_TO_ISO = {
@@ -32,6 +32,9 @@ MARC_TO_ISO = {
 
 
 class BookMetadata(BaseModel):
+    # Responses always contain every field, so clients need no undefined checks.
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
     source: str
     isbn13: str | None = None
     isbn10: str | None = None

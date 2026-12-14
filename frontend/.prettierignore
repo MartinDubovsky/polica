@@ -1,0 +1,8 @@
+node_modules
+.svelte-kit
+build
+src/lib/paraglide
+src/lib/api/openapi.json
+src/lib/api/schema.d.ts
+package-lock.json
+messages

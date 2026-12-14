@@ -47,9 +47,10 @@ def _camel(name: str) -> str:
 
 
 def out_model(spec: EntitySpec) -> type[BaseModel]:
+    """Response model: every field of the record, always present (null when empty)."""
     fields: dict[str, Any] = {}
-    for name, f in spec.update_schema.model_fields.items():
-        fields[name] = (f.annotation, None)
+    for name, f in spec.create_schema.model_fields.items():
+        fields[name] = (f.annotation, ...)
     return create_model(f"{_camel(spec.name)}Out", __base__=Meta, **fields)
 
 

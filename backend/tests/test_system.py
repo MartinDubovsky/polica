@@ -1,5 +1,12 @@
+import base64
+import hashlib
 from collections.abc import Callable
+from pathlib import Path
+from typing import Any
 
+from fastapi.testclient import TestClient
+
+from polica.app import create_app
 from tests.conftest import Client
 
 
@@ -38,3 +45,29 @@ def test_unknown_api_path(client_factory: Callable[[], Client]) -> None:
 
 def test_api_docs_hidden_by_default(client_factory: Callable[[], Client]) -> None:
     assert client_factory().get("/api/docs").status_code == 404
+
+
+def test_spa_serving(settings: Any, upstream: Any, tmp_path: Path) -> None:
+    static = tmp_path / "static"
+    (static / "_app" / "immutable").mkdir(parents=True)
+    script = "\n\t\t\tstart();\n\t\t"
+    (static / "index.html").write_text(f"<html><script>{script}</script></html>")
+    (static / "_app" / "immutable" / "app.js").write_text("export {}")
+    (static / "robots.txt").write_text("User-agent: *")
+    (tmp_path / "secret.txt").write_text("nope")
+    settings.static_dir = static
+    http = TestClient(create_app(settings))
+
+    r = http.get("/library/123")  # client-side route
+    assert r.status_code == 200
+    assert "start();" in r.text
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    assert f"script-src 'self' 'sha256-{digest}'" in r.headers["content-security-policy"]
+    assert r.headers["cache-control"] == "no-cache"
+
+    r = http.get("/_app/immutable/app.js")
+    assert r.status_code == 200
+    assert "immutable" in r.headers["cache-control"]
+    assert http.get("/robots.txt").text == "User-agent: *"
+    assert "nope" not in http.get("/..%2Fsecret.txt").text
+    assert http.get("/api/v1/nothing").json()["error"]["code"] == "not_found"

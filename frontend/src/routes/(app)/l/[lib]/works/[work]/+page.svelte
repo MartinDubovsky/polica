@@ -1,0 +1,459 @@
+<script lang="ts">
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Bookmark from '@lucide/svelte/icons/bookmark';
+	import ClockFading from '@lucide/svelte/icons/clock-fading';
+	import MapPin from '@lucide/svelte/icons/map-pin';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Plus from '@lucide/svelte/icons/plus';
+	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
+	import Trash from '@lucide/svelte/icons/trash';
+	import { goto, invalidate } from '$app/navigation';
+	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import Confirm from '#lib/components/Confirm.svelte';
+	import Cover from '#lib/components/Cover.svelte';
+	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
+	import ItemEdit from '#lib/components/detail/ItemEdit.svelte';
+	import WorkEdit from '#lib/components/detail/WorkEdit.svelte';
+	import FormatIcon from '#lib/components/FormatIcon.svelte';
+	import {
+		audienceLabel,
+		conditionLabel,
+		errorMessage,
+		formatDate,
+		formatLabel,
+		ownershipLabel,
+		workRoleLabel
+	} from '#lib/i18n.ts';
+	import { canEdit } from '#lib/library.svelte.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { toast } from '#lib/toasts.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const lib = $derived(data.library);
+	const d = $derived(data.detail);
+	const w = $derived(d.work);
+
+	const creator = (id: string) => d.creators.find((c) => c.id === id)?.name ?? '?';
+	const authors = $derived((w.contributors ?? []).filter((c) => c.role === 'author'));
+	const others = $derived((w.contributors ?? []).filter((c) => c.role !== 'author'));
+	const cover = $derived(d.editions.find((e) => e.cover_id)?.cover_id ?? null);
+	const shelfPath = (id: string | null | undefined) => {
+		const s = d.shelves.find((x) => x.shelf_id === id);
+		return s ? `${s.room} › ${s.bookcase} › ${s.shelf}` : null;
+	};
+	const itemsOf = (editionId: string) => d.items.filter((i) => i.edition_id === editionId);
+
+	const reload = () => invalidate('app:work');
+
+	// dialogs
+	let editWork = $state(false);
+	let editionDialog = $state<{ open: boolean; edition: Schemas['EditionOut'] | null }>({
+		open: false,
+		edition: null
+	});
+	let itemDialog = $state<{
+		open: boolean;
+		editionId: string;
+		digital: boolean;
+		item: Schemas['ItemOut'] | null;
+	}>({
+		open: false,
+		editionId: '',
+		digital: false,
+		item: null
+	});
+	let confirmDelete = $state(false);
+
+	async function remove(
+		path:
+			| '/api/v1/libraries/{library_id}/editions/{entity_id}'
+			| '/api/v1/libraries/{library_id}/items/{entity_id}',
+		restorePath:
+			| '/api/v1/libraries/{library_id}/editions/{entity_id}/restore'
+			| '/api/v1/libraries/{library_id}/items/{entity_id}/restore',
+		id: string,
+		version: number
+	) {
+		const ids = { library_id: lib.id, entity_id: id };
+		try {
+			await api(client.DELETE(path, { params: { path: ids, query: { version, cascade: true } } }));
+			await reload();
+			toast(m.moved_to_trash({ count: 1 }), {
+				action: {
+					label: m.undo(),
+					run: async () => {
+						await api(client.POST(restorePath, { params: { path: ids } }));
+						await reload();
+					}
+				}
+			});
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
+	async function deleteWork() {
+		const ids = { library_id: lib.id, entity_id: w.id };
+		await api(
+			client.DELETE('/api/v1/libraries/{library_id}/works/{entity_id}', {
+				params: { path: ids, query: { version: w.version, cascade: true } }
+			})
+		);
+		toast(m.book_trashed({ title: w.title }), {
+			action: {
+				label: m.undo(),
+				run: async () => {
+					await api(
+						client.POST('/api/v1/libraries/{library_id}/works/{entity_id}/restore', {
+							params: { path: ids }
+						})
+					);
+					await goto(`/l/${lib.id}/works/${w.id}`);
+				}
+			}
+		});
+		await goto(`/l/${lib.id}`);
+	}
+
+	// wishes of the signed-in person for this book
+	let me = $state<Schemas['PersonOut'] | null>(null);
+	let wishes = $state<Schemas['WishOut'][]>([]);
+	$effect(() => {
+		const path = { library_id: lib.id };
+		void w.id;
+		Promise.all([
+			api(client.GET('/api/v1/libraries/{library_id}/people/me', { params: { path } })),
+			api(
+				client.GET('/api/v1/libraries/{library_id}/wishes', {
+					params: { path, query: { limit: 500 } }
+				})
+			)
+		])
+			.then(([p, page]) => {
+				me = p;
+				wishes = page.items.filter((x) => x.work_id === w.id && x.person_id === p?.id);
+			})
+			.catch(() => {});
+	});
+	const wish = (kind: 'read' | 'buy') => wishes.find((x) => x.kind === kind);
+
+	async function toggleWish(kind: 'read' | 'buy') {
+		if (!me) return;
+		const path = { library_id: lib.id };
+		try {
+			const existing = wish(kind);
+			if (existing) {
+				await api(
+					client.DELETE('/api/v1/libraries/{library_id}/wishes/{entity_id}', {
+						params: { path: { ...path, entity_id: existing.id } }
+					})
+				);
+				wishes = wishes.filter((x) => x.id !== existing.id);
+			} else {
+				const created = await api(
+					client.POST('/api/v1/libraries/{library_id}/wishes', {
+						params: { path },
+						body: { person_id: me.id, work_id: w.id, kind }
+					})
+				);
+				wishes = [...wishes, created];
+				toast(kind === 'read' ? m.wish_read_added() : m.wish_buy_added());
+			}
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
+
+	const duration = (s: number | null | undefined) =>
+		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
+</script>
+
+<svelte:head><title>{w.title} · Polica</title></svelte:head>
+
+<div class="page">
+	<a
+		href="/l/{lib.id}"
+		class="btn-ghost -ml-3 mb-4 px-3"
+		onclick={(e) => {
+			if (history.length > 1) {
+				e.preventDefault();
+				history.back();
+			}
+		}}
+	>
+		<ArrowLeft size={18} aria-hidden="true" />{m.back_to_library()}
+	</a>
+
+	<div class="grid gap-8 md:grid-cols-[220px_1fr]">
+		<div class="mx-auto w-44 md:w-full">
+			<Cover libraryId={lib.id} coverId={cover} title={w.title ?? ''} size="full" />
+		</div>
+
+		<div class="min-w-0">
+			{#if d.series}
+				<a
+					href="/l/{lib.id}?q={encodeURIComponent(d.series.name ?? '')}"
+					class="text-label-md text-primary-deep hover:underline"
+				>
+					{d.series.name}{w.series_position != null
+						? ` · ${m.series_part({ n: w.series_position })}`
+						: ''}
+				</a>
+			{/if}
+			<h1 class="text-display-sm text-on-surface md:text-display-lg">{w.title}</h1>
+			{#if w.subtitle}<p class="mt-1 font-headline text-headline-md text-on-surface-variant">
+					{w.subtitle}
+				</p>{/if}
+			<p class="mt-3 text-body-lg text-on-surface">
+				{#each authors as a, i (a.creator_id)}{i > 0 ? ', ' : ''}<a
+						class="hover:underline"
+						href="/l/{lib.id}?q={encodeURIComponent(creator(a.creator_id))}"
+					>
+						{creator(a.creator_id)}
+					</a>{/each}
+			</p>
+			{#if others.length}
+				<p class="mt-1 text-body-md text-on-surface-variant">
+					{others
+						.map((c) => `${workRoleLabel(c.role ?? '')}: ${creator(c.creator_id)}`)
+						.join(' · ')}
+				</p>
+			{/if}
+
+			<div class="mt-4 flex flex-wrap gap-2">
+				{#if w.first_published_year}<span class="badge bg-surface-container text-on-surface">
+						{w.first_published_year}
+					</span>{/if}
+				{#if w.audience}<span class="badge bg-violet-container text-on-violet-container">
+						{audienceLabel(w.audience)}
+					</span>{/if}
+				{#each w.subjects ?? [] as s (s)}<span class="badge bg-primary-tint text-on-primary-tint">
+						{s}
+					</span>{/each}
+			</div>
+
+			<div class="mt-5 flex flex-wrap gap-2">
+				{#if me}
+					<button
+						class="chip min-h-10 px-4"
+						aria-pressed={!!wish('read')}
+						onclick={() => toggleWish('read')}
+					>
+						<Bookmark size={16} aria-hidden="true" />{m.wish_read()}
+					</button>
+					<button
+						class="chip min-h-10 px-4"
+						aria-pressed={!!wish('buy')}
+						onclick={() => toggleWish('buy')}
+					>
+						<ShoppingBag size={16} aria-hidden="true" />{m.wish_buy()}
+					</button>
+				{/if}
+				{#if canEdit()}
+					<button class="btn-outline" onclick={() => (editWork = true)}>
+						<Pencil size={16} aria-hidden="true" />{m.edit()}
+					</button>
+				{/if}
+				<a class="btn-ghost" href="/l/{lib.id}/history?entity={w.id}">
+					<ClockFading size={16} aria-hidden="true" />{m.nav_history()}
+				</a>
+				{#if canEdit()}
+					<button class="btn-ghost text-error" onclick={() => (confirmDelete = true)}>
+						<Trash size={16} aria-hidden="true" />{m.move_to_trash()}
+					</button>
+				{/if}
+			</div>
+
+			{#if w.description}
+				<p class="mt-6 max-w-prose text-body-lg whitespace-pre-line text-on-surface">
+					{w.description}
+				</p>
+			{/if}
+			{#if w.original_title}
+				<p class="mt-3 text-body-md text-on-surface-variant">
+					{m.field_original_title()}: {w.original_title}
+				</p>
+			{/if}
+
+			<!-- editions and copies -->
+			<section class="mt-8" aria-labelledby="editions-h">
+				<div class="mb-3 flex items-center justify-between">
+					<h2 id="editions-h" class="text-headline-md">{m.editions_and_copies()}</h2>
+					{#if canEdit()}
+						<button
+							class="btn-ghost"
+							onclick={() => (editionDialog = { open: true, edition: null })}
+						>
+							<Plus size={16} aria-hidden="true" />{m.add_edition()}
+						</button>
+					{/if}
+				</div>
+				<div class="flex flex-col gap-3">
+					{#each d.editions as e (e.id)}
+						{@const digital = e.format === 'ebook' || e.format === 'audiobook'}
+						<article class="card p-4">
+							<div class="flex flex-wrap items-start justify-between gap-2">
+								<div class="min-w-0">
+									<div class="flex items-center gap-2 text-label-lg text-on-surface">
+										<FormatIcon format={e.format ?? ''} size={18} />{formatLabel(e.format ?? '')}
+										{#if e.edition_statement}<span class="text-on-surface-variant">
+												· {e.edition_statement}
+											</span>{/if}
+									</div>
+									<div class="mt-1 text-body-md text-on-surface-variant">
+										{[
+											e.publisher,
+											e.published_year,
+											e.language?.toUpperCase(),
+											e.page_count ? m.n_pages({ n: e.page_count }) : null,
+											duration(e.duration_seconds),
+											e.binding
+										]
+											.filter(Boolean)
+											.join(' · ')}
+									</div>
+									{#if e.isbn13}<div
+											class="mt-0.5 text-body-sm text-on-surface-variant tabular-nums"
+										>
+											ISBN {e.isbn13}
+										</div>{/if}
+								</div>
+								{#if canEdit()}
+									<div class="flex gap-1">
+										<button
+											class="btn-icon"
+											aria-label={m.edit_edition()}
+											onclick={() => (editionDialog = { open: true, edition: e })}
+										>
+											<Pencil size={16} />
+										</button>
+										<button
+											class="btn-icon"
+											aria-label={m.delete_edition()}
+											onclick={() =>
+												remove(
+													'/api/v1/libraries/{library_id}/editions/{entity_id}',
+													'/api/v1/libraries/{library_id}/editions/{entity_id}/restore',
+													e.id,
+													e.version
+												)}
+										>
+											<Trash size={16} />
+										</button>
+									</div>
+								{/if}
+							</div>
+
+							<ul
+								class="mt-3 flex flex-col divide-y divide-outline-variant border-t border-outline-variant"
+							>
+								{#each itemsOf(e.id) as it (it.id)}
+									<li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+										<span class="badge bg-surface-container text-on-surface">
+											{ownershipLabel(it.ownership ?? 'owned')}
+										</span>
+										{#if shelfPath(it.shelf_id)}
+											<a
+												class="inline-flex items-center gap-1 text-body-md text-primary-deep hover:underline"
+												href="/l/{lib.id}/map?shelf={it.shelf_id}"
+											>
+												<MapPin size={15} aria-hidden="true" />{shelfPath(it.shelf_id)}
+											</a>
+										{:else if !digital}
+											<span class="text-body-md text-on-surface-variant">{m.no_location()}</span>
+										{/if}
+										{#if it.condition}<span class="text-body-sm text-on-surface-variant">
+												{conditionLabel(it.condition)}
+											</span>{/if}
+										{#if it.signed}<span
+												class="badge bg-warning-container text-on-warning-container"
+											>
+												{m.field_signed()}
+											</span>{/if}
+										{#if it.first_edition}<span
+												class="badge bg-warning-container text-on-warning-container"
+											>
+												{m.field_first_edition()}
+											</span>{/if}
+										{#if it.acquired_on}<span class="text-body-sm text-on-surface-variant">
+												{formatDate(it.acquired_on)}
+											</span>{/if}
+										{#if it.note}<span class="w-full text-body-sm text-on-surface-variant">
+												{it.note}
+											</span>{/if}
+										{#if canEdit()}
+											<span class="ml-auto flex gap-1">
+												<button
+													class="btn-icon size-8"
+													aria-label={m.edit_copy()}
+													onclick={() =>
+														(itemDialog = { open: true, editionId: e.id, digital, item: it })}
+												>
+													<Pencil size={15} />
+												</button>
+												<button
+													class="btn-icon size-8"
+													aria-label={m.delete_copy()}
+													onclick={() =>
+														remove(
+															'/api/v1/libraries/{library_id}/items/{entity_id}',
+															'/api/v1/libraries/{library_id}/items/{entity_id}/restore',
+															it.id,
+															it.version
+														)}
+												>
+													<Trash size={15} />
+												</button>
+											</span>
+										{/if}
+									</li>
+								{:else}
+									<li class="py-2.5 text-body-md text-on-surface-variant">{m.no_copies()}</li>
+								{/each}
+							</ul>
+							{#if canEdit()}
+								<button
+									class="btn-ghost mt-1 -ml-2 min-h-8 px-2 text-label-md"
+									onclick={() =>
+										(itemDialog = { open: true, editionId: e.id, digital, item: null })}
+								>
+									<Plus size={15} aria-hidden="true" />{m.add_copy()}
+								</button>
+							{/if}
+						</article>
+					{:else}
+						<p class="text-body-md text-on-surface-variant">{m.no_editions()}</p>
+					{/each}
+				</div>
+			</section>
+		</div>
+	</div>
+</div>
+
+{#if canEdit()}
+	<WorkEdit bind:open={editWork} libraryId={lib.id} detail={d} onsaved={reload} />
+	<EditionEdit
+		bind:open={editionDialog.open}
+		libraryId={lib.id}
+		workId={w.id}
+		edition={editionDialog.edition}
+		onsaved={reload}
+	/>
+	<ItemEdit
+		bind:open={itemDialog.open}
+		libraryId={lib.id}
+		editionId={itemDialog.editionId}
+		digital={itemDialog.digital}
+		item={itemDialog.item}
+		onsaved={reload}
+	/>
+	<Confirm
+		bind:open={confirmDelete}
+		title={m.move_to_trash()}
+		text={m.confirm_trash_book({ title: w.title ?? '' })}
+		confirmLabel={m.move_to_trash()}
+		danger
+		onconfirm={deleteWork}
+	/>
+{/if}

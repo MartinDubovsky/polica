@@ -1,0 +1,224 @@
+/**
+ * Translated labels for values coming from the API and for errors.
+ * All texts live in messages/<locale>.json (Paraglide).
+ */
+import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { ApiError } from './api/client.ts';
+
+export const FORMATS = [
+	'print_book',
+	'ebook',
+	'audiobook',
+	'magazine',
+	'comic',
+	'other_print'
+] as const;
+export type Format = (typeof FORMATS)[number];
+
+export const formatLabel = (f: string): string =>
+	({
+		print_book: m.format_print_book(),
+		ebook: m.format_ebook(),
+		audiobook: m.format_audiobook(),
+		magazine: m.format_magazine(),
+		comic: m.format_comic(),
+		other_print: m.format_other_print()
+	})[f] ?? f;
+
+export const ROLES = ['viewer', 'editor', 'manager', 'owner'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const roleLabel = (r: string): string =>
+	({
+		viewer: m.role_viewer(),
+		editor: m.role_editor(),
+		manager: m.role_manager(),
+		owner: m.role_owner()
+	})[r] ?? r;
+
+export const roleHelp = (r: string): string =>
+	({
+		viewer: m.role_viewer_help(),
+		editor: m.role_editor_help(),
+		manager: m.role_manager_help(),
+		owner: m.role_owner_help()
+	})[r] ?? '';
+
+const RANK: Record<string, number> = { viewer: 0, editor: 1, manager: 2, owner: 3 };
+export const atLeast = (role: string | undefined, needed: Role): boolean =>
+	(RANK[role ?? ''] ?? -1) >= RANK[needed]!;
+
+export const OWNERSHIP = [
+	'owned',
+	'borrowed',
+	'library_loan',
+	'given_away',
+	'sold',
+	'lost'
+] as const;
+export const ownershipLabel = (o: string): string =>
+	({
+		owned: m.ownership_owned(),
+		borrowed: m.ownership_borrowed(),
+		library_loan: m.ownership_library_loan(),
+		given_away: m.ownership_given_away(),
+		sold: m.ownership_sold(),
+		lost: m.ownership_lost()
+	})[o] ?? o;
+
+export const CONDITIONS = ['new', 'very_good', 'good', 'fair', 'poor'] as const;
+export const conditionLabel = (c: string): string =>
+	({
+		new: m.condition_new(),
+		very_good: m.condition_very_good(),
+		good: m.condition_good(),
+		fair: m.condition_fair(),
+		poor: m.condition_poor()
+	})[c] ?? c;
+
+export const AUDIENCES = ['children', 'youth', 'adult'] as const;
+export const audienceLabel = (a: string): string =>
+	({
+		children: m.audience_children(),
+		youth: m.audience_youth(),
+		adult: m.audience_adult()
+	})[a] ?? a;
+
+export const WORK_ROLES = [
+	'author',
+	'illustrator',
+	'editor',
+	'translator',
+	'foreword',
+	'adapter'
+] as const;
+export const workRoleLabel = (r: string): string =>
+	({
+		author: m.contrib_author(),
+		illustrator: m.contrib_illustrator(),
+		editor: m.contrib_editor(),
+		translator: m.contrib_translator(),
+		foreword: m.contrib_foreword(),
+		adapter: m.contrib_adapter(),
+		narrator: m.contrib_narrator()
+	})[r] ?? r;
+
+export const entityLabel = (t: string): string =>
+	({
+		work: m.entity_work(),
+		edition: m.entity_edition(),
+		item: m.entity_item(),
+		creator: m.entity_creator(),
+		series: m.entity_series(),
+		person: m.entity_person(),
+		wish: m.entity_wish(),
+		room: m.entity_room(),
+		bookcase: m.entity_bookcase(),
+		shelf: m.entity_shelf()
+	})[t] ?? t;
+
+export const actionLabel = (a: string): string =>
+	({
+		create: m.action_create(),
+		update: m.action_update(),
+		delete: m.action_delete(),
+		restore: m.action_restore()
+	})[a] ?? a;
+
+/** Count with a correctly pluralised noun, e.g. "3 knihy" / "5 kníh". */
+export function plural(
+	n: number,
+	forms: { one: () => string; few: () => string; many: () => string; other: () => string }
+): string {
+	const rule = new Intl.PluralRules(getLocale()).select(n);
+	const pick =
+		rule === 'one'
+			? forms.one
+			: rule === 'few'
+				? forms.few
+				: rule === 'many'
+					? forms.many
+					: forms.other;
+	return `${formatNumber(n)} ${pick()}`;
+}
+
+export const books = (n: number) =>
+	plural(n, {
+		one: m.n_books_one,
+		few: m.n_books_few,
+		many: m.n_books_many,
+		other: m.n_books_other
+	});
+export const copies = (n: number) =>
+	plural(n, {
+		one: m.n_copies_one,
+		few: m.n_copies_few,
+		many: m.n_copies_many,
+		other: m.n_copies_other
+	});
+
+export const formatNumber = (n: number) => new Intl.NumberFormat(getLocale()).format(n);
+
+export const formatDate = (iso: string | null | undefined): string =>
+	iso ? new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium' }).format(new Date(iso)) : '';
+
+export const formatDateTime = (iso: string | null | undefined): string =>
+	iso
+		? new Intl.DateTimeFormat(getLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+				new Date(iso)
+			)
+		: '';
+
+/** User-facing message for any error thrown by `api()`. */
+export function errorMessage(e: unknown): string {
+	if (!(e instanceof ApiError)) return m.error_unexpected();
+	switch (e.code) {
+		case 'network':
+			return m.error_network();
+		case 'invalid_credentials':
+			return m.error_invalid_credentials();
+		case 'rate_limited':
+			return m.error_rate_limited();
+		case 'password_weak':
+		case 'password_too_short':
+		case 'password_too_long':
+			return m.error_weak_password();
+		case 'invalid_email':
+			return m.error_invalid_email();
+		case 'image_too_large':
+			return m.error_image_too_large();
+		case 'has_dependants':
+			return m.error_has_dependants();
+		case 'revert_conflict':
+		case 'already_reverted':
+			return m.error_revert_conflict();
+		case 'owner_cannot_leave':
+		case 'owner_role':
+		case 'use_transfer':
+			return m.error_owner_role();
+		case 'invite_email':
+			return m.error_invite_email();
+		case 'email_taken':
+			return m.error_email_taken();
+		case 'conflict':
+			return m.error_conflict();
+		case 'in_use':
+			return m.error_in_use();
+		case 'invalid_isbn':
+			return m.error_invalid_isbn();
+		case 'invite_invalid':
+			return m.error_invite_invalid();
+		case 'csrf':
+		case 'bad_origin':
+			return m.error_session_expired();
+	}
+	if (e.status === 401) return m.error_session_expired();
+	if (e.status === 403) return m.error_forbidden();
+	if (e.status === 404) return m.error_not_found();
+	if (e.status === 409) return m.error_conflict();
+	if (e.status === 422) return m.error_invalid_input();
+	if (e.status === 429) return m.error_rate_limited();
+	if (e.status >= 500) return m.error_server();
+	return m.error_unexpected();
+}

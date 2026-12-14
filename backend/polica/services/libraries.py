@@ -216,6 +216,18 @@ def transfer_ownership(ctx: Ctx, library_id: uuid.UUID, new_owner_id: uuid.UUID)
     ctx.forget_role(library_id)
 
 
+def my_person(ctx: Ctx, library_id: uuid.UUID) -> Person | None:
+    """The household person linked to the signed-in user in this library."""
+    ctx.require(library_id, Role.viewer)
+    return ctx.db.scalar(
+        select(Person).where(
+            Person.library_id == library_id,
+            Person.user_id == ctx.actor.user_id,
+            Person.deleted_at.is_(None),
+        )
+    )
+
+
 def _ensure_member_person(ctx: Ctx, library_id: uuid.UUID, user: User) -> None:
     """Every member gets a household person (for readings, loans…), created by the system
     so that it works for any role, attributed to the member in history."""

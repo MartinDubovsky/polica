@@ -14,8 +14,17 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Buchsuche nach ISBN oder Titel (Google Books, Open Library, Obálky knih) und Hinzufügen eines Buches in einem Schritt, samt Cover.
 - „Haben wir das schon?“ – Prüfung per ISBN und Hinweise auf mögliche Duplikate.
 - Änderungsverlauf mit Rückgängigmachen einer ganzen Aktion und Papierkorb mit Wiederherstellen.
+- Weboberfläche für Handy und Computer auf Slowakisch, Englisch, Deutsch und Spanisch, mit hellem und dunklem Erscheinungsbild.
+- Bibliothek als Raster von Umschlägen oder als Tabelle mit wählbaren Spalten; Filter nach Format, Raum und Regalbrett, Sortierung und Suche ohne Rücksicht auf diakritische Zeichen.
+- Buch hinzufügen per ISBN-Scan mit der Kamera, per Titelsuche oder manuell.
+- Buchseite mit Ausgaben und Exemplaren, Bearbeitung und Verschieben in den Papierkorb mit Rückgängig.
+- Bibliothekskarte: Räume, Regale und Regalbretter mit der Anzahl der Bücher.
+- Wünsche „Möchte ich lesen“ und „Möchte ich kaufen“ mit Priorität.
+- Bibliothekseinstellungen (Mitglieder, Einladungen, Personen) und Kontoeinstellungen (Sprache, Erscheinungsbild, Passwort, angemeldete Geräte).
+- Seite „Über“ mit dieser Liste der Änderungen.
 
 ### Sicherheit
 - Passwörter mit Argon2id geschützt; Schutz vor wiederholten Anmeldeversuchen.
 - Schutz vor gefälschten Anfragen (CSRF) und strenge Sicherheits-Header.
 - Hochgeladene Bilder werden neu kodiert und von versteckten Daten (z. B. GPS) befreit.
+- Umschläge aus externen Quellen werden über den Server geladen – der Browser kontaktiert keine fremden Server.

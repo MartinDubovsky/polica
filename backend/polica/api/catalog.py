@@ -5,12 +5,12 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, File, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from polica.api.deps import CtxDep, State
 from polica.api.entities import out_model, to_out
-from polica.media import MAX_UPLOAD_BYTES, media_path, store_image
+from polica.media import MAX_UPLOAD_BYTES, media_path, store_image, thumbnail_webp
 from polica.metadata.model import BookMetadata
 from polica.models import Media
 from polica.services import catalog, entities
@@ -82,6 +82,33 @@ def metadata_search(
 ) -> Any:
     ctx.require(library_id, Role.editor)
     return state.metadata.search(q, limit)
+
+
+@router.get(
+    "/metadata/cover",
+    response_class=Response,
+    responses={200: {"content": {"image/webp": {}}}},
+)
+def metadata_cover(
+    library_id: uuid.UUID,
+    ctx: CtxDep,
+    state: State,
+    url: str = Query(max_length=1000),
+) -> Response:
+    """Preview of an external cover (allow-listed hosts only), re-encoded as WebP.
+
+    The page's CSP allows images only from this server, so cover candidates from
+    metadata sources are shown through here before one is chosen.
+    """
+    ctx.require(library_id, Role.editor)
+    data = state.metadata.http.get_image(url)
+    if not data:
+        raise NotFound("cover not found")
+    return Response(
+        thumbnail_webp(data),
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.get("/holdings/isbn/{isbn}", response_model=list[HoldingOut])

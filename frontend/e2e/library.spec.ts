@@ -1,0 +1,66 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// One shared instance: the first test creates the administrator, later tests sign in.
+const EMAIL = 'eva@example.org';
+const PASSWORD = 'modré nezábudky kvitnú';
+
+async function signIn(page: Page) {
+	await page.goto('/');
+	await page.waitForURL(/\/(login|setup|l\/)/);
+	if (page.url().includes('/setup')) {
+		await page.fill('#name', 'Eva Vzorová');
+		await page.fill('#email', EMAIL);
+		await page.fill('#password', PASSWORD);
+		await page.fill('#password2', PASSWORD);
+		await page.getByRole('button', { name: 'Vytvoriť účet' }).click();
+		await page.waitForURL(/libraries\/new/);
+		await page.fill('#name', 'Testovacia knižnica');
+		await page.getByRole('button', { name: 'Vytvoriť knižnicu' }).click();
+	} else if (page.url().includes('/login')) {
+		await page.fill('#email', EMAIL);
+		await page.fill('#password', PASSWORD);
+		await page.getByRole('button', { name: 'Prihlásiť sa' }).click();
+	}
+	await page.waitForURL(/\/l\/[0-9a-f-]+/);
+}
+
+test('add a book by hand, trash it and restore it', async ({ page }, info) => {
+	const title = `Záhrada pod oknom ${info.project.name}`;
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('tab', { name: 'Ručne' }).click();
+	await page.fill('#title', title);
+	await page.fill('#authors', 'Anna Ukážková');
+	await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
+	await page.waitForURL(/\/works\//);
+	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+	await expect(page.getByText('Anna Ukážková')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Presunúť do koša' }).first().click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Presunúť do koša' }).click();
+	await page.waitForURL(new RegExp(`/l/${lib}$`));
+
+	await page.goto(`/l/${lib}/trash`);
+	await expect(page.getByText(title)).toBeVisible();
+	await page.getByRole('button', { name: 'Obnoviť' }).first().click();
+	await expect(page.getByText('Kôš je prázdny')).toBeVisible();
+
+	await page.goto(`/l/${lib}?q=${encodeURIComponent('zahrada pod')}`);
+	await expect(page.getByText(title).first()).toBeVisible();
+});
+
+test('map: room, bookcase and shelf', async ({ page }, info) => {
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	const room = `Pracovňa ${info.project.name}`;
+	await page.goto(`/l/${lib}/map`);
+	await page.getByRole('button', { name: 'Pridať miestnosť' }).first().click();
+	await page.fill('#loc-name', room);
+	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	const section = page.locator('section', { has: page.getByRole('heading', { name: room }) });
+	await section.getByRole('button', { name: 'Pridať regál' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
+	await expect(section.getByText('Regál nemá police.')).toBeVisible();
+});

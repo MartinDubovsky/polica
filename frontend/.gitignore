@@ -1,0 +1,11 @@
+node_modules/
+.svelte-kit/
+build/
+test-results/
+playwright-report/
+# generated
+src/lib/paraglide/
+src/lib/api/openapi.json
+src/lib/api/schema.d.ts
+project.inlang/cache/
+project.inlang/.gitignore

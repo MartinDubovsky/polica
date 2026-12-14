@@ -43,6 +43,40 @@ jobs:
           uv run alembic check
           uv run alembic downgrade base
 
+  frontend:
+    name: Frontend (types, format, build, e2e)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.32"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Typed API client from the backend's OpenAPI schema
+        run: npm run api
+      - run: npm run check
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+      - name: End-to-end tests
+        env:
+          POLICA_E2E_DIR: ${{ runner.temp }}/polica-e2e
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
@@ -74,7 +108,7 @@ jobs:
   image:
     name: Container image (build and scan)
     runs-on: ubuntu-latest
-    needs: backend
+    needs: [backend, frontend]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -90,10 +124,15 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test
         run: |
+          T=uid=10001,gid=10001
           docker run -d --name polica --read-only --tmpfs /tmp --cap-drop ALL \
+            --tmpfs /data:$T --tmpfs /library:$T --tmpfs /backups:$T --tmpfs /dropin:$T \
             --security-opt no-new-privileges -p 8000:8000 polica:ci
           for i in $(seq 1 30); do
-            curl -fsS http://127.0.0.1:8000/api/v1/health && exit 0
+            if curl -fsS http://127.0.0.1:8000/api/v1/health; then
+              # the SPA is served with a hashed CSP
+              curl -fsS -D - -o /dev/null http://127.0.0.1:8000/ | grep -qi "script-src 'self' 'sha256-" && exit 0
+            fi
             sleep 1
           done
           docker logs polica
