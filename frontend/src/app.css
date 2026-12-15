@@ -318,6 +318,10 @@
 	@apply inline-flex items-center rounded-full px-2 py-0.5 text-label-sm tabular-nums;
 }
 
+@utility kbd {
+	@apply inline-flex min-w-5 justify-center rounded-sm border border-outline-variant bg-surface px-1 font-sans text-label-sm text-on-surface-variant;
+}
+
 /* Pages start at the same place under the header everywhere; screens with
    collections (library, statistics, calendar…) use the whole width, forms and
    text add a max-w-* and stay left-aligned, so the title never jumps sideways. */

@@ -61,6 +61,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Skenovanie ISBN funguje aj na iPhone a iPade a v prehliadačoch bez vlastnej čítačky čiarových kódov.
 - Výber viacerých kníh: Ctrl (na Macu Cmd) + klik, Shift + klik pre rozsah, na mobile dlhé podržanie; „Vybrať všetko“ (Ctrl+A) označí všetky nájdené knihy, Esc výber zruší.
 - Tabuľka knižnice má ďalšie stĺpce – žánre, vydavateľ, ISBN, jazyk, strany, miesto, kto čítal, naposledy dočítané, hodnotenie a dátum pridania; podľa stĺpcov sa dá triediť.
+- Návrhy od Clauda sa dajú filtrovať podľa typu záznamu, zdroja a istoty a vybavovať klávesmi: J/K ďalší a predošlý návrh, X označiť, A schváliť, R zamietnuť, E upraviť a schváliť.
 
 ### Vylepšené
 
@@ -70,6 +71,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Výberové krúžky neprekrývajú obálky; vybraná kniha sa jemne zmenší a dostane rámik. Hromadné úpravy sú v plávajúcom paneli dole.
 - Jednotné zaoblenia prepínačov a menu (vnútorné a vonkajšie rohy k sebe sedia).
 - Načítaný čiarový kód skener potvrdí: rámček sa zafarbí nazeleno, ukáže ISBN a ozve sa krátky tón. Zvuk sa dá vypnúť tlačidlom v rohu kamery.
+- Oznámenia sa zobrazia nad plávajúcim panelom s akciami, neprekryjú ho.
 
 ### Opravené
 

@@ -17,7 +17,7 @@ from datetime import timedelta
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from polica.db import utcnow, uuid7
 from polica.models import (
@@ -673,14 +673,28 @@ def reject(
 # ---------------------------------------------------------------- reading
 
 
+# Changes at or above this confidence count as "confident" in the list filter.
+CONFIDENT = 0.9
+
+
 def list_sets(
     ctx: Ctx,
     library_id: uuid.UUID,
     *,
     status: str | None = None,
+    entity_type: str | None = None,
+    client: str | None = None,
+    confidence: Literal["high", "low"] | None = None,
     limit: int = 100,
     expire_days: int | None = None,
 ) -> list[ChangeSet]:
+    """Change sets, newest first, optionally filtered.
+
+    ``entity_type`` keeps sets with a change of that kind of record; ``client``
+    the sets from that MCP client; ``confidence`` "high" the sets whose every
+    change is at least CONFIDENT sure, "low" those with any change below it
+    (or with no confidence given).
+    """
     ctx.require(library_id, Role.viewer)
     if expire_days:
         expire_old(ctx, library_id, expire_days)
@@ -689,8 +703,39 @@ def list_sets(
         stmt = stmt.where(ChangeSet.status.in_(("pending", "partial")))
     elif status:
         stmt = stmt.where(ChangeSet.status == status)
+    in_set = Change.change_set_id == ChangeSet.id
+    if entity_type:
+        stmt = stmt.where(
+            select(Change.id).where(in_set, Change.entity_type == entity_type).exists()
+        )
+    if client:
+        stmt = stmt.where(ChangeSet.client_name == client)
+    if confidence:
+        unsure = select(Change.id).where(
+            in_set, or_(Change.confidence.is_(None), Change.confidence < CONFIDENT)
+        )
+        stmt = stmt.where(~unsure.exists() if confidence == "high" else unsure.exists())
     stmt = stmt.order_by(ChangeSet.created_at.desc()).limit(max(1, min(limit, 500)))
     return list(ctx.db.scalars(stmt))
+
+
+def facets(ctx: Ctx, library_id: uuid.UUID) -> tuple[list[str], list[str]]:
+    """The kinds of records and the clients that occur in the library's proposals."""
+    ctx.require(library_id, Role.viewer)
+    types = ctx.db.scalars(
+        select(Change.entity_type)
+        .join(ChangeSet, Change.change_set_id == ChangeSet.id)
+        .where(ChangeSet.library_id == library_id)
+        .distinct()
+        .order_by(Change.entity_type)
+    )
+    clients = ctx.db.scalars(
+        select(ChangeSet.client_name)
+        .where(ChangeSet.library_id == library_id, ChangeSet.client_name.is_not(None))
+        .distinct()
+        .order_by(ChangeSet.client_name)
+    )
+    return list(types), [c for c in clients if c]
 
 
 def get_set(ctx: Ctx, library_id: uuid.UUID, set_id: uuid.UUID) -> ChangeSet:

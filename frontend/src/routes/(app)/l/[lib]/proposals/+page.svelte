@@ -1,34 +1,72 @@
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { changeStatusLabel, errorMessage, formatDateTime } from '#lib/i18n.ts';
+	import { changeStatusLabel, entityLabel, errorMessage, formatDateTime } from '#lib/i18n.ts';
 	import { canManage } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const lib = $derived(data.library);
-	const tab = $derived(page.url.searchParams.get('status') === 'done' ? 'done' : 'open');
+	const q = $derived(page.url.searchParams);
+	const tab = $derived(q.get('status') === 'done' ? 'done' : 'open');
+	// filters live in the address, so a filtered list can be bookmarked and shared
+	const type = $derived(q.get('type') ?? '');
+	const source = $derived(q.get('client') ?? '');
+	const sure = $derived(
+		q.get('confidence') === 'high' || q.get('confidence') === 'low' ? q.get('confidence')! : ''
+	);
+	const filtered = $derived(Boolean(type || source || sure));
 
 	let sets = $state<Schemas['ChangeSetOut'][] | null>(null);
+	let facets = $state<Schemas['ProposalFacets'] | null>(null);
 	let error = $state('');
 
 	$effect(() => {
-		const status = tab;
+		const query = {
+			status: tab as 'open' | 'done',
+			entity_type: type || undefined,
+			client: source || undefined,
+			confidence: (sure || undefined) as 'high' | 'low' | undefined
+		};
 		sets = null;
 		error = '';
 		api(
 			client.GET('/api/v1/libraries/{library_id}/change-sets', {
-				params: { path: { library_id: lib.id }, query: { status } }
+				params: { path: { library_id: lib.id }, query }
 			})
 		)
 			.then((r) => (sets = r))
 			.catch((e) => (error = errorMessage(e)));
 	});
+	$effect(() => {
+		api(
+			client.GET('/api/v1/libraries/{library_id}/change-sets/facets', {
+				params: { path: { library_id: lib.id } }
+			})
+		)
+			.then((r) => (facets = r))
+			.catch(() => (facets = { entity_types: [], clients: [] }));
+	});
+
+	function link(change: Record<string, string>): string {
+		const next = new URLSearchParams(q.toString());
+		for (const [k, v] of Object.entries(change)) {
+			if (v) next.set(k, v);
+			else next.delete(k);
+		}
+		const s = next.toString();
+		return s ? `?${s}` : '?';
+	}
+	const setFilter = (key: string, value: string) =>
+		goto(link({ [key]: value }), { replace: true, reset: false });
+	const percent = (v: number) => new Intl.NumberFormat(getLocale(), { style: 'percent' }).format(v);
 
 	const tone: Record<string, string> = {
 		pending: 'bg-warning-container text-on-warning-container',
@@ -54,7 +92,7 @@
 	<nav class="mb-4 flex gap-2" aria-label={m.nav_proposals()}>
 		<a
 			class="chip"
-			href="?"
+			href={link({ status: '' })}
 			data-state={tab === 'open' ? 'on' : 'off'}
 			aria-current={tab === 'open' ? 'page' : undefined}
 		>
@@ -62,7 +100,7 @@
 		</a>
 		<a
 			class="chip"
-			href="?status=done"
+			href={link({ status: 'done' })}
 			data-state={tab === 'done' ? 'on' : 'off'}
 			aria-current={tab === 'done' ? 'page' : undefined}
 		>
@@ -70,10 +108,66 @@
 		</a>
 	</nav>
 
+	{#if facets && (facets.entity_types.length > 1 || facets.clients.length > 1 || filtered)}
+		<div
+			class="mb-4 flex flex-wrap items-end gap-3"
+			role="group"
+			aria-label={m.proposals_filters()}
+		>
+			<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">
+				{m.proposals_filter_type()}
+				<select
+					class="input min-h-10 w-auto py-1"
+					value={type}
+					onchange={(e) => setFilter('type', e.currentTarget.value)}
+				>
+					<option value="">{m.proposals_filter_any()}</option>
+					{#each facets.entity_types as t (t)}<option value={t}>{entityLabel(t)}</option>{/each}
+				</select>
+			</label>
+			{#if facets.clients.length}
+				<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">
+					{m.proposals_filter_client()}
+					<select
+						class="input min-h-10 w-auto py-1"
+						value={source}
+						onchange={(e) => setFilter('client', e.currentTarget.value)}
+					>
+						<option value="">{m.proposals_filter_any()}</option>
+						{#each facets.clients as c (c)}<option value={c}>{c}</option>{/each}
+					</select>
+				</label>
+			{/if}
+			<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">
+				{m.proposals_filter_confidence()}
+				<select
+					class="input min-h-10 w-auto py-1"
+					value={sure}
+					onchange={(e) => setFilter('confidence', e.currentTarget.value)}
+				>
+					<option value="">{m.proposals_filter_any()}</option>
+					<option value="high">{m.proposals_confidence_high({ value: percent(0.9) })}</option>
+					<option value="low">{m.proposals_confidence_low({ value: percent(0.9) })}</option>
+				</select>
+			</label>
+			{#if filtered}
+				<a class="btn-ghost min-h-10" href={link({ type: '', client: '', confidence: '' })}>
+					{m.proposals_filter_clear()}
+				</a>
+			{/if}
+		</div>
+	{/if}
+
 	{#if error}
 		<Alert>{error}</Alert>
 	{:else if sets === null}
 		<Spinner />
+	{:else if sets.length === 0 && filtered}
+		<EmptyState title={m.proposals_none_match()}>
+			<a class="btn-outline" href={link({ type: '', client: '', confidence: '' })}>
+				{m.proposals_filter_clear()}
+			</a>
+		</EmptyState>
 	{:else if sets.length === 0}
 		<EmptyState title={m.proposals_empty()} text={m.proposals_empty_text()}>
 			<a class="btn-outline" href="/settings#claude">{m.proposals_connect()}</a>
@@ -104,6 +198,12 @@
 										{s.client_name}
 									</span>{/if}
 								<span>{m.proposal_changes_count({ count: total(s) })}</span>
+								{#if s.entity_types.length}<span>
+										{s.entity_types.map(entityLabel).join(', ')}
+									</span>{/if}
+								{#if s.min_confidence !== null}<span>
+										{m.proposal_min_confidence({ value: percent(s.min_confidence) })}
+									</span>{/if}
 							</div>
 							<div class="mt-2 flex flex-wrap gap-1.5">
 								{#each Object.entries(s.counts) as [status, n] (status)}

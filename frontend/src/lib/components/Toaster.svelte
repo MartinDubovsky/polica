@@ -1,9 +1,10 @@
 <script lang="ts">
-	import { dismiss, toasts } from '../toasts.svelte.ts';
+	import { dismiss, dock, toasts } from '../toasts.svelte.ts';
 </script>
 
 <div
-	class="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 lg:bottom-6"
+	class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--dock))] z-50 flex flex-col items-center gap-2 px-4 transition-[bottom] duration-200 lg:bottom-[calc(1.5rem+var(--dock))] lg:left-60"
+	style:--dock="{dock.height ? dock.height + 12 : 0}px"
 	aria-live="polite"
 >
 	{#each toasts as t (t.id)}

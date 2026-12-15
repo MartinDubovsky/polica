@@ -132,6 +132,7 @@ Princípy:
 | 2026-12-14 | **Čítačka čiarových kódov na iPhone**: `BarcodeDetector` prehliadača sa použije (Android), no keď ~2 s nič nenájde, pridá sa ZXing; kde prehliadač `BarcodeDetector` nemá (Safari na iPhone), číta ZXing hneď. ZXing v čistom JavaScripte (`@zxing/library`, Apache-2.0, načíta sa až pri skenovaní zo servera Polica), nie vo WebAssembly: `zxing-wasm` na iPhone nečítal ani živé video, ani fotky, kým čistý JavaScript tam spoľahlivo funguje; CSP preto nepotrebuje `'wasm-unsafe-eval'`. Kamera beží v predvolenom rozlíšení telefónu. Tlačidlo „Odfotiť čiarový kód“ (fotoaparát telefónu zaostrí zblízka) číta kód z fotky aj otočenej. Načítaný kód sa potvrdí zeleným rámčekom s ISBN a krátkym tónom z Web Audio (bez zvukového súboru; zvuk sa dá vypnúť, voľba sa pamätá v prehliadači; na iPhone sa zvuk pripraví ťuknutím na „Skenovať“) | Skenovanie je hlavná akcia na mobile; overený prístup namiesto vlastného dekodéra; nič sa nenačítava z CDN |
 | 2026-12-14 | **Obálka z fotky**: nahrávanie médií berie voliteľné `corners` (4 rohy ako podiel obrázka) a obálku vyreže a narovná na serveri (rovnaká perspektívna transformácia ako pri fotkách polic); fotka z mobilu sa pred odoslaním zmenší na 2 400 px; obrázok sa dá aj pretiahnuť alebo vložiť (Ctrl+V); `AddBook.cover_id` prednostne pred `cover_url`. **Pridanie podľa obálky**: OCR (Tesseract, sk/cs/en/de) prečíta text obálky a predvyplní vyhľadávanie | Knihy bez ISBN (staršie) sa dajú pridať rýchlo; obálka je skutočná podoba nášho exemplára |
 | 2026-12-14 | **Prechody stránok**: View Transitions API, len pri zmene cesty (nie filtrov), obsah sa prelína 120/220 ms, hlavička a bočný panel stoja; pri „obmedziť pohyb“ bez animácie | Plynulé, prirodzené animácie bez knižnice |
+| 2026-12-15 | **Filtre a skratky v návrhoch**: zoznam sád sa filtruje podľa typu záznamu, zdroja (MCP klient) a istoty (všetky zmeny ≥ 90 % / niektorá pod 90 % alebo bez istoty); filtre sú v adrese. V sade klávesy J/K (presun), X (označiť), A (schváliť so závislosťami), R (zamietnuť), E (upraviť a schváliť); po rozhodnutí sa prejde na ďalšiu čakajúcu zmenu. Oznámenia sa zobrazujú nad plávajúcim panelom akcií | Rýchle vybavovanie veľkých sád (fotky polic); nič sa neprekrýva |
 
 ## 3. Architektúra a technológie
 
@@ -772,7 +773,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** ✅ | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
-| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone) |
+| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch) |
 
 ### Etapa 2
 

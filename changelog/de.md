@@ -61,6 +61,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Das Scannen der ISBN funktioniert auch auf iPhone und iPad und in Browsern ohne eigenen Barcodeleser.
 - Mehrere Bücher auswählen: Strg (am Mac Cmd) + Klick, Umschalt + Klick für einen Bereich, langes Drücken auf dem Handy; „Alle auswählen“ (Strg+A) wählt alle gefundenen Bücher, Esc hebt die Auswahl auf.
 - Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Ort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
+- Vorschläge von Claude lassen sich nach Art des Eintrags, Quelle und Sicherheit filtern und mit der Tastatur bearbeiten: J/K nächster und voriger, X auswählen, A annehmen, R ablehnen, E bearbeiten und annehmen.
 
 ### Verbessert
 
@@ -70,6 +71,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Auswahlkreise verdecken keine Umschläge mehr; ein ausgewähltes Buch wird leicht kleiner und bekommt einen Rahmen. Sammelaktionen sind in einer schwebenden Leiste unten.
 - Einheitliche Rundungen bei Umschaltern und Menüs (innere und äußere Ecken passen zusammen).
 - Der Scanner bestätigt einen gelesenen Strichcode: Der Rahmen wird grün, zeigt die ISBN und ein kurzer Ton erklingt. Den Ton kannst du mit der Schaltfläche in der Ecke der Kamera ausschalten.
+- Meldungen erscheinen über der schwebenden Aktionsleiste, statt sie zu verdecken.
 
 ### Behoben
 

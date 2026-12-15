@@ -22,3 +22,21 @@ export function dismiss(id: number): void {
 	const i = toasts.findIndex((t) => t.id === id);
 	if (i >= 0) toasts.splice(i, 1);
 }
+
+/**
+ * Height of a floating action bar at the bottom of the screen (bulk edit,
+ * proposal decisions), so toasts appear above it rather than over it.
+ */
+export const dock = $state({ height: 0 });
+
+/** Marks a floating bar: `use:docked`. */
+export function docked(node: HTMLElement) {
+	const observer = new ResizeObserver(() => (dock.height = node.offsetHeight));
+	observer.observe(node);
+	return {
+		destroy() {
+			observer.disconnect();
+			dock.height = 0;
+		}
+	};
+}

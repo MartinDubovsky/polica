@@ -12,7 +12,7 @@
 	import type { WorkList } from '#lib/lists.ts';
 	import { rise } from '#lib/motion.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { toast } from '#lib/toasts.svelte.ts';
+	import { docked, toast } from '#lib/toasts.svelte.ts';
 	import Confirm from './Confirm.svelte';
 	import Modal from './Modal.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
@@ -156,6 +156,7 @@
 	transition:rise|global
 >
 	<div
+		use:docked
 		class="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-outline-variant bg-surface p-1.5 shadow-pop [scrollbar-width:none]"
 		role="toolbar"
 		aria-label={m.bulk_actions()}

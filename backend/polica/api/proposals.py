@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field, StringConstraints
 
 from polica.api.deps import CtxDep, State
@@ -31,6 +31,14 @@ class ChangeSetOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     counts: dict[str, int]
+    # The kinds of records the set changes, and its least sure change.
+    entity_types: list[str]
+    min_confidence: float | None
+
+
+class ProposalFacets(BaseModel):
+    entity_types: list[str]
+    clients: list[str]
 
 
 class ChangeOut(BaseModel):
@@ -110,6 +118,10 @@ def _set_out(ctx: Ctx, cs: ChangeSet) -> dict[str, Any]:
         "created_at": cs.created_at,
         "updated_at": cs.updated_at,
         "counts": svc.counts(cs),
+        "entity_types": sorted({c.entity_type for c in cs.changes}),
+        "min_confidence": min(
+            (c.confidence for c in cs.changes if c.confidence is not None), default=None
+        ),
     }
 
 
@@ -160,16 +172,28 @@ def list_change_sets(
     ctx: CtxDep,
     state: State,
     status: Literal["open", "pending", "partial", "done"] | None = None,
+    entity_type: Annotated[str | None, Query(max_length=40)] = None,
+    client: Annotated[str | None, Query(max_length=200)] = None,
+    confidence: Literal["high", "low"] | None = None,
     limit: int = 100,
 ) -> Any:
     sets = svc.list_sets(
         ctx,
         library_id,
         status=status,
+        entity_type=entity_type,
+        client=client,
+        confidence=confidence,
         limit=limit,
         expire_days=state.settings.proposal_expire_days,
     )
     return [_set_out(ctx, cs) for cs in sets]
+
+
+@router.get("/change-sets/facets", response_model=ProposalFacets)
+def change_set_facets(library_id: uuid.UUID, ctx: CtxDep) -> Any:
+    types, clients = svc.facets(ctx, library_id)
+    return ProposalFacets(entity_types=types, clients=clients)
 
 
 @router.get("/change-sets/{set_id}", response_model=ChangeSetDetail)

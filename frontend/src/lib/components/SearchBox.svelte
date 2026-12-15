@@ -172,7 +172,7 @@
 		{onkeydown}
 	/>
 	<kbd
-		class="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-sm border border-outline-variant px-1.5 text-label-sm text-on-surface-variant md:block"
+		class="kbd pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 px-1.5 md:inline-flex"
 	>
 		Ctrl K
 	</kbd>

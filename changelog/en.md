@@ -61,6 +61,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - ISBN scanning works on iPhone and iPad too, and in browsers without their own barcode reader.
 - Select several books: Ctrl (Cmd on a Mac) + click, Shift + click for a range, a long press on phones; “Select all” (Ctrl+A) selects every book found, Esc clears the selection.
 - The library table has more columns – genres, publisher, ISBN, language, pages, place, read by, last finished, rating and date added; sort by clicking a column.
+- Proposals from Claude can be filtered by kind of record, source and confidence, and decided with the keyboard: J/K next and previous, X select, A approve, R reject, E edit and approve.
 
 ### Improved
 
@@ -70,6 +71,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Selection ticks no longer cover the covers; a selected book shrinks slightly and gets a frame. Bulk actions are in a floating bar at the bottom.
 - Consistent rounded corners on switches and menus (inner and outer corners match).
 - The scanner confirms a read barcode: the frame turns green, shows the ISBN and a short tone plays. The sound can be turned off with the button in the corner of the camera.
+- Notifications appear above the floating action bar instead of covering it.
 
 ### Fixed
 

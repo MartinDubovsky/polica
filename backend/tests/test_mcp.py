@@ -432,6 +432,44 @@ def test_approve_with_changes(http: TestClient, admin: Client, library: str) -> 
     assert change["current"]["name"] == "Ján Príklad"
 
 
+def test_change_set_filters(http: TestClient, admin: Client, library: str) -> None:
+    _setup(admin, library)
+    mcp = connect(http, admin, library)
+    sure = mcp.call(
+        "propose_changes",
+        title="Isty autor",
+        changes=[
+            {"op": "create", "entity": "creator", "data": {"name": "Eva Istá"}, "confidence": 0.95}
+        ],
+    )["change_set_id"]
+    unsure = mcp.call(
+        "propose_changes",
+        title="Neisté zoznamy",
+        changes=[
+            {"op": "create", "entity": "series", "data": {"name": "Rad A"}, "confidence": 0.95},
+            {"op": "create", "entity": "series", "data": {"name": "Rad B"}, "confidence": 0.6},
+        ],
+    )["change_set_id"]
+
+    def ids(**query: str) -> list[str]:
+        r = admin.get(_url(library, "change-sets"), params=query)
+        assert r.status_code == 200, r.text
+        return [s["id"] for s in r.json()]
+
+    assert ids() == [unsure, sure]
+    assert ids(entity_type="creator") == [sure]
+    assert ids(entity_type="series", status="open") == [unsure]
+    assert ids(confidence="high") == [sure]
+    assert ids(confidence="low") == [unsure]
+    assert ids(client="Claude") == [unsure, sure]
+    assert ids(client="Iný klient") == []
+    listed = admin.get(_url(library, "change-sets")).json()[0]
+    assert listed["entity_types"] == ["series"]
+    assert listed["min_confidence"] == 0.6
+    facets = admin.get(_url(library, "change-sets/facets")).json()
+    assert facets == {"entity_types": ["creator", "series"], "clients": ["Claude"]}
+
+
 def test_roles_scopes_and_idor(
     http: TestClient,
     admin: Client,
@@ -465,6 +503,7 @@ def test_roles_scopes_and_idor(
     r = outsider.get(_url(library, f"change-sets/{out['change_set_id']}"))
     assert r.status_code == 404
     assert outsider.get(_url(library, "change-sets")).status_code == 404
+    assert outsider.get(_url(library, "change-sets/facets")).status_code == 404
     r = outsider.post(_url(library, "proposals/approve"), json={"change_ids": ids})
     assert r.status_code == 404
     client = register(http)

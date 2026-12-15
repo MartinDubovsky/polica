@@ -315,35 +315,32 @@ test('Claude connects, proposes a book and a manager approves it', async ({
 			}
 		})
 	).json();
-	const proposed = await request.post('/mcp', {
-		headers: {
-			authorization: `Bearer ${tokens.access_token}`,
-			accept: 'application/json, text/event-stream',
-			'mcp-protocol-version': '2025-11-25'
-		},
-		data: {
-			jsonrpc: '2.0',
-			id: 1,
-			method: 'tools/call',
-			params: {
-				name: 'propose_changes',
-				arguments: {
-					title: `Nová kniha ${info.project.name}`,
-					changes: [
-						{ op: 'create', entity: 'creator', ref: 'a', data: { name: 'Oto Vzorový' } },
-						{
-							op: 'create',
-							entity: 'work',
-							data: { title, contributors: [{ creator_id: '$ref:a' }] },
-							reason: 'Chrbát knihy na fotke',
-							confidence: 0.9
-						}
-					]
-				}
+	const propose = async (title: string, changes: unknown[]): Promise<string> => {
+		const r = await request.post('/mcp', {
+			headers: {
+				authorization: `Bearer ${tokens.access_token}`,
+				accept: 'application/json, text/event-stream',
+				'mcp-protocol-version': '2025-11-25'
+			},
+			data: {
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'tools/call',
+				params: { name: 'propose_changes', arguments: { title, changes } }
 			}
+		});
+		return (await r.json()).result.structuredContent.change_set_id;
+	};
+	const setId = await propose(`Nová kniha ${info.project.name}`, [
+		{ op: 'create', entity: 'creator', ref: 'a', data: { name: 'Oto Vzorový' } },
+		{
+			op: 'create',
+			entity: 'work',
+			data: { title, contributors: [{ creator_id: '$ref:a' }] },
+			reason: 'Chrbát knihy na fotke',
+			confidence: 0.9
 		}
-	});
-	const setId = (await proposed.json()).result.structuredContent.change_set_id;
+	]);
 
 	// nothing changed yet; the bell leads the manager to the set, who approves it
 	await page.goto(`/l/${lib}/proposals`);
@@ -357,6 +354,34 @@ test('Claude connects, proposes a book and a manager approves it', async ({
 
 	await page.goto(`/l/${lib}?q=${encodeURIComponent(title)}`);
 	await expect(page.getByText(title).first()).toBeVisible();
+
+	// proposals are filtered by how sure Claude is, and decided with the keyboard
+	const series = `Série ${info.project.name}`;
+	await propose(series, [
+		{
+			op: 'create',
+			entity: 'series',
+			data: { name: `Rad jedna ${info.project.name}` },
+			confidence: 0.95
+		},
+		{
+			op: 'create',
+			entity: 'series',
+			data: { name: `Rad dva ${info.project.name}` },
+			confidence: 0.5
+		}
+	]);
+	await page.goto(`/l/${lib}/proposals`);
+	await page.getByLabel('Istota').selectOption('high');
+	await expect(page.getByText('Filtrom nezodpovedá žiadna sada návrhov')).toBeVisible();
+	await page.getByLabel('Istota').selectOption('low');
+	await page.getByRole('link', { name: new RegExp(series) }).click();
+	await expect(page.getByText(`Rad dva ${info.project.name}`).first()).toBeVisible();
+	await page.keyboard.press('j');
+	await page.keyboard.press('a');
+	await expect(page.getByText('Schválené', { exact: true })).toHaveCount(1);
+	await page.keyboard.press('r');
+	await expect(page.getByText('Zamietnuté', { exact: true })).toHaveCount(1);
 
 	// the connection is listed in the account settings and can be revoked
 	await page.goto('/settings');

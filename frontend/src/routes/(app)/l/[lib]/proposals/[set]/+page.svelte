@@ -38,7 +38,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { isSpineBox, type SpineBox } from '#lib/photos.ts';
-	import { toast } from '#lib/toasts.svelte.ts';
+	import { docked, toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
 
 	type Change = Schemas['ChangeOut'];
@@ -231,6 +231,47 @@
 		}
 	}
 
+	// ------------------------------------------------------------ keyboard
+	// J/K move between changes, X selects, A approves, R rejects, E edits and approves.
+	let cursor = $state(-1);
+	const cards: HTMLElement[] = $state([]);
+	function focusAt(i: number) {
+		const n = detail?.changes.length ?? 0;
+		if (!n) return;
+		cursor = Math.max(0, Math.min(n - 1, i));
+		cards[cursor]?.focus();
+	}
+	/** After a decision: on to the next change that still waits. */
+	function advance() {
+		const list = detail?.changes ?? [];
+		const next = list.findIndex((c, i) => i > cursor && open(c));
+		const any = list.findIndex(open);
+		if (next >= 0 || any >= 0) focusAt(next >= 0 ? next : any);
+	}
+	function onkeydown(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || !detail) return;
+		if (editOpen || forceOpen) return;
+		// typing in a field, or a key meant for a button or link, is not a shortcut
+		const target = e.target as HTMLElement | null;
+		if (target?.closest('input, textarea, select, button, a, [contenteditable], [role=dialog]')) {
+			return;
+		}
+		const key = e.key.toLowerCase();
+		if (key === 'j' || key === 'k') {
+			e.preventDefault();
+			focusAt(cursor < 0 ? 0 : cursor + (key === 'j' ? 1 : -1));
+			return;
+		}
+		const c = detail.changes[cursor];
+		if (!c || !manage || !open(c) || busy) return;
+		if (key === 'x') toggle(c, !selected.has(c.id));
+		else if (key === 'a') void approve([...withDependencies(c)]).then((ok) => ok && advance());
+		else if (key === 'r') void reject([c.id]).then(advance);
+		else if (key === 'e' && c.op !== 'delete') startEdit(c);
+		else return;
+		e.preventDefault();
+	}
+
 	let forceTarget = $state<Change | null>(null);
 	let forceOpen = $state(false);
 
@@ -327,6 +368,7 @@
 </script>
 
 <svelte:head><title>{detail?.title ?? m.nav_proposals()} · Polica</title></svelte:head>
+<svelte:window {onkeydown} />
 
 <div class="page max-w-4xl {manage && openChanges.length ? 'pb-40' : ''}">
 	<a class="btn-ghost mb-3 -ml-2 min-h-9 px-2 text-label-lg" href="/l/{lib.id}/proposals">
@@ -383,15 +425,35 @@
 			</div>
 		{/if}
 
+		{#if manage && openChanges.length}
+			<p
+				class="mb-3 hidden flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant pointer-fine:flex"
+			>
+				<span>{m.shortcuts()}:</span>
+				<span><kbd class="kbd">J</kbd> <kbd class="kbd">K</kbd> {m.shortcut_move()}</span>
+				<span><kbd class="kbd">X</kbd> {m.shortcut_select()}</span>
+				<span><kbd class="kbd">A</kbd> {m.approve()}</span>
+				<span><kbd class="kbd">R</kbd> {m.reject()}</span>
+				<span><kbd class="kbd">E</kbd> {m.edit_and_approve()}</span>
+			</p>
+		{/if}
+
 		<ol class="flex flex-col gap-3">
-			{#each detail.changes as c (c.id)}
+			{#each detail.changes as c, i (c.id)}
 				{@const op = OPS[c.op] ?? OPS.update!}
 				{@const Icon = op.icon}
 				{@const link = recordLink(c)}
 				<li
-					class="card p-4 {selected.has(c.id) ? 'ring-2 ring-primary' : ''} {open(c)
-						? ''
-						: 'opacity-80'}"
+					bind:this={cards[i]}
+					data-change
+					tabindex="-1"
+					aria-current={cursor === i ? 'true' : undefined}
+					onfocusin={() => (cursor = i)}
+					class="card scroll-my-24 p-4 outline-primary-deep focus-visible:outline-2 focus-visible:outline-offset-2 {selected.has(
+						c.id
+					)
+						? 'ring-2 ring-primary'
+						: ''} {open(c) ? '' : 'opacity-80'}"
 				>
 					<div class="flex items-start gap-3">
 						{#if manage && open(c)}
@@ -582,12 +644,14 @@
 
 {#if manage && openChanges.length}
 	<div
-		class="fixed inset-x-0 bottom-20 z-20 px-3 lg:bottom-4 lg:left-60"
+		class="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 lg:bottom-6 lg:left-60"
 		role="region"
 		aria-label={m.selected_count({ count: selected.size })}
 	>
+		<!-- same width and padding as the page, so the bar lines up with the cards -->
 		<div
-			class="mx-auto flex max-w-4xl flex-wrap items-center gap-2 rounded-lg border border-outline-variant bg-surface p-3 shadow-pop"
+			use:docked
+			class="mx-4 flex max-w-[calc(56rem-2rem)] flex-wrap md:mx-6 md:max-w-[calc(56rem-3rem)] 2xl:mx-8 2xl:max-w-[calc(56rem-4rem)] items-center gap-2 rounded-lg border border-outline-variant bg-surface p-3 shadow-pop"
 		>
 			<span class="text-label-lg text-on-surface">
 				{m.selected_count({ count: selected.size })}
@@ -600,14 +664,14 @@
 				bind:value={comment}
 			/>
 			<button
-				class="btn-outline"
+				class="btn-outline max-sm:flex-1"
 				disabled={busy || selected.size === 0}
 				onclick={() => reject([...selected])}
 			>
 				<X size={18} aria-hidden="true" />{m.reject()}
 			</button>
 			<button
-				class="btn-primary"
+				class="btn-primary max-sm:flex-1"
 				disabled={busy || selected.size === 0}
 				onclick={() => approve([...selected])}
 			>

@@ -61,6 +61,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - El escaneo de ISBN funciona también en iPhone y iPad, y en navegadores sin lector de códigos de barras propio.
 - Selecciona varios libros: Ctrl (Cmd en Mac) + clic, Mayús + clic para un rango y pulsación larga en el móvil; «Seleccionar todo» (Ctrl+A) marca todos los libros encontrados y Esc quita la selección.
 - La tabla de la biblioteca tiene más columnas: géneros, editorial, ISBN, idioma, páginas, lugar, leído por, terminado por última vez, valoración y fecha de alta; se ordena haciendo clic en la columna.
+- Las propuestas de Claude se pueden filtrar por tipo de registro, origen y confianza, y decidir con el teclado: J/K siguiente y anterior, X seleccionar, A aprobar, R rechazar, E editar y aprobar.
 
 ### Mejorado
 
@@ -70,6 +71,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Los círculos de selección ya no tapan las cubiertas; el libro seleccionado se encoge un poco y recibe un marco. Las acciones en bloque están en una barra flotante abajo.
 - Esquinas redondeadas coherentes en conmutadores y menús (las esquinas interiores y exteriores encajan).
 - El escáner confirma un código leído: el marco se pone verde, muestra el ISBN y suena un tono corto. Puedes apagar el sonido con el botón de la esquina de la cámara.
+- Los avisos aparecen encima de la barra flotante de acciones en lugar de taparla.
 
 ### Corregido
 
