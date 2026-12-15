@@ -72,6 +72,8 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Einheitliche Rundungen bei Umschaltern und Menüs (innere und äußere Ecken passen zusammen).
 - Der Scanner bestätigt einen gelesenen Strichcode: Der Rahmen wird grün, zeigt die ISBN und ein kurzer Ton erklingt. Den Ton kannst du mit der Schaltfläche in der Ecke der Kamera ausschalten.
 - Meldungen erscheinen über der schwebenden Aktionsleiste, statt sie zu verdecken.
+- Der CSV-Import von Büchern und der Import einer ganzen Bibliothek zeigen ihren Fortschritt und brechen bei großen Dateien nicht mehr wegen Zeitüberschreitung ab (auch hinter Cloudflare Tunnel).
+- Schnellerer Import vieler Bücher: Der Suchindex wird einmal am Ende statt nach jedem Buch aktualisiert.
 
 ### Behoben
 

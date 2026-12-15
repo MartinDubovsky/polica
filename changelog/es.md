@@ -72,6 +72,8 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Esquinas redondeadas coherentes en conmutadores y menús (las esquinas interiores y exteriores encajan).
 - El escáner confirma un código leído: el marco se pone verde, muestra el ISBN y suena un tono corto. Puedes apagar el sonido con el botón de la esquina de la cámara.
 - Los avisos aparecen encima de la barra flotante de acciones en lugar de taparla.
+- La importación de libros desde CSV y la de una biblioteca completa muestran su progreso y ya no se interrumpen por tiempo de espera con archivos grandes (también detrás de Cloudflare Tunnel).
+- Importación más rápida de muchos libros: el índice de búsqueda se actualiza una vez al final en lugar de después de cada libro.
 
 ### Corregido
 

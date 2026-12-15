@@ -73,3 +73,61 @@ export function mediaUrl(
 ) {
 	return `/api/v1/libraries/${libraryId}/media/${mediaId}?size=${size}`;
 }
+
+export type Progress = { done: number; total: number };
+
+/**
+ * POST a form to an endpoint that streams its progress (server-sent events):
+ * `onprogress` hears how far it is, the promise gives the final result. Long
+ * imports use it, so no proxy gives up waiting and the user sees the progress.
+ */
+export async function streamed<T>(
+	url: string,
+	body: FormData,
+	onprogress: (p: Progress) => void
+): Promise<T> {
+	let response: Response;
+	try {
+		response = await fetch(url, {
+			method: 'POST',
+			body,
+			credentials: 'same-origin',
+			headers: {
+				accept: 'text/event-stream',
+				...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+			}
+		});
+	} catch {
+		throw new ApiError(0, 'network', 'network error');
+	}
+	if (!response.ok || !response.body) {
+		const error = await response.json().catch(() => ({}));
+		return api(Promise.resolve({ error, response }));
+	}
+	const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+	let buffer = '';
+	for (;;) {
+		const { value, done } = await reader.read().catch(() => {
+			throw new ApiError(0, 'network', 'network error');
+		});
+		if (done) break;
+		buffer += value;
+		let end: number;
+		while ((end = buffer.indexOf('\n\n')) >= 0) {
+			const block = buffer.slice(0, end);
+			buffer = buffer.slice(end + 2);
+			const lines = block.split('\n');
+			const event = lines.find((l) => l.startsWith('event: '))?.slice(7);
+			const data = lines.find((l) => l.startsWith('data: '))?.slice(6);
+			if (!event || data === undefined) continue; // a keep-alive comment
+			const payload = JSON.parse(data);
+			if (event === 'progress') onprogress(payload as Progress);
+			else if (event === 'result') return payload as T;
+			else if (event === 'error') {
+				const fake = new Response(null, { status: 422 });
+				return api(Promise.resolve({ error: payload, response: fake }));
+			}
+		}
+	}
+	throw new ApiError(0, 'network', 'network error');
+}

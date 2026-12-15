@@ -18,7 +18,7 @@ from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import Select, Uuid, column, event, func, select, table, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, SessionTransaction
 
 from polica.models import (
     Creator,
@@ -213,14 +213,21 @@ def _after_flush(session: Session, _ctx: Any) -> None:
 
 
 def _before_commit(session: Session) -> None:
+    # Savepoints (one per row of an import) only collect marks; the outermost
+    # commit indexes all touched works at once.
+    if session.in_nested_transaction():
+        return
     session.flush()
     marks = session.info.pop(_INFO_KEY, None)
     if marks and any(marks.values()):
         reindex(session, _affected(session, marks))
 
 
-def _after_rollback(session: Session) -> None:
-    session.info.pop(_INFO_KEY, None)
+def _after_rollback(session: Session, previous: SessionTransaction) -> None:
+    # A rolled back savepoint keeps the marks: indexing a work that is gone again
+    # only removes nothing, while the marks of the rest of the transaction count.
+    if not previous.nested:
+        session.info.pop(_INFO_KEY, None)
 
 
 def install() -> None:
@@ -228,7 +235,7 @@ def install() -> None:
     if not event.contains(Session, "after_flush", _after_flush):
         event.listen(Session, "after_flush", _after_flush)
         event.listen(Session, "before_commit", _before_commit)
-        event.listen(Session, "after_soft_rollback", lambda s, _t: _after_rollback(s))
+        event.listen(Session, "after_soft_rollback", _after_rollback)
 
 
 def ensure_index(db: Session) -> bool:

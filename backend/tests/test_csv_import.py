@@ -4,6 +4,9 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+import pytest
+
+from polica.services import books
 from tests.conftest import Client, invite_and_register
 from tests.test_browse import _post, _setup, _url
 
@@ -35,6 +38,27 @@ def _run(c: Client, library: str, text: str, dry_run: bool = False, **options: A
         _url(library, "import/csv"),
         files=_files(text),
         data={"options": json.dumps(options), "dry_run": "true" if dry_run else "false"},
+    )
+
+
+def sse(text: str) -> list[tuple[str, Any]]:
+    """Events of a server-sent event stream: (name, data)."""
+    out = []
+    for block in text.split("\n\n"):
+        fields = dict(
+            line.split(": ", 1) for line in block.splitlines() if line and not line.startswith(":")
+        )
+        if "event" in fields:
+            out.append((fields["event"], json.loads(fields["data"])))
+    return out
+
+
+def _stream(c: Client, library: str, text: str, dry_run: bool = False, **options: Any) -> Any:
+    return c.post(
+        _url(library, "import/csv"),
+        files=_files(text),
+        data={"options": json.dumps(options), "dry_run": "true" if dry_run else "false"},
+        headers={"accept": "text/event-stream"},
     )
 
 
@@ -142,6 +166,52 @@ def test_dry_run_then_import(admin: Client, library: str) -> None:
     assert admin.get(_url(library, "browse")).json()["total"] == before
 
 
+def test_import_streams_progress(
+    admin: Client, library: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _setup(admin, library)
+    mapping = _mapping(admin, library, SAMPLE)
+    before = admin.get(_url(library, "browse")).json()["total"]
+
+    check = _stream(admin, library, SAMPLE, dry_run=True, mapping=mapping)
+    assert check.status_code == 200, check.text
+    assert check.headers["content-type"].startswith("text/event-stream")
+    events = sse(check.text)
+    assert events[-1][0] == "result"
+    assert events[-1][1]["dry_run"] is True
+    assert events[-2] == ("progress", {"done": 5, "total": 5})
+    assert admin.get(_url(library, "browse")).json()["total"] == before
+
+    r = _stream(admin, library, SAMPLE, mapping=mapping)
+    kind, out = sse(r.text)[-1]
+    assert kind == "result"
+    assert out["created"] == 4
+    assert admin.get(_url(library, "browse")).json()["total"] == before + 4
+    # still one operation that can be undone
+    r = admin.post(_url(library, f"history/{out['group_id']}/revert"))
+    assert r.status_code == 200, r.text
+    assert admin.get(_url(library, "browse")).json()["total"] == before
+
+    # a failure inside the import arrives as an error event, and nothing is saved
+    r = _stream(admin, library, SAMPLE, mapping={"1": "authors"})
+    assert r.status_code == 422  # checked before the stream starts
+    calls = 0
+    add_book = books.add_book
+
+    def failing(*args: Any, **kwargs: Any) -> Any:
+        nonlocal calls
+        calls += 1
+        if calls > 2:
+            raise RuntimeError("disk on fire")
+        return add_book(*args, **kwargs)
+
+    monkeypatch.setattr(books, "add_book", failing)
+    kind, error = sse(_stream(admin, library, SAMPLE, mapping=mapping).text)[-1]
+    assert kind == "error"
+    assert error["error"]["code"] == "internal_error"
+    assert admin.get(_url(library, "browse")).json()["total"] == before
+
+
 def test_duplicates_against_existing(admin: Client, library: str) -> None:
     _setup(admin, library)  # has "Malý princ" with ISBN 9788055604107
     text = "Title,Author,ISBN\nMalý princ,Antoine de Saint-Exupéry,\nIný,X,9788055604107\nNová,Y,\n"
@@ -199,4 +269,5 @@ def test_access(
     for c, status in ((outsider, 404), (viewer, 403)):
         assert _preview(c, library, text).status_code == status
         assert _run(c, library, text, mapping={"0": "title"}).status_code == status
+        assert _stream(c, library, text, mapping={"0": "title"}).status_code == status
     _post(admin, library, "rooms", {"name": "Obývačka"})

@@ -72,6 +72,8 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Jednotné zaoblenia prepínačov a menu (vnútorné a vonkajšie rohy k sebe sedia).
 - Načítaný čiarový kód skener potvrdí: rámček sa zafarbí nazeleno, ukáže ISBN a ozve sa krátky tón. Zvuk sa dá vypnúť tlačidlom v rohu kamery.
 - Oznámenia sa zobrazia nad plávajúcim panelom s akciami, neprekryjú ho.
+- Import kníh z CSV a import celej knižnice ukazujú priebeh a pri veľkých súboroch už nevyprší spojenie (ani za Cloudflare Tunnel).
+- Rýchlejší import veľkého množstva kníh: vyhľadávací index sa aktualizuje raz na konci namiesto po každej knihe.
 
 ### Opravené
 

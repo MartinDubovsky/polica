@@ -72,6 +72,8 @@ Versions are named by their release date (YYYY.MM.DD).
 - Consistent rounded corners on switches and menus (inner and outer corners match).
 - The scanner confirms a read barcode: the frame turns green, shows the ISBN and a short tone plays. The sound can be turned off with the button in the corner of the camera.
 - Notifications appear above the floating action bar instead of covering it.
+- CSV book import and full library import show their progress and no longer time out on large files (also behind Cloudflare Tunnel).
+- Faster import of many books: the search index is updated once at the end instead of after every book.
 
 ### Fixed
 

@@ -6,9 +6,11 @@ import zipfile
 from collections.abc import Callable
 from typing import Any
 
+from polica.config import Settings
 from tests.conftest import Client, invite_and_register
 from tests.test_browse import _post, _setup, _url
 from tests.test_catalog import _jpeg
+from tests.test_csv_import import sse
 from tests.test_photos import _upload
 from tests.test_reading import _item, _people
 
@@ -155,6 +157,37 @@ def test_round_trip(admin: Client, library: str) -> None:
 
     # the source library is untouched
     assert len(admin.get(_url(library, "browse")).json()["items"]) == 3
+
+
+def test_import_streams_progress(admin: Client, library: str, settings: Settings) -> None:
+    _rich_library(admin, library)
+    r = admin.post(
+        "/api/v1/libraries/import",
+        files={"file": ("export.zip", _export(admin, library), "application/zip")},
+        data={"name": "Kópia s priebehom"},
+        headers={"accept": "text/event-stream"},
+    )
+    assert r.status_code == 200, r.text
+    events = sse(r.text)
+    progress = [data for kind, data in events if kind == "progress"]
+    assert progress[-1]["done"] == progress[-1]["total"] > 10
+    kind, out = events[-1]
+    assert kind == "result"
+    assert out["name"] == "Kópia s priebehom"
+    assert out["counts"]["work"] == 3
+    assert len(admin.get(_url(out["library_id"], "browse")).json()["items"]) == 3
+    # the copy of the upload is gone
+    assert not list(settings.data_dir.glob(".import-*"))
+
+    # a broken archive is refused before the stream starts... or as an error event
+    r = admin.post(
+        "/api/v1/libraries/import",
+        files={"file": ("export.zip", b"not a zip", "application/zip")},
+        headers={"accept": "text/event-stream"},
+    )
+    kind, error = sse(r.text)[-1]
+    assert (kind, error["error"]["code"]) == ("error", "import_invalid")
+    assert not list(settings.data_dir.glob(".import-*"))
 
 
 def test_personal_records_of_others_stay_private(

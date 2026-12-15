@@ -26,7 +26,7 @@ import io
 import json
 import uuid
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Any
@@ -239,9 +239,17 @@ def _is_uuid(value: object) -> bool:
 
 
 def import_library(
-    ctx: Ctx, settings: Settings, source: IO[bytes], *, name: str | None = None
+    ctx: Ctx,
+    settings: Settings,
+    source: IO[bytes],
+    *,
+    name: str | None = None,
+    progress: Callable[[int, int], None] | None = None,
 ) -> Imported:
-    """Create a new library from an export. The caller commits (or rolls back)."""
+    """Create a new library from an export. The caller commits (or rolls back).
+
+    ``progress`` is called with (records done, all records) as the import goes on.
+    """
     try:
         zf = zipfile.ZipFile(source)
     except (zipfile.BadZipFile, OSError) as e:
@@ -273,7 +281,24 @@ def import_library(
 
         skipped = 0
         media_rows = _json(zf, "data/media.json") if "data/media.json" in zf.namelist() else []
-        for row in media_rows if isinstance(media_rows, list) else []:
+        if not isinstance(media_rows, list):
+            media_rows = []
+        tables: dict[str, Any] = {
+            entity: _json(zf, f"data/{entity}.json")
+            for entity in ORDER
+            if f"data/{entity}.json" in zf.namelist()
+        }
+        total = len(media_rows) + sum(len(t) for t in tables.values() if isinstance(t, list))
+        handled = 0
+
+        def step() -> None:
+            nonlocal handled
+            handled += 1
+            if progress:
+                progress(handled, total)
+
+        for row in media_rows:
+            step()
             if not isinstance(row, dict) or not _is_uuid(row.get("id")):
                 continue
             try:
@@ -296,15 +321,15 @@ def import_library(
 
         counts: dict[str, int] = {}
         for entity in ORDER:
-            path = f"data/{entity}.json"
-            if path not in zf.namelist():
+            if entity not in tables:
                 continue
-            rows = _json(zf, path)
+            rows = tables[entity]
             if not isinstance(rows, list):
                 raise InvalidInput("the file is not a Polica export", code="import_invalid")
             spec = entities.get_spec(entity)
             done = 0
             for row in rows:
+                step()
                 if not isinstance(row, dict) or not _is_uuid(row.get("id")):
                     raise InvalidInput("the file is not a Polica export", code="import_invalid")
                 old = row["id"]

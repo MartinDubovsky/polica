@@ -7,8 +7,9 @@
 	import MapPinOff from '@lucide/svelte/icons/map-pin-off';
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import Copy from '@lucide/svelte/icons/copy';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client, streamed, type Progress, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import { errorMessage, FORMATS, formatLabel } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -118,16 +119,20 @@
 		}
 	}
 
+	// a big file takes a while: the server reports how many rows are done
+	let progress = $state<Progress | null>(null);
+	let running = $state<'check' | 'import' | null>(null);
+
 	async function run(dryRun: boolean) {
 		busy = true;
 		error = '';
+		progress = null;
+		running = dryRun ? 'check' : 'import';
 		try {
-			const r = await api(
-				client.POST('/api/v1/libraries/{library_id}/import/csv', {
-					params: { path: { library_id: lib.id } },
-					body: form({ dry_run: String(dryRun) }) as never,
-					bodySerializer: (b) => b as unknown as FormData
-				})
+			const r = await streamed<Schemas['CsvImportOut']>(
+				`/api/v1/libraries/${lib.id}/import/csv`,
+				form({ dry_run: String(dryRun) }),
+				(p) => (progress = p)
 			);
 			if (dryRun) check = r;
 			else done = r;
@@ -135,6 +140,8 @@
 			error = errorMessage(e);
 		} finally {
 			busy = false;
+			running = null;
+			progress = null;
 		}
 	}
 
@@ -308,6 +315,11 @@
 						<p class="self-center text-body-md text-on-surface-variant">{m.csv_nothing()}</p>
 					{/if}
 				</div>
+				{#if running === 'import' && progress}
+					<div class="mt-4 max-w-md">
+						<ProgressBar done={progress.done} total={progress.total} label={m.csv_importing()} />
+					</div>
+				{/if}
 			</section>
 		{:else}
 			<section class="card mb-5 p-5">
@@ -460,6 +472,11 @@
 						<span class="text-body-sm text-on-surface-variant">{m.error_csv_no_title()}</span>
 					{/if}
 				</div>
+				{#if running === 'check' && progress}
+					<div class="max-w-md">
+						<ProgressBar done={progress.done} total={progress.total} label={m.csv_checking()} />
+					</div>
+				{/if}
 			{:else if !file}
 				<div class="flex items-center gap-3 text-body-md text-on-surface-variant">
 					<FileSpreadsheet size={20} aria-hidden="true" />{m.transfer_import_csv_hint()}

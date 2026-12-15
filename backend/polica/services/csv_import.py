@@ -14,7 +14,7 @@ import csv
 import io
 import re
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated, Any, Literal
@@ -545,13 +545,30 @@ def _payload(
     return payload, unplaced
 
 
-def run(ctx: Ctx, library_id: uuid.UUID, data: bytes, options: Options, *, dry_run: bool) -> Result:
-    """Import the rows (or, with ``dry_run``, only check them). The caller commits."""
-    ctx.require(library_id, Role.editor)
-    if "title" not in options.mapping.values():
-        raise InvalidInput("map a column to the title", code="csv_no_title")
-    table = read_table(data, options.encoding, options.delimiter)
+def columns(options: Options) -> dict[str, Target]:
+    """The usable part of the mapping (column index → field); a title is required."""
     mapping = {c: t for c, t in options.mapping.items() if c.isdigit()}
+    if "title" not in mapping.values():
+        raise InvalidInput("map a column to the title", code="csv_no_title")
+    return mapping
+
+
+def run(
+    ctx: Ctx,
+    library_id: uuid.UUID,
+    data: bytes,
+    options: Options,
+    *,
+    dry_run: bool,
+    progress: Callable[[int, int], None] | None = None,
+) -> Result:
+    """Import the rows (or, with ``dry_run``, only check them). The caller commits.
+
+    ``progress`` is called with (rows done, all rows) after each row.
+    """
+    ctx.require(library_id, Role.editor)
+    mapping = columns(options)
+    table = read_table(data, options.encoding, options.delimiter)
     shelves = _shelves(ctx, library_id)
     isbns, works = _existing(ctx, library_id)
     result = Result()
@@ -563,7 +580,10 @@ def run(ctx: Ctx, library_id: uuid.UUID, data: bytes, options: Options, *, dry_r
             result.errors.append(RowError(row=n, title=title[:200], code=code, fields=fields[:20]))
 
     outer = ctx.db.begin_nested()
+    total = len(table.rows)
     for n, values in _rows(table, mapping):
+        if progress and n > 2:
+            progress(n - 2, total)
         title = values.get("title", "")
         if not title:
             fail(n, "", [])
@@ -594,6 +614,8 @@ def run(ctx: Ctx, library_id: uuid.UUID, data: bytes, options: Options, *, dry_r
         if isbn:
             isbns.add(isbn)
         works.update((fold(title), a) for a in authors)
+    if progress:
+        progress(total, total)
     if dry_run:
         outer.rollback()
     else:

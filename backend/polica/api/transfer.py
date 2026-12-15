@@ -1,21 +1,28 @@
 """Full export of a library (ZIP) and import of such an export as a new library."""
 
 import os
+import shutil
 import tempfile
 import uuid
 from datetime import date
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ValidationError
 from starlette.background import BackgroundTask
 
-from polica.api.deps import CtxDep, State
+from polica.api import progress
+from polica.api.deps import CtxDep, RequiredAuth, State
 from polica.services import csv_import, transfer
-from polica.services.context import Ctx
+from polica.services.context import Ctx, Role
 from polica.services.errors import InvalidInput
+
+# Imports answer with progress events when asked for (see polica.api.progress).
+STREAMED: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/event-stream": {}}, "description": "With Accept: text/event-stream"}
+}
 
 exports = APIRouter(prefix="/libraries/{library_id}/export", tags=["export"])
 imports = APIRouter(prefix="/libraries", tags=["export"])
@@ -62,17 +69,7 @@ def _size(file: UploadFile) -> int:
     return size
 
 
-@imports.post("/import", response_model=ImportOut, status_code=201)
-def import_library(
-    ctx: CtxDep,
-    state: State,
-    file: Annotated[UploadFile, File()],
-    name: Annotated[str | None, Form(max_length=200)] = None,
-) -> ImportOut:
-    """Create a new library (owned by the caller) from a Polica export."""
-    if _size(file) > state.settings.import_max_mb * 1024 * 1024:
-        raise InvalidInput("the export is too large", code="import_too_large")
-    result = transfer.import_library(_import_ctx(ctx), state.settings, file.file, name=name)
+def _import_out(result: transfer.Imported) -> ImportOut:
     return ImportOut(
         library_id=result.library.id,
         name=result.library.name,
@@ -81,6 +78,39 @@ def import_library(
         skipped_count=result.skipped_count,
         skipped=result.skipped,
     )
+
+
+@imports.post("/import", response_model=ImportOut, status_code=201, responses=STREAMED)
+def import_library(
+    request: Request,
+    ctx: CtxDep,
+    auth: RequiredAuth,
+    state: State,
+    file: Annotated[UploadFile, File()],
+    name: Annotated[str | None, Form(max_length=200)] = None,
+) -> Any:
+    """Create a new library (owned by the caller) from a Polica export."""
+    if _size(file) > state.settings.import_max_mb * 1024 * 1024:
+        raise InvalidInput("the export is too large", code="import_too_large")
+    if not progress.wants_stream(request):
+        return _import_out(
+            transfer.import_library(_import_ctx(ctx), state.settings, file.file, name=name)
+        )
+    # the upload is gone once the response starts: keep a copy for the import
+    fd, temp = tempfile.mkstemp(dir=state.settings.data_dir, prefix=".import-", suffix=".zip")
+    with os.fdopen(fd, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+
+    def work(job: Ctx, report: progress.Progress) -> ImportOut:
+        try:
+            with open(temp, "rb") as source:
+                return _import_out(
+                    transfer.import_library(job, state.settings, source, name=name, progress=report)
+                )
+        finally:
+            Path(temp).unlink(missing_ok=True)
+
+    return progress.stream(state, auth, work, source="import")
 
 
 def _import_ctx(ctx: Ctx) -> Ctx:
@@ -150,18 +180,34 @@ def csv_preview(
     )
 
 
-@csv_imports.post("", response_model=CsvImportOut)
+@csv_imports.post("", response_model=CsvImportOut, responses=STREAMED)
 def csv_run(
+    request: Request,
     library_id: uuid.UUID,
     ctx: CtxDep,
+    auth: RequiredAuth,
+    state: State,
     file: Annotated[UploadFile, File()],
     options: Annotated[str, Form(max_length=20000)] = "{}",
     dry_run: Annotated[bool, Form()] = False,
-) -> CsvImportOut:
+) -> Any:
     """Add the books of a CSV file (one undoable operation), or only check them."""
-    r = csv_import.run(
-        _import_ctx(ctx), library_id, _csv_data(file), _options(options), dry_run=dry_run
-    )
+    data, opts = _csv_data(file), _options(options)
+    if not progress.wants_stream(request):
+        return _csv_out(
+            csv_import.run(_import_ctx(ctx), library_id, data, opts, dry_run=dry_run), dry_run
+        )
+    ctx.require(library_id, Role.editor)
+    csv_import.columns(opts)  # a missing title is a plain 422, not an event
+
+    def work(job: Ctx, report: progress.Progress) -> CsvImportOut:
+        result = csv_import.run(job, library_id, data, opts, dry_run=dry_run, progress=report)
+        return _csv_out(result, dry_run)
+
+    return progress.stream(state, auth, work, source="import")
+
+
+def _csv_out(r: csv_import.Result, dry_run: bool) -> CsvImportOut:
     return CsvImportOut(
         created=r.created,
         duplicates=r.duplicates,

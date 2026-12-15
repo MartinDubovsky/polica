@@ -197,6 +197,7 @@ uv run ruff format polica tests          # format
 uv run ruff check polica tests           # lint
 uv run mypy                              # type-check (strict)
 uv run pytest                            # tests
+uv run pytest -m perf -s                 # performance test on a generated 20 000-book library (slow)
 uv run alembic revision --autogenerate -m "..."   # new migration (set POLICA_DATA_DIR to a scratch dir)
 uv run alembic check                     # models and migrations in sync
 POLICA_DATA_DIR=./.data POLICA_BACKUP_DIR=./.data/backups POLICA_COOKIE_SECURE=false \

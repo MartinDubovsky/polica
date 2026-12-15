@@ -2,8 +2,9 @@
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Upload from '@lucide/svelte/icons/upload';
 	import { goto } from '$app/navigation';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client, streamed, type Progress, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import AuthCard from '#lib/components/AuthCard.svelte';
 	import { errorMessage } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -15,6 +16,7 @@
 	let importFile = $state<File | null>(null);
 	let importing = $state(false);
 	let imported = $state<Schemas['ImportOut'] | null>(null);
+	let progress = $state<Progress | null>(null);
 
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
@@ -39,11 +41,11 @@
 			const form = new FormData();
 			form.append('file', importFile);
 			if (name.trim()) form.append('name', name.trim());
-			const r = await api(
-				client.POST('/api/v1/libraries/import', {
-					body: form as never,
-					bodySerializer: (b) => b as unknown as FormData
-				})
+			progress = null;
+			const r = await streamed<Schemas['ImportOut']>(
+				'/api/v1/libraries/import',
+				form,
+				(p) => (progress = p)
 			);
 			if (r.skipped_count || r.skipped_media) imported = r;
 			else await goto(`/l/${r.library_id}`, { replace: true });
@@ -51,6 +53,7 @@
 			error = errorMessage(err);
 		} finally {
 			importing = false;
+			progress = null;
 		}
 	}
 </script>
@@ -122,6 +125,13 @@
 					<Upload size={16} aria-hidden="true" />{m.library_import_button()}
 				{/if}
 			</button>
+			{#if importing && progress}
+				<ProgressBar
+					done={progress.done}
+					total={progress.total}
+					label={m.library_import_progress()}
+				/>
+			{/if}
 		</form>
 	{/if}
 </AuthCard>

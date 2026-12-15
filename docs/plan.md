@@ -133,6 +133,7 @@ Princípy:
 | 2026-12-14 | **Obálka z fotky**: nahrávanie médií berie voliteľné `corners` (4 rohy ako podiel obrázka) a obálku vyreže a narovná na serveri (rovnaká perspektívna transformácia ako pri fotkách polic); fotka z mobilu sa pred odoslaním zmenší na 2 400 px; obrázok sa dá aj pretiahnuť alebo vložiť (Ctrl+V); `AddBook.cover_id` prednostne pred `cover_url`. **Pridanie podľa obálky**: OCR (Tesseract, sk/cs/en/de) prečíta text obálky a predvyplní vyhľadávanie | Knihy bez ISBN (staršie) sa dajú pridať rýchlo; obálka je skutočná podoba nášho exemplára |
 | 2026-12-14 | **Prechody stránok**: View Transitions API, len pri zmene cesty (nie filtrov), obsah sa prelína 120/220 ms, hlavička a bočný panel stoja; pri „obmedziť pohyb“ bez animácie | Plynulé, prirodzené animácie bez knižnice |
 | 2026-12-15 | **Filtre a skratky v návrhoch**: zoznam sád sa filtruje podľa typu záznamu, zdroja (MCP klient) a istoty (všetky zmeny ≥ 90 % / niektorá pod 90 % alebo bez istoty); filtre sú v adrese. V sade klávesy J/K (presun), X (označiť), A (schváliť so závislosťami), R (zamietnuť), E (upraviť a schváliť); po rozhodnutí sa prejde na ďalšiu čakajúcu zmenu. Oznámenia sa zobrazujú nad plávajúcim panelom akcií | Rýchle vybavovanie veľkých sád (fotky polic); nič sa neprekrýva |
+| 2026-12-15 | **Výkon a dlhé importy**: test výkonu s vygenerovanou knižnicou 20 000 kníh a 2 000 čítaní (`pytest -m perf -s`, mimo bežných testov) s limitmi pre prehliadanie, výbery autora a žánru, štatistiky a miesta; import CSV a import knižnice posielajú priebeh cez Server-Sent Events (`Accept: text/event-stream`, práca v samostatnom vlákne s vlastnou reláciou, udržiavací komentár každých 10 s), bez toho ich Cloudflare Tunnel po 100 s preruší; index vyhľadávania sa prepočíta až pri vonkajšom commite (nie pri každom savepointe) | Veľké knižnice ostávajú rýchle; import 20 000 kníh nespadne na časovom limite proxy |
 
 ## 3. Architektúra a technológie
 
@@ -773,7 +774,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** ✅ | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
-| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch) |
+| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch, výkon) |
 
 ### Etapa 2
 
