@@ -62,6 +62,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Výber viacerých kníh: Ctrl (na Macu Cmd) + klik, Shift + klik pre rozsah, na mobile dlhé podržanie; „Vybrať všetko“ (Ctrl+A) označí všetky nájdené knihy, Esc výber zruší.
 - Tabuľka knižnice má ďalšie stĺpce – žánre, vydavateľ, ISBN, jazyk, strany, miesto, kto čítal, naposledy dočítané, hodnotenie a dátum pridania; podľa stĺpcov sa dá triediť.
 - Návrhy od Clauda sa dajú filtrovať podľa typu záznamu, zdroja a istoty a vybavovať klávesmi: J/K ďalší a predošlý návrh, X označiť, A schváliť, R zamietnuť, E upraviť a schváliť.
+- Keď je na serveri nová verzia Polica, aplikácia to oznámi a jedným ťuknutím sa obnoví.
 
 ### Vylepšené
 

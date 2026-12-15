@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { dismiss, dock, toasts } from '../toasts.svelte.ts';
+	import UpdateNotice from './UpdateNotice.svelte';
 </script>
 
 <div
@@ -7,6 +8,7 @@
 	style:--dock="{dock.height ? dock.height + 12 : 0}px"
 	aria-live="polite"
 >
+	<UpdateNotice />
 	{#each toasts as t (t.id)}
 		<div
 			class="pointer-events-auto flex max-w-md items-center gap-3 rounded-md px-4 py-3 text-body-md shadow-pop animate-enter {t.tone ===

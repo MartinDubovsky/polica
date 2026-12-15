@@ -18,8 +18,8 @@ export default defineConfig({
 			},
 			// Single-page app: every unknown path loads index.html and routes on the client.
 			adapter: adapter({ fallback: 'index.html', strict: true }),
-			// The SPA is served by the backend; no polling for new deployments.
-			version: { pollInterval: 0 }
+			// Notice a new deployment (UpdateNotice): SvelteKit also checks on tab focus.
+			version: { pollInterval: 5 * 60 * 1000 }
 		}),
 		paraglideVitePlugin({
 			project: './project.inlang',

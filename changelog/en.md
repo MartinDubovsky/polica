@@ -62,6 +62,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Select several books: Ctrl (Cmd on a Mac) + click, Shift + click for a range, a long press on phones; “Select all” (Ctrl+A) selects every book found, Esc clears the selection.
 - The library table has more columns – genres, publisher, ISBN, language, pages, place, read by, last finished, rating and date added; sort by clicking a column.
 - Proposals from Claude can be filtered by kind of record, source and confidence, and decided with the keyboard: J/K next and previous, X select, A approve, R reject, E edit and approve.
+- When a new version of Polica is on the server, the app tells you and reloads with one tap.
 
 ### Improved
 

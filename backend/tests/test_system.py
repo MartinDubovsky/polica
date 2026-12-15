@@ -53,6 +53,7 @@ def test_spa_serving(settings: Any, upstream: Any, tmp_path: Path) -> None:
     script = "\n\t\t\tstart();\n\t\t"
     (static / "index.html").write_text(f"<html><script>{script}</script></html>")
     (static / "_app" / "immutable" / "app.js").write_text("export {}")
+    (static / "_app" / "version.json").write_text('{"version":"1"}')
     (static / "robots.txt").write_text("User-agent: *")
     (tmp_path / "secret.txt").write_text("nope")
     settings.static_dir = static
@@ -68,6 +69,9 @@ def test_spa_serving(settings: Any, upstream: Any, tmp_path: Path) -> None:
     r = http.get("/_app/immutable/app.js")
     assert r.status_code == 200
     assert "immutable" in r.headers["cache-control"]
+    r = http.get("/_app/version.json")  # read by the SPA to notice a new deployment
+    assert r.json() == {"version": "1"}
+    assert r.headers["cache-control"] == "no-cache"
     assert http.get("/robots.txt").text == "User-agent: *"
     assert "nope" not in http.get("/..%2Fsecret.txt").text
     assert http.get("/api/v1/nothing").json()["error"]["code"] == "not_found"

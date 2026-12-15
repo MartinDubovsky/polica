@@ -590,3 +590,38 @@ test('scan an ISBN barcode: the read is confirmed with a green frame and a tone'
 		'false'
 	);
 });
+
+test('a new version on the server is announced and the page reloads on request', async ({
+	page
+}) => {
+	await signIn(page);
+	const notice = page.getByRole('status').filter({ hasText: 'nová verzia' });
+	await expect(notice).toHaveCount(0);
+	// The server now has another build: SvelteKit notices it when the tab gets focus.
+	await page.route('**/_app/version.json', (route) =>
+		route.fulfill({ json: { version: 'newer-build' } })
+	);
+	await page.evaluate(() => {
+		(window as unknown as { beforeReload: boolean }).beforeReload = true;
+		window.dispatchEvent(new Event('focus'));
+	});
+	await expect(notice).toBeVisible();
+	await expect(notice).toContainText('Na serveri je nová verzia aplikácie.');
+
+	// "Later" hides it for now.
+	await notice.getByRole('button', { name: 'Neskôr' }).click();
+	await expect(notice).toHaveCount(0);
+	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+	await expect(notice).toHaveCount(0);
+
+	// "Reload" loads the page again, with the build the server has now.
+	await page.reload();
+	await expect(page.getByRole('link', { name: 'Knižnica' }).first()).toBeVisible();
+	await page.evaluate(() => {
+		(window as unknown as { beforeReload: boolean }).beforeReload = true;
+		window.dispatchEvent(new Event('focus'));
+	});
+	await notice.getByRole('button', { name: 'Obnoviť' }).click();
+	await page.waitForFunction(() => !('beforeReload' in window));
+	await expect(page.getByRole('link', { name: 'Knižnica' }).first()).toBeVisible();
+});

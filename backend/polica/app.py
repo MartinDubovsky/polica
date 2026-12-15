@@ -150,12 +150,18 @@ def create_app(
 
 
 class _Assets(StaticFiles):
-    """Built assets; files under ``immutable/`` have hashed names and never change."""
+    """Built assets; files under ``immutable/`` have hashed names and never change.
+
+    The rest (``version.json``, which the SPA reads to notice a new deployment) is
+    revalidated on every request.
+    """
 
     def file_response(self, full_path: Any, *args: Any, **kwargs: Any) -> Response:
         response = super().file_response(full_path, *args, **kwargs)
         if "/immutable/" in str(full_path).replace("\\", "/"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
 

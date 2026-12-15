@@ -62,6 +62,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Mehrere Bücher auswählen: Strg (am Mac Cmd) + Klick, Umschalt + Klick für einen Bereich, langes Drücken auf dem Handy; „Alle auswählen“ (Strg+A) wählt alle gefundenen Bücher, Esc hebt die Auswahl auf.
 - Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Ort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
 - Vorschläge von Claude lassen sich nach Art des Eintrags, Quelle und Sicherheit filtern und mit der Tastatur bearbeiten: J/K nächster und voriger, X auswählen, A annehmen, R ablehnen, E bearbeiten und annehmen.
+- Wenn auf dem Server eine neue Version von Polica läuft, zeigt die App das an und lädt mit einem Tippen neu.
 
 ### Verbessert
 
