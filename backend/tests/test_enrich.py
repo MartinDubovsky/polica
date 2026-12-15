@@ -41,8 +41,20 @@ RECORDS = {
     ISBN_A: _record(
         ISBN_A,
         1,
+        # as Obálky knih sends it: 0–100 ratings, averages as rounded strings
         rating_count=31,
-        rating_avg5=4.26,
+        rating_sum=2641,
+        rating_avg100="85",
+        rating_avg5="4.3",
+        ext_link={
+            "databazeknih": {
+                "url": "https://www.databazeknih.cz/knihy/maly-princ-1",
+                "fullname": "Databázeknih.cz",
+            },
+            "cbdb": {"url": "https://www.cbdb.cz/kniha-1-maly-princ", "fullname": "ČBDB"},
+            "unsafe": {"url": "javascript:alert(1)"},
+            "broken": "not a dict",
+        },
         annotation={
             "html": "<p>Príbeh o&nbsp;malom princovi.</p><p>Pre deti aj dospelých.</p>",
             "source": "Knihovna",
@@ -96,7 +108,11 @@ def test_lookup_and_add_carry_rating_annotation_and_toc(
     assert meta["description"] == "Príbeh o malom princovi.\nPre deti aj dospelých."
     assert meta["toc_text"] == "1. Pilot\n2. Ruža a líška\n\n3. Púšť"
     assert meta["toc_url"] == "https://cache.obalkyknih.cz/file/toc/1/pdf?keywords="
-    assert meta["links"] == [f"https://www.obalkyknih.cz/view?isbn={ISBN_A}"]
+    assert meta["links"] == [
+        f"https://www.obalkyknih.cz/view?isbn={ISBN_A}",
+        "https://www.databazeknih.cz/knihy/maly-princ-1",
+        "https://www.cbdb.cz/kniha-1-maly-princ",
+    ]
 
     added = _add(
         admin,

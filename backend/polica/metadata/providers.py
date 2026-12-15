@@ -35,18 +35,38 @@ def _number(value: Any) -> float | None:
 
 
 def _obalky_rating(rec: dict[str, Any]) -> tuple[float | None, int | None]:
-    """Average 0–5 and the number of ratings; Obálky knih also gives 0–100."""
+    """Average 0–5 and the number of ratings.
+
+    Obálky knih rates 0–100: the sum over the count is the most precise average
+    (``rating_avg5`` is rounded to one decimal, and comes as a string).
+    """
     count = _number(rec.get("rating_count"))
     if not count or count < 1:
         return None, None
-    avg = _number(rec.get("rating_avg5"))
-    if avg is None and (avg100 := _number(rec.get("rating_avg100"))) is not None:
+    avg = None
+    if (total := _number(rec.get("rating_sum"))) is not None:
+        avg = total / count / 20
+    elif (avg100 := _number(rec.get("rating_avg100"))) is not None:
         avg = avg100 / 20
-    if avg is None and (total := _number(rec.get("rating_sum"))) is not None:
-        avg = total / count / 20  # the sum is of 0–100 ratings
+    else:
+        avg = _number(rec.get("rating_avg5"))
     if avg is None:
         return None, None
     return round(min(max(avg, 0.0), 5.0), 2), int(count)
+
+
+def _obalky_links(rec: dict[str, Any]) -> list[str]:
+    """The book's page on Obálky knih, then its pages in other catalogues."""
+    links: list[str] = []
+    if backlink := _str(rec.get("backlink_url")):
+        links.append(backlink.replace("http://", "https://", 1))
+    ext = rec.get("ext_link")
+    if isinstance(ext, dict):
+        for site in ext.values():
+            url = _str(site.get("url")) if isinstance(site, dict) else None
+            if url and url.startswith("https://") and len(url) <= 1000 and url not in links:
+                links.append(url)
+    return links
 
 
 class _TextOnly(HTMLParser):
@@ -298,7 +318,6 @@ class ObalkyKnih:
         annotation = rec.get("annotation")
         if isinstance(annotation, dict):
             annotation = annotation.get("html") or annotation.get("text")
-        backlink = _str(rec.get("backlink_url"))
         toc_url = _str(rec.get("toc_pdf_url"))
         return BookMetadata(
             source="obalky_knih",
@@ -310,7 +329,7 @@ class ObalkyKnih:
             community_rating_count=count,
             toc_text=_clean_text(_str(rec.get("toc_full_text"))),
             toc_url=_with_keywords(toc_url) if toc_url else None,
-            links=[backlink.replace("http://", "https://", 1)] if backlink else [],
+            links=_obalky_links(rec),
         )
 
     def covers(self, isbns: list[str]) -> dict[str, list[str]]:
