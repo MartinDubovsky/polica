@@ -326,7 +326,7 @@ def _status_path(settings: Settings) -> Path:
 def read_status(settings: Settings) -> dict[str, Any]:
     try:
         data = json.loads(_status_path(settings).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return data if isinstance(data, dict) else {}
 
@@ -348,7 +348,7 @@ def verification(settings: Settings, name: str) -> Verification | None:
         return Verification(
             bool(raw["ok"]), datetime.fromisoformat(raw["checked_at"]), str(raw["message"])
         )
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return None
 
 

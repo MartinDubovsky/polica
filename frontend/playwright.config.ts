@@ -18,7 +18,9 @@ export default defineConfig({
 	use: {
 		baseURL: `http://127.0.0.1:${PORT}`,
 		locale: 'sk-SK',
-		trace: 'off'
+		trace: 'off',
+		// A Chromium installed apart from Playwright (e.g. a pre-installed one of another version).
+		launchOptions: { executablePath: process.env.POLICA_E2E_CHROMIUM || undefined }
 	},
 	projects: [
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] } },

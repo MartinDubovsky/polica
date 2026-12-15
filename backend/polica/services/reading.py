@@ -70,7 +70,7 @@ class ReadingCreate(_In):
     review: Text | None = None
 
     @model_validator(mode="after")
-    def _dates(self) -> "ReadingCreate":
+    def _dates(self) -> ReadingCreate:
         self.started_on = _normalize(self.started_on, self.started_precision)
         self.finished_on = _normalize(self.finished_on, self.finished_precision)
         if self.started_on and self.finished_on and self.finished_on < self.started_on:
@@ -94,7 +94,7 @@ class ReadingUpdate(_In):
     review: Text | None = None
 
     @model_validator(mode="after")
-    def _dates(self) -> "ReadingUpdate":
+    def _dates(self) -> ReadingUpdate:
         if self.started_on is not None and self.started_precision:
             self.started_on = _normalize(self.started_on, self.started_precision)
         if self.finished_on is not None and self.finished_precision:

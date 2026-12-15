@@ -75,6 +75,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Notifications appear above the floating action bar instead of covering it.
 - CSV book import and full library import show their progress and no longer time out on large files (also behind Cloudflare Tunnel).
 - Faster import of many books: the search index is updated once at the end instead of after every book.
+- The app runs on the latest versions of Python (3.15), Debian (13) and the libraries it uses.
 
 ### Fixed
 

@@ -87,10 +87,10 @@ class Work(EntityMixin, Base):
     external_links: Mapped[list[str]] = mapped_column(JSON, default=list)
     external_ids: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
-    contributors: Mapped[list["WorkContributor"]] = relationship(
+    contributors: Mapped[list[WorkContributor]] = relationship(
         cascade="all, delete-orphan", order_by="WorkContributor.position", lazy="selectin"
     )
-    subjects: Mapped[list["WorkSubject"]] = relationship(
+    subjects: Mapped[list[WorkSubject]] = relationship(
         cascade="all, delete-orphan", order_by="WorkSubject.name", lazy="selectin"
     )
 
@@ -147,10 +147,10 @@ class Edition(EntityMixin, Base):
     metadata_source: Mapped[str | None] = mapped_column(String(100), default=None)
     metadata_fetched_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
 
-    works: Mapped[list["EditionWork"]] = relationship(
+    works: Mapped[list[EditionWork]] = relationship(
         cascade="all, delete-orphan", order_by="EditionWork.position", lazy="selectin"
     )
-    contributors: Mapped[list["EditionContributor"]] = relationship(
+    contributors: Mapped[list[EditionContributor]] = relationship(
         cascade="all, delete-orphan", order_by="EditionContributor.position", lazy="selectin"
     )
 

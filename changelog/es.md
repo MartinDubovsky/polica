@@ -75,6 +75,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Los avisos aparecen encima de la barra flotante de acciones en lugar de taparla.
 - La importación de libros desde CSV y la de una biblioteca completa muestran su progreso y ya no se interrumpen por tiempo de espera con archivos grandes (también detrás de Cloudflare Tunnel).
 - Importación más rápida de muchos libros: el índice de búsqueda se actualiza una vez al final en lugar de después de cada libro.
+- La aplicación funciona con las últimas versiones de Python (3.15), Debian (13) y de las bibliotecas que usa.
 
 ### Corregido
 

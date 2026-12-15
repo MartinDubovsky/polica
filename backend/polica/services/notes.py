@@ -45,7 +45,7 @@ class Attachment(_In):
     crop: Crop | None = None
 
     @model_validator(mode="after")
-    def _crop_inside(self) -> "Attachment":
+    def _crop_inside(self) -> Attachment:
         if self.crop is not None:
             x, y, w, h = self.crop
             if w < 0.01 or h < 0.01 or x + w > 1.0001 or y + h > 1.0001:

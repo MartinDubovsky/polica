@@ -146,7 +146,7 @@ def day(d: date, locale: str) -> str:
     return f"{d.day}. {d.month}. {d.year}"
 
 
-def _loan(n: "Notice", locale: str) -> str:
+def _loan(n: Notice, locale: str) -> str:
     direction = "in" if n.direction == "in" else "out"
     key = f"loan_{direction}_{'overdue' if n.kind == 'loan_overdue' else 'due'}"
     return text(
@@ -158,7 +158,7 @@ def _loan(n: "Notice", locale: str) -> str:
     )
 
 
-def digest(user: "User", notices: list["Notice"], base_url: str) -> tuple[str, str]:
+def digest(user: User, notices: list[Notice], base_url: str) -> tuple[str, str]:
     """Subject and plain text of one digest email."""
     loc = user.locale
     lines = [text("hello", loc, name=user.display_name), "", text("intro", loc)]

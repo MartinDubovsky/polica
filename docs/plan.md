@@ -135,6 +135,7 @@ Princípy:
 | 2026-12-15 | **Filtre a skratky v návrhoch**: zoznam sád sa filtruje podľa typu záznamu, zdroja (MCP klient) a istoty (všetky zmeny ≥ 90 % / niektorá pod 90 % alebo bez istoty); filtre sú v adrese. V sade klávesy J/K (presun), X (označiť), A (schváliť so závislosťami), R (zamietnuť), E (upraviť a schváliť); po rozhodnutí sa prejde na ďalšiu čakajúcu zmenu. Oznámenia sa zobrazujú nad plávajúcim panelom akcií | Rýchle vybavovanie veľkých sád (fotky polic); nič sa neprekrýva |
 | 2026-12-15 | **Výkon a dlhé importy**: test výkonu s vygenerovanou knižnicou 20 000 kníh a 2 000 čítaní (`pytest -m perf -s`, mimo bežných testov) s limitmi pre prehliadanie, výbery autora a žánru, štatistiky a miesta; import CSV a import knižnice posielajú priebeh cez Server-Sent Events (`Accept: text/event-stream`, práca v samostatnom vlákne s vlastnou reláciou, udržiavací komentár každých 10 s), bez toho ich Cloudflare Tunnel po 100 s preruší; index vyhľadávania sa prepočíta až pri vonkajšom commite (nie pri každom savepointe) | Veľké knižnice ostávajú rýchle; import 20 000 kníh nespadne na časovom limite proxy |
 | 2026-12-15 | **Oznámenie o novej verzii**: SvelteKit porovná zostavu otvorenej stránky s `/_app/version.json` na serveri (pri návrate na kartu a každých 5 minút); keď sa líšia, ukáže sa oznámenie s číslom verzie z `/api/v1/version`, tlačidlom „Obnoviť“ (načíta stránku znova) a „Neskôr“. `version.json` sa vždy overuje na serveri (`Cache-Control: no-cache`). Nič sa neposiela mimo server; o nových vydaniach na GitHube aplikácia nevie | Po aktualizácii kontajnera otvorené karty nezostanú na starej verzii; bez telemetrie a odchádzajúcich požiadaviek |
+| 2026-12-15 | **Aktualizácia nástrojov a závislostí**: Python 3.15 (obraz `python:3.15-slim-trixie`, Debian 13), Node 26 LTS na zostavenie (obraz `node:26-trixie-slim`, CI; minimum Node 24 kvôli ZXing 0.23), uv 0.13, všetky balíčky Python a npm na najnovšie verzie. TypeScript ostáva na 6.0, lebo svelte-check podporuje TypeScript 7 až od 7.1. Kód používa syntax Pythonu 3.14+ (odložené anotácie, `except A, B:`). E2E testy vedia použiť iný Chromium cez `POLICA_E2E_CHROMIUM` | Aktuálne opravy a podpora; Node beží len pri zostavení, nie na serveri |
 
 ## 3. Architektúra a technológie
 
@@ -165,7 +166,7 @@ Princípy:
 
 | Oblasť | Voľba | Poznámka |
 |---|---|---|
-| Jazyk | Python 3.13 | |
+| Jazyk | Python 3.15 | |
 | Web framework | FastAPI + uvicorn | OpenAPI automaticky |
 | Validácia | Pydantic v2 | Všetky vstupy API aj MCP |
 | ORM a migrácie | SQLAlchemy 2 + Alembic | Žiadne ručné zmeny schémy |

@@ -130,5 +130,5 @@ def _is_placeholder(data: bytes) -> bool:
     try:
         with Image.open(io.BytesIO(data)) as img:
             return min(img.size) < MIN_COVER_SIDE
-    except (OSError, ValueError, Image.DecompressionBombError):
+    except OSError, ValueError, Image.DecompressionBombError:
         return False  # not decodable here; the image store validates it properly

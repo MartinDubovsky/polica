@@ -75,6 +75,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Meldungen erscheinen über der schwebenden Aktionsleiste, statt sie zu verdecken.
 - Der CSV-Import von Büchern und der Import einer ganzen Bibliothek zeigen ihren Fortschritt und brechen bei großen Dateien nicht mehr wegen Zeitüberschreitung ab (auch hinter Cloudflare Tunnel).
 - Schnellerer Import vieler Bücher: Der Suchindex wird einmal am Ende statt nach jedem Buch aktualisiert.
+- Die App läuft auf den neuesten Versionen von Python (3.15), Debian (13) und den verwendeten Bibliotheken.
 
 ### Behoben
 

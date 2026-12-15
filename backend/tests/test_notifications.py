@@ -31,7 +31,7 @@ class FakeSMTP:
         self.tls = False
         self.user: str | None = None
 
-    def __enter__(self) -> "FakeSMTP":
+    def __enter__(self) -> FakeSMTP:
         return self
 
     def __exit__(self, *exc: object) -> None:

@@ -29,7 +29,7 @@ class ChangeSet(IdMixin, LibraryScopedMixin, Base):
     status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
-    changes: Mapped[list["Change"]] = relationship(
+    changes: Mapped[list[Change]] = relationship(
         order_by="Change.position", cascade="all, delete-orphan", lazy="selectin"
     )
 

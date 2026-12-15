@@ -25,28 +25,28 @@
 		"@fontsource-variable/fraunces": "5.3.2",
 		"@fontsource-variable/nunito-sans": "5.3.1",
 		"@internationalized/date": "3.12.4",
-		"@lucide/svelte": "1.91.0",
-		"@tanstack/svelte-virtual": "3.13.60",
-		"@zxing/library": "0.21.3",
+		"@lucide/svelte": "1.92.0",
+		"@tanstack/svelte-virtual": "3.14.0",
+		"@zxing/library": "0.23.0",
 		"bits-ui": "2.24.1",
 		"openapi-fetch": "0.17.0"
 	},
 	"devDependencies": {
 		"@inlang/paraglide-js": "3.5.1",
 		"@inlang/plugin-message-format": "4.6.4",
-		"@playwright/test": "1.63.0",
+		"@playwright/test": "1.66.0",
 		"@sveltejs/adapter-static": "4.0.1",
-		"@sveltejs/kit": "3.5.2",
+		"@sveltejs/kit": "3.5.3",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
 		"@tailwindcss/vite": "4.3.5",
 		"openapi-typescript": "7.13.0",
 		"prettier": "3.10.3",
 		"prettier-plugin-svelte": "4.2.0",
-		"svelte": "5.61.0",
-		"svelte-check": "4.8.0",
+		"svelte": "5.61.1",
+		"svelte-check": "4.8.1",
 		"tailwindcss": "4.3.5",
 		"typescript": "6.0.3",
-		"vite": "8.4.3"
+		"vite": "8.4.4"
 	},
 	"overrides": {
 		"openapi-typescript": {
@@ -60,6 +60,6 @@
 		}
 	},
 	"engines": {
-		"node": ">=22"
+		"node": ">=24"
 	}
 }

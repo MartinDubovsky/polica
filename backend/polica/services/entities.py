@@ -70,7 +70,7 @@ class EntitySpec:
     validate: Callable[[Ctx, uuid.UUID, dict[str, Any], Any], None] | None = None
     # Records that block deletion (entity name, count) or are deleted with it.
     in_use: Callable[[Ctx, Any], list[tuple[str, int]]] | None = None
-    dependants: Callable[[Ctx, Any], list[tuple["EntitySpec", Any]]] | None = None
+    dependants: Callable[[Ctx, Any], list[tuple[EntitySpec, Any]]] | None = None
     # Records that can be personal: this column holds the owning user (None = shared).
     # Personal records are invisible to everyone else; a member with ``write_role`` may
     # manage their own, shared ones need ``shared_role``. Input key ``personal`` sets it.

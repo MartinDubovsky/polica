@@ -89,7 +89,7 @@ class Group(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     op: Literal["and", "or"] = "and"
-    items: Annotated[list["Condition | Group"], Field(max_length=MAX_CONDITIONS)] = Field(
+    items: Annotated[list[Condition | Group], Field(max_length=MAX_CONDITIONS)] = Field(
         default_factory=list
     )
     negate: bool = False

@@ -44,7 +44,7 @@ def installed_languages() -> frozenset[str]:
         out = subprocess.run(  # noqa: S603 (fixed arguments)
             [binary, "--list-langs"], capture_output=True, timeout=10, check=False
         ).stdout.decode("utf-8", "replace")
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return frozenset()
     names = {line.strip() for line in out.splitlines()}
     return frozenset(code for code, name in LANGUAGES.items() if name in names)

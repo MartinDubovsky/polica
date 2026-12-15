@@ -21,7 +21,7 @@ class WorkList(EntityMixin, Base):
     owner_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey("users.id", ondelete="CASCADE"), default=None, index=True
     )
-    entries: Mapped[list["ListEntry"]] = relationship(
+    entries: Mapped[list[ListEntry]] = relationship(
         cascade="all, delete-orphan", order_by="ListEntry.position", lazy="selectin"
     )
 

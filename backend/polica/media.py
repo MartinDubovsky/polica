@@ -80,7 +80,7 @@ def store_image(
     kind: str,
     data: bytes,
     source_url: str | None = None,
-    corners: "list[Point] | None" = None,
+    corners: list[Point] | None = None,
 ) -> Media:
     """Store an uploaded (untrusted) image; the same file is stored only once.
 

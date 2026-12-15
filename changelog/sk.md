@@ -75,6 +75,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Oznámenia sa zobrazia nad plávajúcim panelom s akciami, neprekryjú ho.
 - Import kníh z CSV a import celej knižnice ukazujú priebeh a pri veľkých súboroch už nevyprší spojenie (ani za Cloudflare Tunnel).
 - Rýchlejší import veľkého množstva kníh: vyhľadávací index sa aktualizuje raz na konci namiesto po každej knihe.
+- Aplikácia beží na najnovších verziách Pythonu (3.15), Debianu (13) a použitých knižníc.
 
 ### Opravené
 

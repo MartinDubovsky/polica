@@ -72,7 +72,7 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
 
 ## Architecture (planned)
 
-- **Backend:** Python 3.13, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic,
+- **Backend:** Python 3.15, FastAPI, Pydantic v2, SQLAlchemy 2 + Alembic,
   SQLite (WAL) with FTS5 (diacritics-insensitive), official MCP Python SDK
   (Streamable HTTP at `/mcp`), DB-backed background job queue, `uv` with a
   hash-locked lockfile.
@@ -215,7 +215,7 @@ Deployment example with Cloudflare Tunnel: `docker/compose.example.yml`.
 Releasing: update the four changelogs, then push a tag `YYYY.MM.DD`; the
 `Release` workflow builds, scans and pushes the image to ghcr.io.
 
-Frontend (run in `frontend/`, Node 22+; the API client is generated from the
+Frontend (run in `frontend/`, Node 24+ (the image and CI use Node 26 LTS); the API client is generated from the
 backend, so `uv` is needed too):
 
 ```
@@ -226,6 +226,7 @@ npm run check                # i18n compile + svelte-check (strict, warnings fai
 npm run format               # prettier
 npm run build                # static build into build/ (served via POLICA_STATIC_DIR)
 npm run test:e2e             # Playwright; run `npm run build` first
+                             # (POLICA_E2E_CHROMIUM=/path/to/chrome uses another Chromium)
 ```
 
 Design conventions: radii are concentric (inner = outer − padding; use the

@@ -183,7 +183,7 @@ def work_filter(
     shelf_id: uuid.UUID | None = None,
     list: list[uuid.UUID] = Query(default_factory=list),
     unplaced: bool = False,
-) -> "FilterQuery":
+) -> FilterQuery:
     """The library filter from query parameters (same as ``/browse``)."""
     group = _filter_from_query(
         filter,

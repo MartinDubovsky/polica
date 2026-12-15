@@ -53,7 +53,7 @@ class ShelfPhotoUpdate(_In):
     note: Text | None = None
 
     @model_validator(mode="after")
-    def _bounds_order(self) -> "ShelfPhotoUpdate":
+    def _bounds_order(self) -> ShelfPhotoUpdate:
         for top, bottom in (self.shelf_bounds or {}).values():
             if bottom - top < 0.01:
                 raise ValueError("a shelf strip must have its top above its bottom")

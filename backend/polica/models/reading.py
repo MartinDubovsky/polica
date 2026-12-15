@@ -38,7 +38,7 @@ class Reading(EntityMixin, Base):
     progress_percent: Mapped[int | None] = mapped_column(Integer, default=None)
     rating: Mapped[int | None] = mapped_column(Integer, default=None)
     review: Mapped[str | None] = mapped_column(Text, default=None)
-    participants: Mapped[list["ReadingParticipant"]] = relationship(
+    participants: Mapped[list[ReadingParticipant]] = relationship(
         cascade="all, delete-orphan", order_by="ReadingParticipant.position", lazy="selectin"
     )
 

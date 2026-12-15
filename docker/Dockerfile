@@ -2,13 +2,13 @@
 # Polica container image. Build from the repository root:
 #   docker build -f docker/Dockerfile -t polica .
 
-ARG PYTHON_IMAGE=python:3.13-slim-bookworm
-ARG NODE_IMAGE=node:22-bookworm-slim
+ARG PYTHON_IMAGE=python:3.15-slim-trixie
+ARG NODE_IMAGE=node:26-trixie-slim
 
 # --- Python dependencies -----------------------------------------------------
 FROM ${PYTHON_IMAGE} AS python-deps
 # uv is needed only in this build stage; it never reaches the runtime image.
-RUN pip install --no-cache-dir --root-user-action=ignore uv==0.11.32
+RUN pip install --no-cache-dir --root-user-action=ignore uv==0.13.15
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
