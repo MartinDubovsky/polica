@@ -63,6 +63,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - The library table has more columns – genres, publisher, ISBN, language, pages, place, read by, last finished, rating and date added; sort by clicking a column.
 - Proposals from Claude can be filtered by kind of record, source and confidence, and decided with the keyboard: J/K next and previous, X select, A approve, R reject, E edit and approve.
 - When a new version of Polica is on the server, the app tells you and reloads with one tap.
+- Obálky knih: readers' rating (separate from the household's ratings, also as a table column and sort), the annotation as the book's description, the table of contents (searchable text and PDF) and a link to the book's page. "Fill in from Obálky knih" on a book, for selected books and in the settings for the whole library finds missing covers and details with a progress bar; nothing is overwritten and it can be undone.
 
 ### Improved
 

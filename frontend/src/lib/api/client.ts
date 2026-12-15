@@ -77,23 +77,26 @@ export function mediaUrl(
 export type Progress = { done: number; total: number };
 
 /**
- * POST a form to an endpoint that streams its progress (server-sent events):
- * `onprogress` hears how far it is, the promise gives the final result. Long
- * imports use it, so no proxy gives up waiting and the user sees the progress.
+ * POST a form (or a JSON body) to an endpoint that streams its progress
+ * (server-sent events): `onprogress` hears how far it is, the promise gives the
+ * final result. Long imports use it, so no proxy gives up waiting and the user
+ * sees the progress.
  */
 export async function streamed<T>(
 	url: string,
-	body: FormData,
+	body: FormData | object,
 	onprogress: (p: Progress) => void
 ): Promise<T> {
+	const form = body instanceof FormData;
 	let response: Response;
 	try {
 		response = await fetch(url, {
 			method: 'POST',
-			body,
+			body: form ? body : JSON.stringify(body),
 			credentials: 'same-origin',
 			headers: {
 				accept: 'text/event-stream',
+				...(form ? {} : { 'content-type': 'application/json' }),
 				...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
 			}
 		});

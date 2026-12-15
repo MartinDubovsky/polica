@@ -47,6 +47,8 @@ class WorkDetails(BaseModel):
     read_by: list[str]
     last_read: date | None
     rating: float | None
+    community_rating: float | None
+    community_rating_count: int | None
     added: date
 
 
@@ -272,6 +274,8 @@ def browse(
                 read_by=row.read_by,
                 last_read=row.last_read,
                 rating=row.rating,
+                community_rating=row.community_rating,
+                community_rating_count=row.community_rating_count,
                 added=row.card.created_at.date(),
             )
     return BrowsePage(total=total, offset=offset, items=items)

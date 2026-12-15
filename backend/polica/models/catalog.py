@@ -146,6 +146,13 @@ class Edition(EntityMixin, Base):
     )
     metadata_source: Mapped[str | None] = mapped_column(String(100), default=None)
     metadata_fetched_at: Mapped[datetime | None] = mapped_column(UTCDateTime, default=None)
+    # Readers' rating from an external catalogue (Obálky knih), 0–5; not a household rating.
+    community_rating: Mapped[float | None] = mapped_column(Float, default=None)
+    community_rating_count: Mapped[int | None] = mapped_column(Integer, default=None)
+    community_rating_source: Mapped[str | None] = mapped_column(String(50), default=None)
+    # Table of contents (scanned by a library): its text, searchable, and a link to the PDF.
+    toc_text: Mapped[str | None] = mapped_column(Text, default=None)
+    toc_url: Mapped[str | None] = mapped_column(String(1000), default=None)
 
     works: Mapped[list[EditionWork]] = relationship(
         cascade="all, delete-orphan", order_by="EditionWork.position", lazy="selectin"

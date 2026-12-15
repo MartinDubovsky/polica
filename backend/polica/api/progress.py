@@ -33,6 +33,11 @@ log = logging.getLogger(__name__)
 Progress = Callable[[int, int], None]
 """Called with (done, total) as the work goes on."""
 
+# OpenAPI: these endpoints answer with progress events when asked for.
+STREAMED: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/event-stream": {}}, "description": "With Accept: text/event-stream"}
+}
+
 INTERVAL = 0.4  # seconds between progress events at most
 KEEP_ALIVE = 10.0  # a comment line while nothing else is sent
 
@@ -82,7 +87,7 @@ def stream(
                 events.put(_event("error", error_body(e.code, str(e), e.details)))
             except Exception:
                 db.rollback()
-                log.exception("import failed")
+                log.exception("long operation failed")
                 events.put(_event("error", error_body("internal_error", "internal error")))
             finally:
                 events.put(None)

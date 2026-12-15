@@ -160,6 +160,7 @@ backend/            Python package `polica` (FastAPI)
     export.py       rows for the CSV export and the print view of filtered works
     transfer.py     full library export (ZIP) and its import as a new library
     csv_import.py   generic CSV import of books: preview, mapping, dry run, import
+    enrich.py       fill in editions from Obálky knih (covers, ratings, annotation, contents); never overwrites
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler

@@ -47,6 +47,7 @@
 		['read_by', m.export_col_read_by],
 		['last_read', m.export_col_last_read],
 		['rating', m.export_col_rating],
+		['community_rating', m.col_community_rating],
 		['id', m.export_col_id]
 	] as const;
 	type Column = (typeof COLUMNS)[number][0];

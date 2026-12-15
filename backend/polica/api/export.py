@@ -26,25 +26,29 @@ HEADERS: dict[str, dict[str, str]] = {
            "subjects": "Žánre", "formats": "Formáty", "isbn": "ISBN", "publisher": "Vydavateľ",
            "language": "Jazyk", "pages": "Strany", "copies": "Exempláre", "location": "Miesto",
            "added": "Pridané", "read_by": "Prečítal(a)", "last_read": "Naposledy dočítané",
-           "rating": "Hodnotenie", "id": "ID"},
+           "rating": "Hodnotenie", "community_rating": "Hodnotenie čitateľov (Obálky knih)",
+           "id": "ID"},
     "en": {"title": "Title", "subtitle": "Subtitle", "authors": "Authors", "series": "Series",
            "series_position": "Part", "year": "Year", "audience": "Audience",
            "subjects": "Genres", "formats": "Formats", "isbn": "ISBN", "publisher": "Publisher",
            "language": "Language", "pages": "Pages", "copies": "Copies", "location": "Location",
            "added": "Added", "read_by": "Read by", "last_read": "Last finished",
-           "rating": "Rating", "id": "ID"},
+           "rating": "Rating", "community_rating": "Readers' rating (Obálky knih)",
+           "id": "ID"},
     "de": {"title": "Titel", "subtitle": "Untertitel", "authors": "Autoren", "series": "Reihe",
            "series_position": "Band", "year": "Erscheinungsjahr", "audience": "Zielgruppe",
            "subjects": "Genres", "formats": "Formate", "isbn": "ISBN", "publisher": "Verlag",
            "language": "Sprache", "pages": "Seiten", "copies": "Exemplare", "location": "Standort",
            "added": "Hinzugefügt", "read_by": "Gelesen von", "last_read": "Zuletzt beendet",
-           "rating": "Bewertung", "id": "ID"},
+           "rating": "Bewertung", "community_rating": "Leserbewertung (Obálky knih)",
+           "id": "ID"},
     "es": {"title": "Título", "subtitle": "Subtítulo", "authors": "Autores", "series": "Serie",
            "series_position": "Volumen", "year": "Año", "audience": "Para quién",
            "subjects": "Géneros", "formats": "Formatos", "isbn": "ISBN", "publisher": "Editorial",
            "language": "Idioma", "pages": "Páginas", "copies": "Ejemplares",
            "location": "Ubicación", "added": "Añadido", "read_by": "Leído por",
-           "last_read": "Terminado por última vez", "rating": "Valoración", "id": "ID"},
+           "last_read": "Terminado por última vez", "rating": "Valoración",
+           "community_rating": "Valoración de lectores (Obálky knih)", "id": "ID"},
 }  # fmt: skip
 CODES: dict[str, dict[str, str]] = {
     "sk": {"print_book": "Tlačená kniha", "ebook": "E-kniha", "audiobook": "Audiokniha",
@@ -119,6 +123,8 @@ def _cell(row: svc.WorkRow, column: svc.Column, lang: Lang, decimal: str) -> str
             return row.last_read.isoformat() if row.last_read else ""
         case "rating":
             return _number(row.rating, decimal)
+        case "community_rating":
+            return _number(row.community_rating, decimal)
         case "id":
             return str(c.id)
 

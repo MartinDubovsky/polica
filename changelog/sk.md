@@ -63,6 +63,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Tabuľka knižnice má ďalšie stĺpce – žánre, vydavateľ, ISBN, jazyk, strany, miesto, kto čítal, naposledy dočítané, hodnotenie a dátum pridania; podľa stĺpcov sa dá triediť.
 - Návrhy od Clauda sa dajú filtrovať podľa typu záznamu, zdroja a istoty a vybavovať klávesmi: J/K ďalší a predošlý návrh, X označiť, A schváliť, R zamietnuť, E upraviť a schváliť.
 - Keď je na serveri nová verzia Polica, aplikácia to oznámi a jedným ťuknutím sa obnoví.
+- Obálky knih: hodnotenie čitateľov (oddelene od hodnotenia domácnosti, aj ako stĺpec tabuľky a triedenie), anotácia ako popis knihy, obsah knihy (text, v ktorom sa dá hľadať, a PDF) a odkaz na stránku knihy. Tlačidlo „Doplniť z Obálok knih“ pri knihe, pri vybraných knihách a v nastaveniach pre celú knižnicu dohľadá chýbajúce obálky a údaje s ukazovateľom priebehu; nič neprepíše a dá sa vrátiť späť.
 
 ### Vylepšené
 

@@ -64,7 +64,7 @@
 	const lib = $derived(data.library);
 
 	type Card = Schemas['WorkCard'];
-	type Sort = 'title' | 'added' | 'year' | 'author' | 'list';
+	type Sort = 'title' | 'added' | 'year' | 'author' | 'list' | 'community_rating';
 	const PAGE = 120;
 
 	// ------------------------------------------------------------ filters in the URL
@@ -190,6 +190,13 @@
 		read_by: { label: m.export_col_read_by, width: 1.1, details: true },
 		last_read: { label: m.export_col_last_read, width: 0.9, details: true, numeric: true },
 		rating: { label: m.export_col_rating, width: 0.7, details: true, numeric: true },
+		community_rating: {
+			label: m.col_community_rating,
+			width: 0.8,
+			sort: 'community_rating',
+			details: true,
+			numeric: true
+		},
 		added: { label: m.export_col_added, width: 0.8, sort: 'added', details: true, numeric: true }
 	} satisfies Record<string, ColumnDef>;
 	type Column = keyof typeof COLUMN_DEFS;
@@ -436,6 +443,7 @@
 		['author', m.sort_author()],
 		['year', m.sort_year()],
 		['added', m.sort_added()],
+		['community_rating', m.sort_community_rating()],
 		...(singleList ? [['list', m.sort_list()] as [Sort, string]] : [])
 	]);
 </script>
@@ -898,6 +906,11 @@
 				{:else if c === 'last_read'}{d.last_read ? formatDate(d.last_read) : ''}
 				{:else if c === 'rating'}{#if d.rating}<span class="inline-flex items-center gap-1">
 							{formatNumber(d.rating)}<Flower size={14} />
+						</span>{/if}
+				{:else if c === 'community_rating'}{#if d.community_rating != null}<span
+							title={m.community_rating_count({ count: d.community_rating_count ?? 0 })}
+						>
+							{formatNumber(d.community_rating)}&thinsp;/&thinsp;5
 						</span>{/if}
 				{:else if c === 'added'}{formatDate(d.added)}{/if}
 			</div>

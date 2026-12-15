@@ -271,6 +271,11 @@ class _EditionFields(_In):
     description: Text | None = None
     cover_id: uuid.UUID | None = None
     metadata_source: Annotated[str, StringConstraints(max_length=100)] | None = None
+    community_rating: Annotated[float, Field(ge=0, le=5)] | None = None
+    community_rating_count: Annotated[int, Field(ge=0, le=100_000_000)] | None = None
+    community_rating_source: Annotated[str, StringConstraints(max_length=50)] | None = None
+    toc_text: Annotated[str, StringConstraints(max_length=100_000)] | None = None
+    toc_url: Link | None = None
     contributors: Annotated[list[EditionContributorIn], Field(max_length=50)] | None = None
 
     @field_validator("isbn13")

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CheckCheck from '@lucide/svelte/icons/check-check';
+	import CloudDownload from '@lucide/svelte/icons/cloud-download';
 	import FolderInput from '@lucide/svelte/icons/folder-input';
 	import ListMinus from '@lucide/svelte/icons/list-minus';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
@@ -14,6 +15,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { docked, toast } from '#lib/toasts.svelte.ts';
 	import Confirm from './Confirm.svelte';
+	import EnrichDialog from './EnrichDialog.svelte';
 	import Modal from './Modal.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
 
@@ -144,6 +146,20 @@
 			fieldsOpen = false;
 	}
 
+	// ---- fill in from Obálky knih (only offered when the server has it set up)
+	let enrichEnabled = $state(false);
+	let enrichOpen = $state(false);
+	let enrichIds = $state<string[]>([]);
+	$effect(() => {
+		api(
+			client.GET('/api/v1/libraries/{library_id}/enrich/obalky-knih', {
+				params: { path: { library_id: libraryId } }
+			})
+		)
+			.then((s) => (enrichEnabled = s.enabled))
+			.catch(() => (enrichEnabled = false));
+	});
+
 	let confirmTrash = $state(false);
 	const count = $derived(selected.length);
 	// pill buttons inside the pill bar: the radii stay concentric
@@ -245,6 +261,20 @@
 				{m.bulk_edit_fields()}
 			</span>
 		</button>
+		{#if enrichEnabled}
+			<button
+				class={action}
+				disabled={busy}
+				onclick={() => {
+					enrichIds = [...selected];
+					enrichOpen = true;
+				}}
+			>
+				<CloudDownload size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+					{m.enrich_obalky()}
+				</span>
+			</button>
+		{/if}
 		<button
 			class="{action} text-error hover:bg-error-container hover:text-on-error-container"
 			disabled={busy}
@@ -326,6 +356,8 @@
 		<button class="btn-primary" form="bulk-fields" disabled={busy}>{m.save()}</button>
 	{/snippet}
 </Modal>
+
+<EnrichDialog bind:open={enrichOpen} {libraryId} workIds={enrichIds} {ondone} />
 
 <Confirm
 	bind:open={confirmTrash}

@@ -36,8 +36,10 @@ TABLE = "works_fts"
 CREATE_SQL = (
     f"CREATE VIRTUAL TABLE IF NOT EXISTS {TABLE} USING fts5("
     "work_id UNINDEXED, library_id UNINDEXED, title, people, series, subjects, extra, "
-    "tokenize = 'unicode61')"
+    "contents, tokenize = 'unicode61')"
 )
+# Created by the migrations; there, its ranking is set so that a match in a table of
+# contents counts less than one in the title or the names (bm25 weight 0.2).
 
 _fts = table(TABLE, column("work_id", Uuid), column("library_id", Uuid))
 _INFO_KEY = "polica_fts_dirty"
@@ -93,6 +95,7 @@ def _rows(db: Session, work_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
     ):
         subjects[wid].append(name)
     extra: dict[uuid.UUID, list[str]] = defaultdict(list)
+    contents: dict[uuid.UUID, list[str]] = defaultdict(list)
     editions: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
     for wid, e in db.execute(
         select(EditionWork.work_id, Edition)
@@ -100,6 +103,8 @@ def _rows(db: Session, work_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
         .where(EditionWork.work_id.in_(ids), Edition.deleted_at.is_(None))
     ):
         extra[wid] += [v for v in (e.title, e.subtitle, e.publisher, e.isbn13, e.isbn10) if v]
+        if e.toc_text:
+            contents[wid].append(e.toc_text)
         editions[e.id].append(wid)
     if editions:
         for eid, name in db.execute(
@@ -124,6 +129,7 @@ def _rows(db: Session, work_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
             "series": fold(series.get(w.series_id, "") if w.series_id else ""),
             "subjects": fold(" ".join(subjects[w.id])),
             "extra": fold(" ".join(extra[w.id])),
+            "contents": fold(" ".join(contents[w.id])),
         }
         for w in works
     ]
@@ -139,8 +145,8 @@ def reindex(db: Session, work_ids: Iterable[uuid.UUID]) -> None:
             db.execute(
                 text(
                     "INSERT INTO works_fts (work_id, library_id, title, people, series, subjects, "
-                    "extra) VALUES (:work_id, :library_id, :title, :people, :series, :subjects, "
-                    ":extra)"
+                    "extra, contents) VALUES (:work_id, :library_id, :title, :people, :series, "
+                    ":subjects, :extra, :contents)"
                 ),
                 rows,
             )

@@ -63,6 +63,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - La tabla de la biblioteca tiene más columnas: géneros, editorial, ISBN, idioma, páginas, lugar, leído por, terminado por última vez, valoración y fecha de alta; se ordena haciendo clic en la columna.
 - Las propuestas de Claude se pueden filtrar por tipo de registro, origen y confianza, y decidir con el teclado: J/K siguiente y anterior, X seleccionar, A aprobar, R rechazar, E editar y aprobar.
 - Cuando hay una nueva versión de Polica en el servidor, la aplicación te avisa y se recarga con un toque.
+- Obálky knih: valoración de lectores (separada de las valoraciones del hogar, también como columna de la tabla y orden), la sinopsis como descripción del libro, el índice (texto en el que se puede buscar y PDF) y un enlace a la página del libro. «Completar desde Obálky knih» en un libro, para los libros seleccionados y en los ajustes para toda la biblioteca añade portadas y datos que faltan con una barra de progreso; no sobrescribe nada y se puede deshacer.
 
 ### Mejorado
 

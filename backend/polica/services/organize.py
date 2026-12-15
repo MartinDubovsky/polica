@@ -16,7 +16,7 @@ from polica.services.filters import Group, parse
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Description = Annotated[str, StringConstraints(max_length=5000)]
 Column = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
-Sort = Literal["title", "added", "year", "author", "list"]
+Sort = Literal["title", "added", "year", "author", "list", "community_rating"]
 Mode = Literal["grid", "table"]
 
 MAX_LIST = 10_000

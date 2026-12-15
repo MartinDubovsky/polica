@@ -19,10 +19,7 @@ from polica.services import csv_import, transfer
 from polica.services.context import Ctx, Role
 from polica.services.errors import InvalidInput
 
-# Imports answer with progress events when asked for (see polica.api.progress).
-STREAMED: dict[int | str, dict[str, Any]] = {
-    200: {"content": {"text/event-stream": {}}, "description": "With Accept: text/event-stream"}
-}
+STREAMED = progress.STREAMED
 
 exports = APIRouter(prefix="/libraries/{library_id}/export", tags=["export"])
 imports = APIRouter(prefix="/libraries", tags=["export"])

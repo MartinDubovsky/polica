@@ -114,7 +114,12 @@
 							language: opt(language),
 							page_count: num(pages),
 							description: opt(description),
-							metadata_source: meta?.source
+							metadata_source: meta?.source,
+							community_rating: meta?.community_rating ?? null,
+							community_rating_count: meta?.community_rating_count ?? null,
+							community_rating_source: meta?.community_rating != null ? 'obalky_knih' : null,
+							toc_text: meta?.toc_text ?? null,
+							toc_url: meta?.toc_url ?? null
 						},
 						cover_id: coverId,
 						cover_url: coverId ? null : coverUrl,

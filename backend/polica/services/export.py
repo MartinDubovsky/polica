@@ -55,6 +55,7 @@ Column = Literal[
     "read_by",
     "last_read",
     "rating",
+    "community_rating",
     "id",
 ]
 COLUMNS: tuple[Column, ...] = (
@@ -77,6 +78,7 @@ COLUMNS: tuple[Column, ...] = (
     "read_by",
     "last_read",
     "rating",
+    "community_rating",
     "id",
 )
 DEFAULT_COLUMNS: tuple[Column, ...] = (
@@ -106,6 +108,9 @@ class WorkRow:
     read_by: list[str] = field(default_factory=list)
     last_read: date | None = None
     rating: float | None = None
+    # readers' rating from Obálky knih: of the edition rated by the most readers
+    community_rating: float | None = None
+    community_rating_count: int | None = None
 
 
 def _add(values: list[str], value: str | None) -> None:
@@ -139,6 +144,11 @@ def details(ctx: Ctx, library_id: uuid.UUID, cards: list[Card]) -> list[WorkRow]
         _add(row.languages, e.language)
         if e.page_count and e.format != "audiobook":
             row.pages = max(row.pages or 0, e.page_count)
+        if e.community_rating is not None and (e.community_rating_count or 0) > (
+            row.community_rating_count or 0
+        ):
+            row.community_rating = e.community_rating
+            row.community_rating_count = e.community_rating_count
         edition_work[e.id].append(work_id)
 
     if edition_work:

@@ -4,19 +4,22 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, File, Form, Query, UploadFile
+from fastapi import APIRouter, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from sqlalchemy.orm import Session
 
-from polica.api.deps import CtxDep, State
+from polica.api import progress
+from polica.api.deps import AppState, CtxDep, RequiredAuth, State
 from polica.api.entities import out_model, to_out
 from polica.media import MAX_UPLOAD_BYTES, media_path, store_image, thumbnail_webp
 from polica.metadata.model import BookMetadata
+from polica.metadata.providers import ObalkyKnih
 from polica.models import Media
-from polica.services import catalog, entities
+from polica.services import catalog, enrich, entities
 from polica.services.books import AddBook, AddedBook, add_book
 from polica.services.context import Ctx, Role
-from polica.services.errors import InvalidInput, NotFound, ServiceError
+from polica.services.errors import Conflict, InvalidInput, NotFound, ServiceError
 
 _Fraction = Annotated[float, Field(ge=0, le=1)]
 _CORNERS = TypeAdapter(
@@ -149,24 +152,104 @@ def duplicates(
 def quick_add(library_id: uuid.UUID, body: AddBook, ctx: CtxDep, state: State) -> AddedBook:
     """Add a book in one step (work, authors, series, edition, cover, item)."""
 
+    return add_book(ctx, library_id, body, fetch_cover=_cover_fetcher(ctx.db, state, library_id))
+
+
+def _cover_fetcher(db: Session, state: AppState, library_id: uuid.UUID) -> enrich.CoverFetcher:
     def fetch_cover(url: str) -> uuid.UUID | None:
         try:
             data = state.metadata.http.get_image(url)
             if not data:
                 return None
             media = store_image(
-                ctx.db,
-                state.settings,
-                library_id=library_id,
-                kind="cover",
-                data=data,
-                source_url=url,
+                db, state.settings, library_id=library_id, kind="cover", data=data, source_url=url
             )
             return media.id
         except ServiceError:
-            return None  # a missing cover must not block adding the book
+            return None  # a missing cover must not block the book
 
-    return add_book(ctx, library_id, body, fetch_cover=fetch_cover)
+    return fetch_cover
+
+
+class EnrichStatus(BaseModel):
+    enabled: bool  # Obálky knih is switched on for this server
+    editions: int  # editions with an ISBN that can be looked up
+
+
+class EnrichIn(BaseModel):
+    # the selected books; none = the whole library
+    work_ids: Annotated[list[uuid.UUID], Field(max_length=50_000)] | None = None
+
+
+class EnrichOut(BaseModel):
+    checked: int
+    found: int
+    updated: int
+    covers: int
+    ratings: int
+    descriptions: int
+    tocs: int
+    group_id: uuid.UUID | None
+
+
+def _obalky(state: AppState) -> ObalkyKnih | None:
+    return next((p for p in state.metadata.providers if isinstance(p, ObalkyKnih)), None)
+
+
+@router.get("/enrich/obalky-knih", response_model=EnrichStatus)
+def enrich_status(library_id: uuid.UUID, ctx: CtxDep, state: State) -> EnrichStatus:
+    ctx.require(library_id, Role.editor)
+    return EnrichStatus(
+        enabled=_obalky(state) is not None,
+        editions=len(enrich.editions_to_check(ctx, library_id, None)),
+    )
+
+
+@router.post("/enrich/obalky-knih", response_model=EnrichOut, responses=progress.STREAMED)
+def enrich_run(
+    request: Request,
+    library_id: uuid.UUID,
+    body: EnrichIn,
+    ctx: CtxDep,
+    auth: RequiredAuth,
+    state: State,
+) -> Any:
+    """Fill in covers, readers' ratings, annotations, tables of contents and links
+    from Obálky knih (one undoable operation). Streams progress on request."""
+    ctx.require(library_id, Role.editor)
+    obalky = _obalky(state)
+    if obalky is None:
+        raise Conflict("Obálky knih is not enabled", code="obalky_knih_disabled")
+
+    def records(isbns: list[str]) -> dict[str, BookMetadata]:
+        try:
+            return obalky.records(isbns, toc=True)
+        except ServiceError:
+            return {}  # one failed batch must not stop the rest
+
+    def work(job: Ctx, report: progress.Progress | None = None) -> EnrichOut:
+        r = enrich.run(
+            job,
+            library_id,
+            records,
+            _cover_fetcher(job.db, state, library_id),
+            work_ids=body.work_ids,
+            progress=report,
+        )
+        return EnrichOut(
+            checked=r.checked,
+            found=r.found,
+            updated=r.updated,
+            covers=r.covers,
+            ratings=r.ratings,
+            descriptions=r.descriptions,
+            tocs=r.tocs,
+            group_id=r.group_id,
+        )
+
+    if not progress.wants_stream(request):
+        return work(ctx)
+    return progress.stream(state, auth, work, source="ui")
 
 
 @router.post("/media", response_model=MediaOut, status_code=201)

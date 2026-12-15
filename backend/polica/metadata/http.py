@@ -27,6 +27,7 @@ ALLOWED_HOSTS: tuple[str, ...] = (
 )
 
 MAX_JSON_BYTES = 5 * 1024 * 1024
+MAX_TEXT_BYTES = 1024 * 1024
 MAX_IMAGE_BYTES = 15 * 1024 * 1024
 MAX_REDIRECTS = 3
 # Images smaller than this are placeholders ("no cover"), not real covers.
@@ -112,6 +113,16 @@ class SafeHttp:
             return resp.json()
         except ValueError as exc:
             raise UpstreamError("invalid upstream response") from exc
+
+    def get_text(self, url: str) -> str | None:
+        resp = self._get(url, MAX_TEXT_BYTES)
+        if resp.status_code == 404:
+            return None
+        if resp.status_code >= 400:
+            raise UpstreamError("upstream error", status=resp.status_code)
+        if not resp.headers.get("content-type", "").startswith("text/plain"):
+            return None
+        return resp.text
 
     def get_image(self, url: str) -> bytes | None:
         resp = self._get(url, MAX_IMAGE_BYTES)

@@ -625,3 +625,51 @@ test('a new version on the server is announced and the page reloads on request',
 	await page.waitForFunction(() => !('beforeReload' in window));
 	await expect(page.getByRole('link', { name: 'Knižnica' }).first()).toBeVisible();
 });
+
+test('fill in the library from Obálky knih with progress and undo', async ({ page }) => {
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	// The test server has no access to obalkyknih.cz: the answers are made up here.
+	let body: unknown = null;
+	await page.route(`**/api/v1/libraries/${lib}/enrich/obalky-knih`, (route) => {
+		if (route.request().method() === 'GET')
+			return route.fulfill({ json: { enabled: true, editions: 3 } });
+		body = route.request().postDataJSON();
+		const result = {
+			checked: 3,
+			found: 2,
+			updated: 2,
+			covers: 1,
+			ratings: 2,
+			descriptions: 1,
+			tocs: 1,
+			group_id: '00000000-0000-4000-8000-000000000001'
+		};
+		return route.fulfill({
+			contentType: 'text/event-stream',
+			body:
+				'event: progress\ndata: {"done": 3, "total": 3}\n\n' +
+				`event: result\ndata: ${JSON.stringify(result)}\n\n`
+		});
+	});
+	let reverted = false;
+	await page.route('**/history/00000000-0000-4000-8000-000000000001/revert', (route) => {
+		reverted = true;
+		return route.fulfill({ json: { reverted: 0 } });
+	});
+
+	await page.goto(`/l/${lib}/settings`);
+	await expect(page.getByText('Kníh s ISBN: 3.')).toBeVisible();
+	await page.getByRole('button', { name: 'Doplniť z Obálok knih' }).click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toContainText('nič sa neprepíše');
+	await dialog.getByRole('button', { name: 'Doplniť', exact: true }).click();
+	await expect(dialog.getByText('Nájdené na Obálkach knih')).toBeVisible();
+	await expect(dialog.getByText('Nové obálky')).toBeVisible();
+	expect(body).toEqual({ work_ids: null });
+
+	await dialog.getByRole('button', { name: 'Vrátiť späť' }).click();
+	await expect.poll(() => reverted).toBe(true);
+	await dialog.getByRole('button', { name: 'Zavrieť' }).last().click();
+	await expect(dialog).toHaveCount(0);
+});

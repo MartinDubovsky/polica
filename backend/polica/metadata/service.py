@@ -24,7 +24,12 @@ FIELD_PRIORITY: dict[str, tuple[str, ...]] = {
     "published_year": ("google_books", "open_library"),
     "language": ("google_books", "open_library"),
     "page_count": ("google_books", "open_library"),
-    "description": ("google_books", "open_library"),
+    # Obálky knih: annotations written by Czech and Slovak libraries
+    "description": ("obalky_knih", "google_books", "open_library"),
+    "community_rating": ("obalky_knih",),
+    "community_rating_count": ("obalky_knih",),
+    "toc_text": ("obalky_knih",),
+    "toc_url": ("obalky_knih",),
     "subjects": ("google_books", "open_library"),
 }
 # Covers: Obálky knih has the best scans for CZ/SK books, then Open Library, then Google.

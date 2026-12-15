@@ -39,7 +39,7 @@ from polica.services.filters import Group, compile_filter
 from polica.services.organize import LIST
 from polica.text import fold
 
-Sort = Literal["title", "added", "year", "author", "list"]
+Sort = Literal["title", "added", "year", "author", "list", "community_rating"]
 
 
 @dataclass
@@ -99,6 +99,20 @@ def browse(
             .join(WorkContributor, WorkContributor.creator_id == Creator.id)
             .where(WorkContributor.work_id == Work.id, WorkContributor.role == "author")
             .order_by(WorkContributor.position)
+            .limit(1)
+            .scalar_subquery()
+        )
+    elif sort == "community_rating":
+        # the edition rated by the most readers (see export.details)
+        key = (
+            select(Edition.community_rating)
+            .join(EditionWork, EditionWork.edition_id == Edition.id)
+            .where(
+                EditionWork.work_id == Work.id,
+                Edition.deleted_at.is_(None),
+                Edition.community_rating.is_not(None),
+            )
+            .order_by(Edition.community_rating_count.desc())
             .limit(1)
             .scalar_subquery()
         )

@@ -10,6 +10,7 @@ raised as ``UpstreamError`` and handled by the caller.
 
 import json
 import re
+from html.parser import HTMLParser
 from typing import Any, Protocol
 
 from polica import isbn as isbnlib
@@ -23,6 +24,62 @@ def _with_keywords(url: str) -> str:
     if "keywords=" in url:
         return url
     return f"{url}{'&' if '?' in url else '?'}keywords="
+
+
+def _number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except TypeError, ValueError:
+        return None
+    return number if number == number else None  # not NaN
+
+
+def _obalky_rating(rec: dict[str, Any]) -> tuple[float | None, int | None]:
+    """Average 0–5 and the number of ratings; Obálky knih also gives 0–100."""
+    count = _number(rec.get("rating_count"))
+    if not count or count < 1:
+        return None, None
+    avg = _number(rec.get("rating_avg5"))
+    if avg is None and (avg100 := _number(rec.get("rating_avg100"))) is not None:
+        avg = avg100 / 20
+    if avg is None and (total := _number(rec.get("rating_sum"))) is not None:
+        avg = total / count / 20  # the sum is of 0–100 ratings
+    if avg is None:
+        return None, None
+    return round(min(max(avg, 0.0), 5.0), 2), int(count)
+
+
+class _TextOnly(HTMLParser):
+    BLOCKS = frozenset({"p", "br", "div", "li", "tr", "h1", "h2", "h3", "h4"})
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: Any) -> None:
+        if tag in self.BLOCKS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        self.parts.append(data)
+
+
+def _html_text(value: Any) -> str | None:
+    """Plain text of an HTML annotation (no markup is ever stored)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    parser = _TextOnly()
+    parser.feed(value)
+    parser.close()
+    return _clean_text("".join(parser.parts))
+
+
+def _clean_text(value: str | None) -> str | None:
+    if not value:
+        return None
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in value.splitlines()]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return text[:20000] or None
 
 
 class Provider(Protocol):
@@ -185,11 +242,12 @@ class OpenLibrary:
 
 
 class ObalkyKnih:
-    """Covers for Czech and Slovak books (by ISBN only; off by default).
+    """Covers, readers' ratings, annotations and tables of contents of Czech and
+    Slovak books (by ISBN only; off by default).
 
-    Obálky knih serves its API and its cover images only to registered libraries
-    (by IP address or catalogue URL); everyone else gets 404. Enable it only with
-    a registered IP address. Covers are downloaded once and stored.
+    Obálky knih serves its API and its files only to registered libraries (by IP
+    address or catalogue URL); everyone else gets 404. Enable it only with a
+    registered IP address. Covers are downloaded once and stored.
     """
 
     name = "obalky_knih"
@@ -199,12 +257,16 @@ class ObalkyKnih:
     def __init__(self, http: SafeHttp) -> None:
         self.http = http
 
-    def covers(self, isbns: list[str]) -> dict[str, list[str]]:
-        """Cover URLs by ISBN-13, for up to MAX_BATCH books in one request."""
+    def records(self, isbns: list[str], *, toc: bool = False) -> dict[str, BookMetadata]:
+        """Everything Obálky knih knows, by ISBN-13, for up to MAX_BATCH books.
+
+        With ``toc`` the text of a scanned table of contents is downloaded too
+        (one more request per book that has one).
+        """
         isbns = isbns[: self.MAX_BATCH]
         multi = json.dumps([{"isbn": i} for i in isbns], separators=(",", ":"))
         data = self.http.get_json(self.URL, {"multi": multi})
-        out: dict[str, list[str]] = {}
+        out: dict[str, BookMetadata] = {}
         if not isinstance(data, list):
             return out
         for rec in data:
@@ -212,25 +274,51 @@ class ObalkyKnih:
                 continue
             bib = rec.get("bibinfo")
             norm = isbnlib.normalize(str(bib.get("isbn", ""))) if isinstance(bib, dict) else None
-            urls = [
-                _with_keywords(url)
-                for key in ("cover_preview510_url", "cover_medium_url")
-                if (url := _str(rec.get(key)))
-            ]
-            if norm and norm[0] in isbns and urls:
-                out[norm[0]] = urls
+            if not norm or norm[0] not in isbns:
+                continue
+            meta = self._parse(rec, norm)
+            if toc and not meta.toc_text and (url := _str(rec.get("toc_text_url"))):
+                meta.toc_text = _clean_text(self.http.get_text(_with_keywords(url)))
+            if (
+                meta.cover_urls
+                or meta.community_rating is not None
+                or meta.description
+                or (meta.toc_text or meta.toc_url)
+            ):
+                out[norm[0]] = meta
         return out
 
-    def by_isbn(self, isbn13: str) -> BookMetadata | None:
-        urls = self.covers([isbn13]).get(isbn13)
-        if not urls:
-            return None
+    def _parse(self, rec: dict[str, Any], norm: tuple[str, str | None]) -> BookMetadata:
+        covers = [
+            _with_keywords(url)
+            for key in ("cover_preview510_url", "cover_medium_url")
+            if (url := _str(rec.get(key)))
+        ]
+        rating, count = _obalky_rating(rec)
+        annotation = rec.get("annotation")
+        if isinstance(annotation, dict):
+            annotation = annotation.get("html") or annotation.get("text")
+        backlink = _str(rec.get("backlink_url"))
+        toc_url = _str(rec.get("toc_pdf_url"))
         return BookMetadata(
             source="obalky_knih",
-            isbn13=isbn13,
-            isbn10=isbnlib.to_isbn10(isbn13),
-            cover_urls=urls,
+            isbn13=norm[0],
+            isbn10=norm[1],
+            cover_urls=covers,
+            description=_html_text(annotation),
+            community_rating=rating,
+            community_rating_count=count,
+            toc_text=_clean_text(_str(rec.get("toc_full_text"))),
+            toc_url=_with_keywords(toc_url) if toc_url else None,
+            links=[backlink.replace("http://", "https://", 1)] if backlink else [],
         )
+
+    def covers(self, isbns: list[str]) -> dict[str, list[str]]:
+        """Cover URLs by ISBN-13, for up to MAX_BATCH books in one request."""
+        return {i: m.cover_urls for i, m in self.records(isbns).items() if m.cover_urls}
+
+    def by_isbn(self, isbn13: str) -> BookMetadata | None:
+        return self.records([isbn13], toc=True).get(isbn13)
 
     def search(self, query: str, limit: int) -> list[BookMetadata]:
         return []

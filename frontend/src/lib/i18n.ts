@@ -316,6 +316,8 @@ export function errorMessage(e: unknown): string {
 			return m.error_in_use();
 		case 'invalid_isbn':
 			return m.error_invalid_isbn();
+		case 'obalky_knih_disabled':
+			return m.error_obalky_disabled();
 		case 'invite_invalid':
 			return m.error_invite_invalid();
 		case 'dependency':

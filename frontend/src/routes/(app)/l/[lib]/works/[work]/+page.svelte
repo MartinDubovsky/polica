@@ -2,12 +2,15 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import FileText from '@lucide/svelte/icons/file-text';
 	import HandHelping from '@lucide/svelte/icons/hand-helping';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import Lock from '@lucide/svelte/icons/lock';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
+	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
@@ -31,6 +34,7 @@
 		errorMessage,
 		formatDate,
 		formatLabel,
+		formatNumber,
 		ownershipLabel,
 		workRoleLabel
 	} from '#lib/i18n.ts';
@@ -250,6 +254,68 @@
 		}
 	}
 
+	// readers' rating, table of contents and fill-in from Obálky knih
+	const rated = $derived(
+		d.editions
+			.filter((e) => e.community_rating != null)
+			.sort((a, b) => (b.community_rating_count ?? 0) - (a.community_rating_count ?? 0))[0] ?? null
+	);
+	const tocs = $derived(d.editions.filter((e) => e.toc_text || e.toc_url));
+	const linkHost = (url: string) => {
+		try {
+			return new URL(url).hostname.replace(/^www\./, '');
+		} catch {
+			return url;
+		}
+	};
+	let enrichEnabled = $state(false);
+	let enriching = $state(false);
+	$effect(() => {
+		if (!canEdit()) return;
+		api(
+			client.GET('/api/v1/libraries/{library_id}/enrich/obalky-knih', {
+				params: { path: { library_id: lib.id } }
+			})
+		)
+			.then((s) => (enrichEnabled = s.enabled))
+			.catch(() => (enrichEnabled = false));
+	});
+	async function enrich() {
+		enriching = true;
+		try {
+			const res = (await api(
+				client.POST('/api/v1/libraries/{library_id}/enrich/obalky-knih', {
+					params: { path: { library_id: lib.id } },
+					body: { work_ids: [w.id] }
+				})
+			)) as Schemas['EnrichOut'];
+			await reload();
+			const groupId = res.group_id;
+			if (!groupId) {
+				toast(res.found ? m.enrich_nothing_new() : m.enrich_not_found());
+				return;
+			}
+			toast(m.enrich_done_one(), {
+				action: {
+					label: m.undo(),
+					run: async () => {
+						await api(
+							client.POST('/api/v1/libraries/{library_id}/history/{group_id}/revert', {
+								params: { path: { library_id: lib.id, group_id: groupId } }
+							})
+						);
+						await reload();
+						toast(m.undone());
+					}
+				}
+			});
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		} finally {
+			enriching = false;
+		}
+	}
+
 	const duration = (s: number | null | undefined) =>
 		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
 </script>
@@ -386,6 +452,12 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Portal>
 				</DropdownMenu.Root>
+				{#if canEdit() && enrichEnabled}
+					<button class="btn-ghost" disabled={enriching} onclick={enrich}>
+						<RefreshCw size={16} aria-hidden="true" class={enriching ? 'animate-spin' : ''} />
+						{m.enrich_obalky()}
+					</button>
+				{/if}
 				<a class="btn-ghost" href="/l/{lib.id}/history?entity={w.id}">
 					<ClockFading size={16} aria-hidden="true" />{m.nav_history()}
 				</a>
@@ -417,6 +489,44 @@
 					{m.field_original_title()}: {w.original_title}
 				</p>
 			{/if}
+			{#if rated}
+				<p class="mt-4 text-body-md text-on-surface-variant">
+					{m.community_rating_label()}:
+					<span class="font-medium text-on-surface">
+						{formatNumber(rated.community_rating ?? 0)}&thinsp;/&thinsp;5
+					</span>
+					· {m.community_rating_count({ count: rated.community_rating_count ?? 0 })}
+				</p>
+			{/if}
+			{#if (w.external_links ?? []).length}
+				<p class="mt-3 flex flex-wrap gap-2">
+					{#each w.external_links ?? [] as url (url)}
+						<a class="chip min-h-8" href={url} target="_blank" rel="noopener noreferrer">
+							<ExternalLink size={14} aria-hidden="true" />{linkHost(url)}
+						</a>
+					{/each}
+				</p>
+			{/if}
+			{#each tocs as e (e.id)}
+				<details class="mt-4 max-w-prose">
+					<summary class="cursor-pointer text-label-lg text-on-surface">
+						{m.toc_title()}{tocs.length > 1 && e.isbn13 ? ` · ${e.isbn13}` : ''}
+					</summary>
+					{#if e.toc_text}
+						<p class="mt-2 text-body-md whitespace-pre-line text-on-surface">{e.toc_text}</p>
+					{/if}
+					{#if e.toc_url}
+						<a
+							class="btn-ghost mt-1 -ml-3 px-3"
+							href={e.toc_url}
+							target="_blank"
+							rel="noopener noreferrer"
+						>
+							<FileText size={16} aria-hidden="true" />{m.toc_pdf()}
+						</a>
+					{/if}
+				</details>
+			{/each}
 
 			<!-- on very wide screens the notes get a column of their own -->
 			<div

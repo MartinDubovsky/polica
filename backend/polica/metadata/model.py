@@ -50,6 +50,11 @@ class BookMetadata(BaseModel):
     cover_urls: list[str] = Field(default_factory=list)  # best quality first
     external_ids: dict[str, str] = Field(default_factory=dict)
     links: list[str] = Field(default_factory=list)
+    # readers' rating in an external catalogue (Obálky knih), 0–5
+    community_rating: float | None = None
+    community_rating_count: int | None = None
+    toc_text: str | None = None  # scanned table of contents, as text
+    toc_url: str | None = None  # the same as a PDF
 
 
 def parse_year(value: object) -> int | None:

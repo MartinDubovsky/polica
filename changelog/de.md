@@ -63,6 +63,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Ort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
 - Vorschläge von Claude lassen sich nach Art des Eintrags, Quelle und Sicherheit filtern und mit der Tastatur bearbeiten: J/K nächster und voriger, X auswählen, A annehmen, R ablehnen, E bearbeiten und annehmen.
 - Wenn auf dem Server eine neue Version von Polica läuft, zeigt die App das an und lädt mit einem Tippen neu.
+- Obálky knih: Leserbewertung (getrennt von den Bewertungen des Haushalts, auch als Tabellenspalte und Sortierung), die Annotation als Beschreibung des Buchs, das Inhaltsverzeichnis (durchsuchbarer Text und PDF) und ein Link zur Seite des Buchs. „Aus Obálky knih ergänzen“ beim Buch, für ausgewählte Bücher und in den Einstellungen für die ganze Bibliothek ergänzt fehlende Umschläge und Angaben mit Fortschrittsanzeige; nichts wird überschrieben und alles lässt sich rückgängig machen.
 
 ### Verbessert
 

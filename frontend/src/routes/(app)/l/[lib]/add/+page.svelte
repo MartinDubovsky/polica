@@ -106,7 +106,11 @@
 			subjects: [],
 			cover_urls: [],
 			external_ids: {},
-			links: []
+			links: [],
+			community_rating: null,
+			community_rating_count: null,
+			toc_text: null,
+			toc_url: null
 		};
 	}
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import CloudDownload from '@lucide/svelte/icons/cloud-download';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
@@ -10,6 +11,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
+	import EnrichDialog from '#lib/components/EnrichDialog.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { atLeast, errorMessage, formatDate, ROLES, roleHelp, roleLabel } from '#lib/i18n.ts';
 	import { current, canEdit, canManage, LAST_LIBRARY_KEY } from '#lib/library.svelte.ts';
@@ -51,6 +53,18 @@
 	$effect(() => {
 		void lib.id;
 		untrack(load);
+	});
+
+	// filling in books from Obálky knih (editors, when the server has it set up)
+	let enrich = $state<Schemas['EnrichStatus'] | null>(null);
+	let enrichOpen = $state(false);
+	const loadEnrich = () =>
+		api(client.GET('/api/v1/libraries/{library_id}/enrich/obalky-knih', { params: { path } }))
+			.then((s) => (enrich = s))
+			.catch(() => (enrich = null));
+	$effect(() => {
+		void lib.id;
+		if (canEdit()) untrack(loadEnrich);
 	});
 
 	async function run(action: () => Promise<unknown>, done?: string) {
@@ -461,8 +475,24 @@
 					<p class="text-body-sm text-on-surface-variant">{m.transfer_import_csv_hint()}</p>
 				</div>
 			{/if}
+			{#if enrich?.enabled}
+				<div class="flex flex-col items-start gap-2">
+					<button
+						class="btn-outline"
+						disabled={!enrich.editions}
+						onclick={() => (enrichOpen = true)}
+					>
+						<CloudDownload size={16} aria-hidden="true" />{m.enrich_obalky()}
+					</button>
+					<p class="text-body-sm text-on-surface-variant">
+						{m.enrich_settings_hint({ count: enrich.editions })}
+					</p>
+				</div>
+			{/if}
 		</div>
 	</section>
+
+	<EnrichDialog bind:open={enrichOpen} libraryId={lib.id} />
 
 	<section class="card border-error/40 p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.danger_zone()}</h2>
