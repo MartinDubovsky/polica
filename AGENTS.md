@@ -174,7 +174,7 @@ docs/plan.md        plan and decision log (Slovak)
 docs/design/        design system and screen mock-ups from Google Stitch
 frontend/           SvelteKit SPA (adapter-static), served by the backend
   src/lib/          API client, state, i18n helpers, components (`#lib/...`)
-    barcode.ts      ISBN barcode reader (native BarcodeDetector or zxing-wasm)
+    barcode.ts      ISBN barcode reader (native BarcodeDetector or ZXing in JS)
   src/routes/       pages; `(app)/l/[lib]/...` are the library screens
   messages/         translations sk/en/de/es (Paraglide)
   e2e/              Playwright tests against the real backend

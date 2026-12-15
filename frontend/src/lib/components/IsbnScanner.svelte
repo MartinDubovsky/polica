@@ -74,8 +74,8 @@
 			const [decode, s] = await Promise.all([
 				getDecoder(),
 				navigator.mediaDevices.getUserMedia({
-					// a sharper picture reads small barcodes better
-					video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+					// the camera's own default size: it works on every phone
+					video: { facingMode: { ideal: 'environment' } },
 					audio: false
 				})
 			]);

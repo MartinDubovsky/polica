@@ -27,9 +27,9 @@
 		"@internationalized/date": "3.12.4",
 		"@lucide/svelte": "1.91.0",
 		"@tanstack/svelte-virtual": "3.13.60",
+		"@zxing/library": "0.21.3",
 		"bits-ui": "2.24.1",
-		"openapi-fetch": "0.17.0",
-		"zxing-wasm": "3.1.9"
+		"openapi-fetch": "0.17.0"
 	},
 	"devDependencies": {
 		"@inlang/paraglide-js": "3.5.1",

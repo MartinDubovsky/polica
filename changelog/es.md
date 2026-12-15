@@ -72,7 +72,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 
 ### Corregido
 
-- Escaneo de ISBN en iPhone: si el lector del navegador no encuentra nada en la imagen en directo, se encarga el lector de Polica. Hay también un botón «Fotografiar el código de barras» (la cámara del móvil enfoca de cerca) y un consejo cuando un código no se lee durante un rato.
+- Escaneo de ISBN en iPhone: un nuevo lector de Polica, que funciona en cualquier navegador, lee ahora el código en la imagen en directo y en las fotos. Hay también un botón «Fotografiar el código de barras» (la cámara del móvil enfoca de cerca) y un consejo cuando un código no se lee durante un rato.
 - La búsqueda de libros en Google Books vuelve a funcionar. Hasta ahora cada búsqueda salía vacía.
 - Obálky knih está desactivado por defecto porque solo responde a bibliotecas registradas, así que las búsquedas ya no lo esperan. Un servidor con una dirección IP registrada puede activarlo.
 

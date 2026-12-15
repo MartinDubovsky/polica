@@ -72,7 +72,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
 ### Opravené
 
-- Skenovanie ISBN na iPhone: ak čítačka prehliadača v živom obraze nič nenájde, prevezme to vlastná čítačka Polica. Pribudlo aj tlačidlo „Odfotiť čiarový kód“ – fotoaparát telefónu zaostrí aj zblízka – a rada, keď sa kód dlhšie nedarí načítať.
+- Skenovanie ISBN na iPhone: kód v živom obraze aj na fotke teraz číta nová čítačka Polica, ktorá funguje v každom prehliadači. Pribudlo aj tlačidlo „Odfotiť čiarový kód“ – fotoaparát telefónu zaostrí aj zblízka – a rada, keď sa kód dlhšie nedarí načítať.
 - Vyhľadávanie kníh v Google Books znova funguje. Doteraz každé hľadanie skončilo bez výsledku.
 - Obálky kníh sú predvolene vypnuté, lebo odpovedajú len registrovaným knižniciam. Hľadanie preto zbytočne nečaká. Server s registrovanou IP adresou ich môže zapnúť.
 
