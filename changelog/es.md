@@ -69,6 +69,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Transiciones suaves entre páginas y animaciones más delicadas (respetan «reducir movimiento»).
 - Los círculos de selección ya no tapan las cubiertas; el libro seleccionado se encoge un poco y recibe un marco. Las acciones en bloque están en una barra flotante abajo.
 - Esquinas redondeadas coherentes en conmutadores y menús (las esquinas interiores y exteriores encajan).
+- El escáner confirma un código leído: el marco se pone verde, muestra el ISBN y suena un tono corto. Puedes apagar el sonido con el botón de la esquina de la cámara.
 
 ### Corregido
 

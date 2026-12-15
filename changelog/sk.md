@@ -69,6 +69,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Plynulé prechody medzi stránkami a jemnejšie animácie (rešpektujú nastavenie „obmedziť pohyb“).
 - Výberové krúžky neprekrývajú obálky; vybraná kniha sa jemne zmenší a dostane rámik. Hromadné úpravy sú v plávajúcom paneli dole.
 - Jednotné zaoblenia prepínačov a menu (vnútorné a vonkajšie rohy k sebe sedia).
+- Načítaný čiarový kód skener potvrdí: rámček sa zafarbí nazeleno, ukáže ISBN a ozve sa krátky tón. Zvuk sa dá vypnúť tlačidlom v rohu kamery.
 
 ### Opravené
 

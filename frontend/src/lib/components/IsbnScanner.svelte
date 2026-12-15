@@ -1,8 +1,12 @@
 <script lang="ts">
 	import Camera from '@lucide/svelte/icons/camera';
 	import CameraOff from '@lucide/svelte/icons/camera-off';
+	import Check from '@lucide/svelte/icons/check';
+	import Volume2 from '@lucide/svelte/icons/volume-2';
+	import VolumeX from '@lucide/svelte/icons/volume-x';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import { getDecoder, readPhoto } from '#lib/barcode.ts';
+	import { beep, primeSound, releaseSound, setSoundOn, soundOn } from '#lib/beep.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	/**
@@ -26,13 +30,41 @@
 		slowTimer = setTimeout(() => (slow = true), 8000);
 	};
 
+	// confirmation of a read code: the frame turns green with the ISBN, a tone plays
+	let hit = $state('');
+	let hitTimer: ReturnType<typeof setTimeout> | undefined;
+	let sound = $state(soundOn());
+	function confirm(isbn: string) {
+		hit = isbn;
+		clearTimeout(hitTimer);
+		hitTimer = setTimeout(() => (hit = ''), 1600);
+		if (sound) beep();
+		navigator.vibrate?.(60);
+	}
+	function toggleSound() {
+		sound = !sound;
+		setSoundOn(sound);
+	}
+
+	// phones allow sound only after a tap: any tap while scanning readies it
+	$effect(() => {
+		primeSound();
+		const prime = () => primeSound();
+		document.addEventListener('pointerdown', prime, { capture: true, passive: true });
+		return () => {
+			document.removeEventListener('pointerdown', prime, { capture: true });
+			clearTimeout(hitTimer);
+			releaseSound();
+		};
+	});
+
 	function found(codes: string[]): boolean {
 		for (const v of codes) {
 			const now = Date.now();
 			if (/^97[89]\d{10}$/.test(v) && (v !== last || now - lastAt > 4000)) {
 				last = v;
 				lastAt = now;
-				navigator.vibrate?.(60);
+				confirm(v);
 				watch();
 				ondetect(v);
 				return true;
@@ -139,14 +171,42 @@
 			{/if}
 			<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
 				<div
-					class="h-1/3 w-3/4 rounded-md border-2 border-accent/90 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]"
-				></div>
+					class="flex h-1/3 w-3/4 items-center justify-center rounded-md border-2 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)] transition-colors duration-150 {hit
+						? 'border-success bg-success/25'
+						: 'border-accent/90'}"
+				>
+					{#if hit}
+						<div
+							class="flex animate-pop items-center gap-2 rounded-full bg-success-container py-1.5 pr-4 pl-1.5 text-label-lg text-on-success-container shadow-pop"
+						>
+							<span
+								class="flex size-7 items-center justify-center rounded-full bg-success text-surface"
+							>
+								<Check size={18} strokeWidth={3} aria-hidden="true" />
+							</span>
+							<span class="tabular-nums">{hit}</span>
+						</div>
+					{/if}
+				</div>
 			</div>
+			<button
+				type="button"
+				class="absolute top-2 right-2 flex size-10 items-center justify-center rounded-full bg-black/40 text-white transition-colors hover:bg-black/60"
+				aria-pressed={sound}
+				aria-label={m.scan_sound()}
+				title={m.scan_sound()}
+				onclick={toggleSound}
+			>
+				{#if sound}<Volume2 size={20} aria-hidden="true" />{:else}<VolumeX
+						size={20}
+						aria-hidden="true"
+					/>{/if}
+			</button>
 			<p
 				class="absolute inset-x-0 bottom-3 px-3 text-center text-label-md text-white"
 				aria-live="polite"
 			>
-				{slow && !paused ? m.scan_slow() : m.scan_hint()}
+				{hit ? m.scan_read({ isbn: hit }) : slow && !paused ? m.scan_slow() : m.scan_hint()}
 			</p>
 		</div>
 	{/if}

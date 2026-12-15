@@ -14,6 +14,7 @@
 	import CoverInput from '#lib/components/CoverInput.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
+	import { primeSound } from '#lib/beep.ts';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { copies, errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -247,7 +248,10 @@
 						aria-selected={mode === t.mode}
 						class="chip min-h-10 px-4 text-label-lg"
 						data-state={mode === t.mode ? 'on' : 'off'}
-						onclick={() => setMode(t.mode)}
+						onclick={() => {
+							if (t.mode === 'scan') primeSound();
+							setMode(t.mode);
+						}}
 					>
 						<Icon size={18} aria-hidden="true" />{t.label()}
 					</button>

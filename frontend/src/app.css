@@ -211,6 +211,7 @@
 	--animate-enter: enter 240ms var(--ease-gentle);
 	--animate-rise: rise 220ms var(--ease-gentle);
 	--animate-fade: fade 180ms var(--ease-gentle);
+	--animate-pop: pop 240ms var(--ease-settle);
 
 	@keyframes enter {
 		from {
@@ -227,6 +228,12 @@
 	@keyframes fade {
 		from {
 			opacity: 0;
+		}
+	}
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: scale(0.9);
 		}
 	}
 }

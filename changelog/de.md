@@ -69,6 +69,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Sanfte Übergänge zwischen Seiten und ruhigere Animationen (sie beachten „Bewegung reduzieren“).
 - Auswahlkreise verdecken keine Umschläge mehr; ein ausgewähltes Buch wird leicht kleiner und bekommt einen Rahmen. Sammelaktionen sind in einer schwebenden Leiste unten.
 - Einheitliche Rundungen bei Umschaltern und Menüs (innere und äußere Ecken passen zusammen).
+- Der Scanner bestätigt einen gelesenen Strichcode: Der Rahmen wird grün, zeigt die ISBN und ein kurzer Ton erklingt. Den Ton kannst du mit der Schaltfläche in der Ecke der Kamera ausschalten.
 
 ### Behoben
 

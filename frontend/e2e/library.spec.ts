@@ -490,3 +490,78 @@ test('select books, choose table columns and paste a cover', async ({ page }, in
 	await expect(page.getByRole('button', { name: /Pridané/ })).toBeVisible();
 	await expect(page.getByText(/\d{1,2}\. \d{1,2}\. \d{4}/).first()).toBeVisible();
 });
+
+/** EAN-13 bars ('1' = black module) of a 13-digit code. */
+function ean13(code: string): string {
+	const L = ['0001101', '0011001', '0010011', '0111101', '0100011'];
+	L.push('0110001', '0101111', '0111011', '0110111', '0001011');
+	const G = L.map((p) =>
+		[...p]
+			.reverse()
+			.join('')
+			.replace(/./g, (b) => (b === '1' ? '0' : '1'))
+	);
+	const R = L.map((p) => p.replace(/./g, (b) => (b === '1' ? '0' : '1')));
+	const parity = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG'];
+	parity.push('LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL');
+	const d = [...code].map(Number);
+	let bits = '101';
+	d.slice(1, 7).forEach((c, i) => (bits += (parity[d[0]!]![i] === 'L' ? L : G)[c]));
+	bits += '01010';
+	d.slice(7).forEach((c) => (bits += R[c]));
+	return bits + '101';
+}
+
+test('scan an ISBN barcode: the read is confirmed with a green frame and a tone', async ({
+	page
+}) => {
+	const isbn = '9780306406157';
+	// the camera films a barcode drawn on a canvas; Polica's own reader (no BarcodeDetector)
+	await page.addInitScript((bits: string) => {
+		delete (window as { BarcodeDetector?: unknown }).BarcodeDetector;
+		const w = window as unknown as { tones: number };
+		w.tones = 0;
+		const start = OscillatorNode.prototype.start;
+		OscillatorNode.prototype.start = function (...a: [number?]) {
+			w.tones++;
+			return start.apply(this, a);
+		};
+		navigator.mediaDevices.getUserMedia = async () => {
+			const c = document.createElement('canvas');
+			c.width = 640;
+			c.height = 480;
+			const ctx = c.getContext('2d')!;
+			const draw = () => {
+				ctx.fillStyle = '#fff';
+				ctx.fillRect(0, 0, 640, 480);
+				ctx.fillStyle = '#000';
+				[...bits].forEach((b, i) => b === '1' && ctx.fillRect(40 + i * 5 + 37, 160, 5, 160));
+			};
+			draw();
+			setInterval(draw, 100);
+			return c.captureStream(10);
+		};
+	}, ean13(isbn));
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	await page.goto(`/l/${lib}/add`);
+	await page.getByRole('tab', { name: 'Skenovať' }).click();
+
+	await expect(page.getByText(`Načítané: ${isbn}`)).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByRole('heading', { name: 'Skontrolovať a pridať' })).toBeVisible();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { tones: number }).tones))
+		.toBe(2);
+
+	// the sound can be turned off, and stays off
+	const sound = page.getByRole('button', { name: 'Zvuk pri načítaní kódu' });
+	await expect(sound).toHaveAttribute('aria-pressed', 'true');
+	await sound.click();
+	await expect(sound).toHaveAttribute('aria-pressed', 'false');
+	await page.reload();
+	await page.getByRole('tab', { name: 'Skenovať' }).click();
+	await expect(page.getByRole('button', { name: 'Zvuk pri načítaní kódu' })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+});

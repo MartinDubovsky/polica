@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { primeSound } from '#lib/beep.ts';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
@@ -306,6 +307,7 @@
 		{#if canEdit()}
 			<a
 				href="{base}/add?scan=1"
+				onclick={primeSound}
 				class="-mt-6 flex flex-col items-center gap-1 text-label-sm text-on-surface"
 				aria-label={m.nav_scan()}
 			>
