@@ -139,6 +139,7 @@ Princípy:
 | 2026-12-15 | **Obálky knih – hodnotenia, anotácie, obsahy**: vydanie má `community_rating` (0–5), `community_rating_count`, `community_rating_source`, `toc_text` a `toc_url`; hodnotenie čitateľov sa zobrazuje oddelene od hodnotení domácnosti (nezábudky), dá sa podľa neho triediť a je stĺpcom tabuľky a CSV (berie sa vydanie s najviac hodnoteniami). Text obsahu je v indexe FTS5 ako stĺpec `contents` s váhou 0,2. Anotácia z Obálok knih má prednosť pred Google Books a Open Library. Hromadné doplnenie (`services/enrich.py`, `POST …/enrich/obalky-knih`, pre vybrané diela alebo celú knižnicu, po 10 ISBN, priebeh cez SSE) nikdy neprepíše vyplnené polia (obálka, popis, obsah), hodnotenie len obnoví, odkaz na stránku knihy a odkazy do ďalších katalógov (`ext_link`, len https) pridá k odkazom diela; priemer hodnotenia sa počíta zo súčtu hodnotení 0–100 (`rating_sum / rating_count / 20`), lebo `rating_avg5` je zaokrúhlený na desatiny; celý beh je jedna skupina v histórii, ktorú možno vrátiť. Vyžaduje rolu editor | Viac údajov o knihách bez ručného prepisovania; vlastné úpravy ostanú nedotknuté |
 | 2026-12-17 | **Detail knihy so záložkami a listovaním** (inšpirované BookOrbitom, kód neprevzatý – AGPL s doplnkovými podmienkami): záložky Prehľad, Čítania, Poznámky, Vydania a exempláre, aktívna v parametri `tab`; šípky a klávesy ← → idú po knihách v poradí zoznamu, z ktorého bola kniha otvorená (dopyt a pozícia v `sessionStorage`, susedia sa dotiahnu z `browse` s `limit=3`; keď sa zoznam medzitým zmení, šípky sa skryjú), listovanie nahrádza záznam v histórii, takže Späť vedie do knižnice; v prehľade riadky Ďalšie zo série a Ďalšie od autora | Prehľadnejší detail, rýchle prechádzanie kníh |
 | 2026-12-17 | **Integrácie v UI** pre správcu inštancie: Obálky knih, Google Books (kľúč), Open Library (kontakt) sa nastavia v Správe servera, tabuľka `instance_settings`. Premenné prostredia majú prednosť (pole sa v UI zamkne ako „nastavené na serveri“). Kľúče sa ukladajú šifrované (AES-GCM, kľúč `/data/config/secret.key` 0600, vytvorí sa pri prvom použití; zálohy ho neobsahujú, po obnove na inom serveri treba kľúč zadať znova alebo preniesť súbor), späť sa vracajú len posledné 4 znaky. Zmena prebuduje službu katalógov hneď. Tlačidlo „Vyskúšať spojenie“ hľadá známu knihu. **SMTP ostáva celé v konfigurácii**. Nová priama závislosť `cryptography` (už bola v zámku cez MCP) | Kľúče bez úpravy compose a reštartu, a pritom nie v čitateľnej podobe v databáze ani v zálohách |
+| 2026-12-17 | **Návrh: kníhkupectvá a čítačka PocketBook** (len návrh, oddiel 18.1): kníhkupectvá cez odkazy na vyhľadávanie podľa ISBN (bez sťahovania stránok) a neskôr cez oficiálne partnerské XML feedy, nákupy do knižnice cez Clauda (MCP návrhy z potvrdení objednávok) alebo všeobecný CSV import; na čítačku cez katalóg OPDS s tokenom a „Poslať na čítačku“ e-mailom (Send-to-PocketBook, funguje aj pre Kindle), spätne pozícia cez synchronizačný server kompatibilný s KOReaderom. Zamietnuté: scraping obchodov, ukladanie hesiel k obchodom a k PocketBook Cloud, neoficiálne API | Pohodlný presun kníh na čítačku a prepojenie s obchodmi bez krehkých a právne neistých riešení |
 
 ## 3. Architektúra a technológie
 
@@ -795,7 +796,7 @@ aby sa aplikácia dala používať čo najskôr.
 - QR štítky na regály
 - Čitateľské ciele a výzvy
 - Rodinná aktivita a odporúčania
-- OPDS katalóg a synchronizácia pozície s e-čítačkami (KOReader)
+- OPDS katalóg a synchronizácia pozície s e-čítačkami (KOReader), návrh v 18.1
 - Import z Calibre a Goodreads
 - „Čo čítať ďalej?“
 - Prihlásenie cez Google, passkeys, dvojfaktor
@@ -804,6 +805,90 @@ aby sa aplikácia dala používať čo najskôr.
 - Pravidlá automatického schválenia návrhov
 - PostgreSQL pre verejnú inštanciu
 - Komiksy (CBZ) a ďalšie formáty
+
+
+### 18.1 Návrh: kníhkupectvá a čítačka PocketBook
+
+Stav: návrh, nič z toho nie je implementované. Fakty o obchodoch a PocketBooku
+sú overené len čiastočne (označené *overiť*): pred implementáciou ich treba
+vyskúšať na skutočnom účte a zariadení.
+
+**Kníhkupectvá (Martinus, Artforum, Lacné knihy)**
+
+Verejné API na katalóg, ceny ani objednávky žiaden z obchodov neponúka
+(*overiť*). Martinus má partnerský program (partner.martinus.sk), pri ostatných
+treba zistiť. Riešenia od najjednoduchšieho:
+
+1. **Odkazy „Nájsť v obchode“** (odporúčané ako prvé): pri želaní (chcem kúpiť)
+   a v detaile knihy tlačidlá s odkazom na vyhľadávanie v obchode podľa ISBN,
+   inak názvu a autora. Šablóny URL (`{isbn}`, `{query}`) nastaví správca
+   inštancie v Integráciách. Pre tri obchody budú predvolené šablóny, ručne
+   overené (*overiť* tvar URL). Voliteľne vlastné partnerské ID. Server nikam
+   nevolá, otvára sa prehliadač používateľa. Bez rizika s podmienkami obchodov.
+2. **Ceny a dostupnosť želaní** (len s oficiálnym prístupom): ak obchod
+   poskytne partnerský XML/CSV feed (ISBN, cena, dostupnosť, URL), denná úloha
+   ho stiahne z povolenej adresy (nastavenie v Integráciách), spracuje ho
+   prúdovo a uloží len položky, ktorých ISBN je v želaniach. V želaniach sa
+   zobrazí najnižšia cena a obchod. Notifikácia „kniha zo želaní zlacnela“.
+   Bez feedu sa to nerobí: sťahovanie stránok obchodov (scraping) je zamietnuté.
+3. **Nákupy do knižnice**: obchody nemajú export objednávok (*overiť*), preto:
+   - **cez Clauda**: používateľ mu pošle potvrdenia objednávok alebo faktúry
+     a Claude navrhne diela, vydania a exempláre s dátumom kúpy, obchodom
+     a cenou (`acquired_on`, `acquired_from`, `price` už v modeli sú). Ide to
+     cez schvaľovanie a bez parsera konkrétneho obchodu v aplikácii.
+   - **všeobecný CSV import**, ktorý už existuje, ak si obchod dovolí export.
+   - Zamietnuté: čítanie e-mailovej schránky (IMAP) s parsermi obchodov
+     a ukladanie hesiel k účtom v obchodoch.
+4. **E-knihy z obchodov**: súbory bez DRM (so sociálnym DRM, vodoznakom)
+   si používateľ stiahne z účtu v obchode a vloží ich do `/dropin` alebo nahrá
+   v UI. Ďalej sa s nimi pracuje ako s inými e-knihami. Knihy s Adobe DRM
+   (Martinus ich predáva aspoň časť, *overiť* podiel) Polica nečíta ani
+   neposiela. Eviduje len exemplár „e-kniha, DRM, v Adobe Digital Editions/
+   v čítačke“ bez súboru. DRM sa neodstraňuje.
+
+**Čítačka PocketBook**
+
+PocketBook Cloud nemá zdokumentované API. Neoficiálne API (s heslom
+k účtu) je zamietnuté. Oficiálne a všeobecné cesty:
+
+1. **Katalóg OPDS** (`/opds`, hlavná cesta): katalóg len na čítanie, ktorý
+   ponúka e-knihy so súbormi (EPUB, PDF):
+   - zoznamy (aj zoznam „Na čítačku“), rozčítané, novinky, autori, série;
+   - hľadanie (OpenSearch);
+   - obálky.
+   Prihlásenie: osobný token v URL ako pri kalendári, odvolateľný, len na
+   čítanie, s limitom požiadaviek. Prihlásenie menom a heslom (basic auth)
+   vstavané klienty čítačiek nepodporujú spoľahlivo. Funguje s KOReaderom
+   (dá sa nainštalovať aj na PocketBook), s aplikáciami PocketBook a s ďalšími
+   čítačkami a aplikáciami. Vstavaná sieťová knižnica PocketBooku závisí od
+   modelu a firmvéru (*overiť* na zariadení).
+2. **„Poslať na čítačku“ e-mailom**: tlačidlo pri súbore e-knihy pošle súbor
+   cez SMTP z konfigurácie na adresu čítačky uloženú v profile používateľa.
+   Pri PocketBooku je to adresa `…@pbsync.com` zo Send-to-PocketBook; pri
+   Kindli je to adresa Send to Kindle. Používateľ musí raz povoliť adresu
+   odosielateľa. Posiela sa len EPUB/PDF bez DRM, v úlohe na pozadí, s limitom
+   veľkosti (*overiť* limity služby). Odoslanie sa zaznamená pri exemplári.
+3. **Stiahnutie a USB**: tlačidlo Stiahnuť už existuje, nič nové.
+4. **Spätný tok z čítačky**:
+   - **pozícia**: server synchronizácie kompatibilný s KOReaderom (kosync).
+     Pozícia sa premietne do rozčítania (5.12) a čítania (4.3). Funguje len
+     s KOReaderom. Natívny PocketBook pozíciu navonok neposkytuje.
+   - **zvýraznenia a poznámky**: export poznámok z PocketBooku (HTML)
+     a z KOReadera (JSON/Markdown) najprv cez Clauda ako návrhy poznámok.
+     Ak sa to ujme, neskôr pribudne všeobecný importér týchto formátov (formát
+     zariadenia, nie rodinný).
+5. **Správa kníh na čítačke**: zdrojom pravdy je Polica. Zoznam „Na čítačku“
+   určuje, čo ponúka OPDS (pri KOReaderi aj synchronizácia priečinka).
+   Mazanie kníh v čítačke ostáva ručné: na diaľku to žiadna oficiálna cesta
+   nedovoľuje.
+
+**Odporúčané poradie**: odkazy do obchodov, potom OPDS s tokenom, potom
+„Poslať na čítačku“ e-mailom, potom kosync, nakoniec feedy cien, ak obchody
+dajú prístup. Pred začatím zistiť:
+- model a firmvér čítačky (je v nej sieťová knižnica OPDS?);
+- či sa používa KOReader;
+- či sú partnerské účty v obchodoch;
+- ktoré obchody predávajú e-knihy bez Adobe DRM.
 
 ## 19. Otvorené otázky
 
