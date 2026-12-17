@@ -66,6 +66,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Obálky knih: Leserbewertung (getrennt von den Bewertungen des Haushalts, auch als Tabellenspalte und Sortierung), die Annotation als Beschreibung des Buchs, das Inhaltsverzeichnis (durchsuchbarer Text und PDF) und Links zur Seite des Buchs auf Obálky knih und in anderen Katalogen (z. B. Databáze knih). „Aus Obálky knih ergänzen“ beim Buch, für ausgewählte Bücher und in den Einstellungen für die ganze Bibliothek ergänzt fehlende Umschläge und Angaben mit Fortschrittsanzeige; nichts wird überschrieben und alles lässt sich rückgängig machen.
 
 ### Verbessert
+- Die Buchseite hat Reiter: Übersicht, Lesungen, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
 
 - Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
 - Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.

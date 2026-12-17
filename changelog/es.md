@@ -66,6 +66,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Obálky knih: valoración de lectores (separada de las valoraciones del hogar, también como columna de la tabla y orden), la sinopsis como descripción del libro, el índice (texto en el que se puede buscar y PDF) y enlaces a la página del libro en Obálky knih y en otros catálogos (p. ej., Databáze knih). «Completar desde Obálky knih» en un libro, para los libros seleccionados y en los ajustes para toda la biblioteca añade portadas y datos que faltan con una barra de progreso; no sobrescribe nada y se puede deshacer.
 
 ### Mejorado
+- La página del libro tiene pestañas: Resumen, Lecturas, Notas y Ediciones y ejemplares (la pestaña queda en la dirección). Con las flechas o las teclas ← → pasas al libro anterior y al siguiente en el orden en que lo abriste desde la biblioteca, y el resumen muestra más libros de la serie y del autor.
 
 - En monitores grandes, la biblioteca, las listas, los deseos, los préstamos y las notas ocupan todo el ancho; en pantallas muy anchas las notas de un libro tienen su propia columna.
 - Las páginas ya no saltan al cargar: el número de libros y los filtros tienen su sitio reservado, unos marcadores muestran dónde aparecerán los libros y la barra de desplazamiento no cambia el ancho.

@@ -24,6 +24,12 @@ async function signIn(page: Page) {
 	await page.waitForURL(/\/l\/[0-9a-f-]+/);
 }
 
+/** The CSRF token of the signed-in session, for API calls from a test. */
+async function csrf(page: Page): Promise<string> {
+	const res = await page.request.get('/api/v1/auth/session');
+	return ((await res.json()) as { csrf_token: string }).csrf_token;
+}
+
 test('add a book by hand, trash it and restore it', async ({ page }, info) => {
 	const title = `Záhrada pod oknom ${info.project.name}`;
 	await signIn(page);
@@ -157,7 +163,9 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await page.getByRole('button', { name: 'Pridať do knižnice' }).click();
 	await page.waitForURL(/\/works\//);
 
-	// start, finish and rate a reading
+	// start, finish and rate a reading (the readings have a tab of their own)
+	await page.getByRole('tab', { name: /Čítania/ }).click();
+	await expect(page).toHaveURL(/tab=readings/);
 	await page.getByRole('button', { name: 'Začať čítať' }).click();
 	await expect(page.getByText('Čítanie začalo')).toBeVisible();
 	await page.getByRole('button', { name: 'Dočítané', exact: true }).click();
@@ -167,6 +175,7 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await expect(page.getByRole('img', { name: 'Hodnotenie 4 z 5' })).toBeVisible();
 
 	// lend the copy to a new contact
+	await page.getByRole('tab', { name: /Vydania a exempláre/ }).click();
 	await page.getByRole('button', { name: 'Požičať' }).click();
 	await dialog.getByRole('combobox', { name: 'Komu' }).selectOption({ label: 'Nový kontakt' });
 	await dialog.getByLabel('Meno').fill(friend);
@@ -230,6 +239,7 @@ test('quotes and notes: add on the book page, find them on the notes page', asyn
 	await page.waitForURL(/\/works\//);
 
 	// a quote with a page and tags
+	await page.getByRole('tab', { name: /Poznámky/ }).click();
 	await page.getByRole('button', { name: 'Pridať poznámku' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Text').fill(quote);
@@ -672,4 +682,59 @@ test('fill in the library from Obálky knih with progress and undo', async ({ pa
 	await expect.poll(() => reverted).toBe(true);
 	await dialog.getByRole('button', { name: 'Zavrieť' }).last().click();
 	await expect(dialog).toHaveCount(0);
+});
+
+test('the book page has tabs and steps to the previous and next book of the list', async ({
+	page
+}, info) => {
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	const series = `Kroniky ostrova ${info.project.name}`;
+	for (const [part, title] of [
+		[1, 'Prístav'],
+		[2, 'Maják'],
+		[3, 'Búrka']
+	] as const) {
+		const res = await page.request.post(`/api/v1/libraries/${lib}/books`, {
+			headers: { 'X-CSRF-Token': await csrf(page) },
+			data: {
+				work: {
+					title: `${title} ${info.project.name}`,
+					authors: [`Ota Morský ${info.project.name}`],
+					series_name: series,
+					series_position: part
+				},
+				edition: { format: 'print_book' }
+			}
+		});
+		expect(res.ok()).toBe(true);
+	}
+	// open the middle book from the library filtered by the author, sorted by title
+	await page.goto(`/l/${lib}?q=${encodeURIComponent(`Ota Morský ${info.project.name}`)}`);
+	await page
+		.getByRole('link', { name: `Maják ${info.project.name}` })
+		.first()
+		.click();
+	await page.waitForURL(/\/works\//);
+	const nav = page.getByRole('navigation', { name: 'Listovanie knihami' });
+	await expect(nav).toContainText('2 z 3');
+	// the others of the series are offered below the overview
+	await expect(page.getByRole('heading', { name: `Ďalšie zo série ${series}` })).toBeVisible();
+
+	// the tab stays while stepping with the arrows and the keyboard
+	await page.getByRole('tab', { name: /Poznámky/ }).click();
+	await nav.getByRole('button', { name: 'Ďalšia kniha' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Prístav ${info.project.name}`);
+	await expect(page).toHaveURL(/tab=notes/);
+	await expect(nav).toContainText('3 z 3');
+	await expect(nav.getByRole('button', { name: 'Ďalšia kniha' })).toBeDisabled();
+	await page.locator('body').press('ArrowLeft');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Maják ${info.project.name}`);
+	await page.locator('body').press('ArrowLeft');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Búrka ${info.project.name}`);
+	await expect(nav).toContainText('1 z 3');
+
+	// "back" returns to the library, not through every book on the way
+	await page.getByRole('link', { name: 'Späť do knižnice' }).click();
+	await expect(page).toHaveURL(new RegExp(`/l/${lib}\\?q=`));
 });

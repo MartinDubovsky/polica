@@ -134,9 +134,10 @@
 	}
 </script>
 
-<section class="mt-8" aria-labelledby="readings-h">
-	<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-		<h2 id="readings-h" class="text-headline-md">{m.readings()}</h2>
+<section class="mt-4" aria-labelledby="readings-h">
+	<div class="mb-3 flex min-h-9 flex-wrap items-center justify-end gap-2">
+		<!-- the tab names the section -->
+		<h2 id="readings-h" class="sr-only">{m.readings()}</h2>
 		{#if canEdit()}
 			<div class="flex flex-wrap gap-2">
 				{#if me && !myOpen}

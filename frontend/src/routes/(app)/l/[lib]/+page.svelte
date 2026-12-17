@@ -18,6 +18,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { rememberBrowse } from '#lib/browseNav.ts';
 	import BulkBar from '#lib/components/BulkBar.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
@@ -395,8 +396,11 @@
 			e.preventDefault();
 			return;
 		}
-		select(e, id, index);
+		if (!select(e, id, index)) remember(index);
 	}
+	/** The book page steps through this list with its arrows. */
+	const remember = (index: number) =>
+		rememberBrowse({ lib: lib.id, query: $state.snapshot(query), index, total: total ?? 0 });
 
 	/** Every book matching the filter, not only the loaded ones. */
 	async function selectAll() {
@@ -852,7 +856,10 @@
 				pressed = false;
 				return;
 			}
-			if (!select(e, w.id, i)) void goto(`/l/${lib.id}/works/${w.id}`);
+			if (!select(e, w.id, i)) {
+				remember(i);
+				void goto(`/l/${lib.id}/works/${w.id}`);
+			}
 		}}
 		onpointerdown={(e) => pressDown(e, w.id, i)}
 		onpointermove={pressMove}

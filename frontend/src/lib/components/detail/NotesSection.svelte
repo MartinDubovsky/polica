@@ -61,9 +61,10 @@
 	}
 </script>
 
-<section class="mt-8" aria-labelledby="notes-h">
-	<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-		<h2 id="notes-h" class="text-headline-md">{m.notes()}</h2>
+<section class="mt-4" aria-labelledby="notes-h">
+	<div class="mb-3 flex min-h-9 flex-wrap items-center justify-end gap-2">
+		<!-- the tab names the section -->
+		<h2 id="notes-h" class="sr-only">{m.notes()}</h2>
 		<button class="btn-ghost min-h-9 px-2" onclick={() => (dialog = { open: true, note: null })}>
 			<Plus size={16} aria-hidden="true" />{m.note_add()}
 		</button>

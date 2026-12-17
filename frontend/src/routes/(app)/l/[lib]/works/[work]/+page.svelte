@@ -1,5 +1,7 @@
 <script lang="ts">
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -14,8 +16,11 @@
 	import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
-	import { DropdownMenu } from 'bits-ui';
+	import { DropdownMenu, Tabs } from 'bits-ui';
 	import { goto, invalidate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { neighbours, stepBrowse, type Neighbours } from '#lib/browseNav.ts';
+	import BookRow from '#lib/components/detail/BookRow.svelte';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Cover from '#lib/components/Cover.svelte';
@@ -316,25 +321,139 @@
 		}
 	}
 
+	// ---- tabs (kept in the address, so a link opens the right one)
+	const TABS = ['overview', 'readings', 'notes', 'editions'] as const;
+	type Tab = (typeof TABS)[number];
+	const tabOf = (v: string | null): Tab =>
+		(TABS as readonly string[]).includes(v ?? '') ? (v as Tab) : 'overview';
+	// the shown tab answers at once; the address follows
+	let tab = $state<Tab>(tabOf(page.url.searchParams.get('tab')));
+	$effect(() => {
+		tab = tabOf(page.url.searchParams.get('tab'));
+	});
+	function setTab(value: string) {
+		tab = tabOf(value);
+		const params = new URLSearchParams(page.url.search);
+		if (value === 'overview') params.delete('tab');
+		else params.set('tab', value);
+		const search = params.size ? `?${params}` : '';
+		void goto(`${page.url.pathname}${search}`, { replace: true, reset: false });
+	}
+	const copies = $derived(d.items.length);
+
+	// ---- previous / next book in the list the book was opened from
+	let around = $state<Neighbours | null>(null);
+	$effect(() => {
+		const id = w.id;
+		around = null;
+		neighbours(lib.id, id)
+			.then((n) => {
+				if (w.id === id) around = n;
+			})
+			.catch(() => (around = null));
+	});
+	function step(by: -1 | 1) {
+		const id = by < 0 ? around?.prev : around?.next;
+		if (!id) return;
+		stepBrowse(lib.id, by);
+		// stepping replaces the page in the history: "back" returns to the library
+		const tabQuery = tab === 'overview' ? '' : `?tab=${tab}`;
+		void goto(`/l/${lib.id}/works/${id}${tabQuery}`, { replace: true });
+	}
+	function onkeydown(e: KeyboardEvent) {
+		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+		const t = e.target as HTMLElement | null;
+		if (
+			t?.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"]') ||
+			document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')
+		)
+			return;
+		e.preventDefault();
+		step(e.key === 'ArrowLeft' ? -1 : 1);
+	}
+
+	// ---- more in the series and by the author
+	let inSeries = $state<Schemas['WorkCard'][]>([]);
+	let byAuthor = $state<Schemas['WorkCard'][]>([]);
+	const firstAuthor = $derived(authors[0]?.creator_id ?? null);
+	$effect(() => {
+		const id = w.id;
+		const seriesId = d.series?.id ?? null;
+		const authorId = firstAuthor;
+		const path = { library_id: lib.id };
+		const get = (query: { series_id?: string; creator_id?: string }) =>
+			api(
+				client.GET('/api/v1/libraries/{library_id}/browse', {
+					params: { path, query: { ...query, sort: 'year', limit: 60 } }
+				})
+			)
+				.then((r) => r.items.filter((x) => x.id !== id))
+				.catch(() => [] as Schemas['WorkCard'][]);
+		Promise.all([
+			seriesId ? get({ series_id: seriesId }) : Promise.resolve([]),
+			authorId ? get({ creator_id: authorId }) : Promise.resolve([])
+		]).then(([series, author]) => {
+			if (w.id !== id) return;
+			inSeries = series.sort(
+				(a, b) =>
+					(a.series_position ?? 1e9) - (b.series_position ?? 1e9) || (a.year ?? 0) - (b.year ?? 0)
+			);
+			const shown = new Set(series.map((x) => x.id));
+			byAuthor = author.filter((x) => !shown.has(x.id));
+		});
+	});
+
 	const duration = (s: number | null | undefined) =>
 		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
 </script>
 
 <svelte:head><title>{w.title} · Polica</title></svelte:head>
+<svelte:window {onkeydown} />
 
 <div class="page">
-	<a
-		href="/l/{lib.id}"
-		class="btn-ghost -ml-3 mb-4 px-3"
-		onclick={(e) => {
-			if (history.length > 1) {
-				e.preventDefault();
-				history.back();
-			}
-		}}
-	>
-		<ArrowLeft size={18} aria-hidden="true" />{m.back_to_library()}
-	</a>
+	<div class="mb-4 flex min-h-10 items-center justify-between gap-2">
+		<a
+			href="/l/{lib.id}"
+			class="btn-ghost -ml-3 px-3"
+			onclick={(e) => {
+				if (history.length > 1) {
+					e.preventDefault();
+					history.back();
+				}
+			}}
+		>
+			<ArrowLeft size={18} aria-hidden="true" />{m.back_to_library()}
+		</a>
+		{#if around && around.total > 1}
+			<nav class="flex items-center gap-1" aria-label={m.book_nav()}>
+				<button
+					class="btn-icon"
+					disabled={!around.prev}
+					aria-label={m.book_prev()}
+					title="{m.book_prev()} (←)"
+					onclick={() => step(-1)}
+				>
+					<ChevronLeft size={20} />
+				</button>
+				<span class="min-w-16 text-center text-label-md text-on-surface-variant tabular-nums">
+					{m.progress_of({
+						done: formatNumber(around.index + 1),
+						total: formatNumber(around.total)
+					})}
+				</span>
+				<button
+					class="btn-icon"
+					disabled={!around.next}
+					aria-label={m.book_next()}
+					title="{m.book_next()} (→)"
+					onclick={() => step(1)}
+				>
+					<ChevronRight size={20} />
+				</button>
+			</nav>
+		{/if}
+	</div>
 
 	<div class="grid gap-8 md:grid-cols-[220px_1fr]">
 		<div class="mx-auto w-44 md:w-full">
@@ -479,60 +598,101 @@
 				</p>
 			{/if}
 
-			{#if w.description}
-				<p class="mt-6 max-w-prose text-body-lg whitespace-pre-line text-on-surface">
-					{w.description}
-				</p>
-			{/if}
-			{#if w.original_title}
-				<p class="mt-3 text-body-md text-on-surface-variant">
-					{m.field_original_title()}: {w.original_title}
-				</p>
-			{/if}
-			{#if rated}
-				<p class="mt-4 text-body-md text-on-surface-variant">
-					{m.community_rating_label()}:
-					<span class="font-medium text-on-surface">
-						{formatNumber(rated.community_rating ?? 0)}&thinsp;/&thinsp;5
-					</span>
-					· {m.community_rating_count({ count: rated.community_rating_count ?? 0 })}
-				</p>
-			{/if}
-			{#if (w.external_links ?? []).length}
-				<p class="mt-3 flex flex-wrap gap-2">
-					{#each w.external_links ?? [] as url (url)}
-						<a class="chip min-h-8" href={url} target="_blank" rel="noopener noreferrer">
-							<ExternalLink size={14} aria-hidden="true" />{linkHost(url)}
-						</a>
-					{/each}
-				</p>
-			{/if}
-			{#each tocs as e (e.id)}
-				<details class="mt-4 max-w-prose">
-					<summary class="cursor-pointer text-label-lg text-on-surface">
-						{m.toc_title()}{tocs.length > 1 && e.isbn13 ? ` · ${e.isbn13}` : ''}
-					</summary>
-					{#if e.toc_text}
-						<p class="mt-2 text-body-md whitespace-pre-line text-on-surface">{e.toc_text}</p>
-					{/if}
-					{#if e.toc_url}
-						<a
-							class="btn-ghost mt-1 -ml-3 px-3"
-							href={e.toc_url}
-							target="_blank"
-							rel="noopener noreferrer"
+			<Tabs.Root value={tab} onValueChange={setTab} class="mt-6">
+				<Tabs.List
+					class="-mx-1 flex gap-1 overflow-x-auto border-b border-outline-variant px-1 [scrollbar-width:none]"
+					aria-label={m.book_sections()}
+				>
+					{#each [['overview', m.tab_overview(), null], ['readings', m.tab_readings(), d.readings.length], ['notes', m.tab_notes(), d.notes.length], ['editions', m.tab_editions(), copies || d.editions.length]] as const as [value, label, count] (value)}
+						<Tabs.Trigger
+							{value}
+							class="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 text-label-lg text-on-surface-variant transition-colors duration-150 hover:text-on-surface data-[state=active]:border-primary-deep data-[state=active]:text-on-surface"
 						>
-							<FileText size={16} aria-hidden="true" />{m.toc_pdf()}
-						</a>
-					{/if}
-				</details>
-			{/each}
+							{label}
+							{#if count}<span
+									class="rounded-full bg-surface-container px-1.5 text-label-sm text-on-surface-variant tabular-nums"
+								>
+									{count}
+								</span>{/if}
+						</Tabs.Trigger>
+					{/each}
+				</Tabs.List>
 
-			<!-- on very wide screens the notes get a column of their own -->
-			<div
-				class="3xl:grid 3xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] 3xl:items-start 3xl:gap-x-10"
-			>
-				<div class="min-w-0 3xl:col-start-1">
+				<Tabs.Content value="overview" class="pt-2">
+					{#if w.description}
+						<p class="mt-4 max-w-prose text-body-lg whitespace-pre-line text-on-surface">
+							{w.description}
+						</p>
+					{/if}
+					{#if w.original_title}
+						<p class="mt-3 text-body-md text-on-surface-variant">
+							{m.field_original_title()}: {w.original_title}
+						</p>
+					{/if}
+					{#if rated}
+						<p class="mt-4 text-body-md text-on-surface-variant">
+							{m.community_rating_label()}:
+							<span class="font-medium text-on-surface">
+								{formatNumber(rated.community_rating ?? 0)}&thinsp;/&thinsp;5
+							</span>
+							· {m.community_rating_count({ count: rated.community_rating_count ?? 0 })}
+						</p>
+					{/if}
+					{#if (w.external_links ?? []).length}
+						<p class="mt-3 flex flex-wrap gap-2">
+							{#each w.external_links ?? [] as url (url)}
+								<a class="chip min-h-8" href={url} target="_blank" rel="noopener noreferrer">
+									<ExternalLink size={14} aria-hidden="true" />{linkHost(url)}
+								</a>
+							{/each}
+						</p>
+					{/if}
+					{#each tocs as e (e.id)}
+						<details class="mt-4 max-w-prose">
+							<summary class="cursor-pointer text-label-lg text-on-surface">
+								{m.toc_title()}{tocs.length > 1 && e.isbn13 ? ` · ${e.isbn13}` : ''}
+							</summary>
+							{#if e.toc_text}
+								<p class="mt-2 text-body-md whitespace-pre-line text-on-surface">{e.toc_text}</p>
+							{/if}
+							{#if e.toc_url}
+								<a
+									class="btn-ghost mt-1 -ml-3 px-3"
+									href={e.toc_url}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									<FileText size={16} aria-hidden="true" />{m.toc_pdf()}
+								</a>
+							{/if}
+						</details>
+					{/each}
+
+					{#if !w.description && !rated && !tocs.length && !(w.external_links ?? []).length}
+						<p class="mt-4 text-body-md text-on-surface-variant">{m.overview_empty()}</p>
+					{/if}
+					{#if inSeries.length && d.series}
+						<BookRow
+							libraryId={lib.id}
+							title={m.more_in_series({ name: d.series.name })}
+							href="/l/{lib.id}?series={d.series.id}&sort=year"
+							books={inSeries}
+							label={(b) =>
+								b.series_position != null ? m.series_part({ n: b.series_position }) : null}
+						/>
+					{/if}
+					{#if byAuthor.length && firstAuthor}
+						<BookRow
+							libraryId={lib.id}
+							title={m.more_by_author({ name: creator(firstAuthor) })}
+							href="/l/{lib.id}?author={firstAuthor}&sort=year"
+							books={byAuthor}
+							label={(b) => (b.year ? String(b.year) : null)}
+						/>
+					{/if}
+				</Tabs.Content>
+
+				<Tabs.Content value="readings">
 					<ReadingsSection
 						libraryId={lib.id}
 						workId={w.id}
@@ -541,8 +701,8 @@
 						{me}
 						onchange={reload}
 					/>
-				</div>
-				<div class="min-w-0 3xl:col-start-2 3xl:row-span-2 3xl:row-start-1">
+				</Tabs.Content>
+				<Tabs.Content value="notes">
 					<NotesSection
 						libraryId={lib.id}
 						workId={w.id}
@@ -552,12 +712,13 @@
 						{me}
 						onchange={reload}
 					/>
-				</div>
-				<div class="min-w-0 3xl:col-start-1">
+				</Tabs.Content>
+				<Tabs.Content value="editions">
 					<!-- editions and copies -->
-					<section class="mt-8" aria-labelledby="editions-h">
-						<div class="mb-3 flex items-center justify-between">
-							<h2 id="editions-h" class="text-headline-md">{m.editions_and_copies()}</h2>
+					<section class="mt-4" aria-labelledby="editions-h">
+						<div class="mb-3 flex min-h-9 flex-wrap items-center justify-end gap-2">
+							<!-- the tab names the section -->
+							<h2 id="editions-h" class="sr-only">{m.editions_and_copies()}</h2>
 							{#if canEdit()}
 								<button
 									class="btn-ghost"
@@ -767,8 +928,8 @@
 							{/each}
 						</div>
 					</section>
-				</div>
-			</div>
+				</Tabs.Content>
+			</Tabs.Root>
 		</div>
 	</div>
 </div>

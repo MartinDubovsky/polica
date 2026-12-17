@@ -66,6 +66,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Obálky knih: readers' rating (separate from the household's ratings, also as a table column and sort), the annotation as the book's description, the table of contents (searchable text and PDF) and links to the book's page on Obálky knih and in other catalogues (e.g. Databáze knih). "Fill in from Obálky knih" on a book, for selected books and in the settings for the whole library finds missing covers and details with a progress bar; nothing is overwritten and it can be undone.
 
 ### Improved
+- The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.
 
 - On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
 - Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.

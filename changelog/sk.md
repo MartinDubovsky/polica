@@ -66,6 +66,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Obálky knih: hodnotenie čitateľov (oddelene od hodnotenia domácnosti, aj ako stĺpec tabuľky a triedenie), anotácia ako popis knihy, obsah knihy (text, v ktorom sa dá hľadať, a PDF) a odkazy na stránku knihy na Obálkach knih aj v ďalších katalógoch (napr. Databáze knih). Tlačidlo „Doplniť z Obálok knih“ pri knihe, pri vybraných knihách a v nastaveniach pre celú knižnicu dohľadá chýbajúce obálky a údaje s ukazovateľom priebehu; nič neprepíše a dá sa vrátiť späť.
 
 ### Vylepšené
+- Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.
 
 - Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
 - Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.
