@@ -19,6 +19,7 @@ from polica.models.catalog import (
     WorkSubject,
 )
 from polica.models.history import HistoryEntry
+from polica.models.instance import InstanceSetting
 from polica.models.library import Library, Membership, Person
 from polica.models.notes import Note
 from polica.models.organize import ListEntry, SavedView, WorkList
@@ -43,6 +44,7 @@ __all__ = [
     "EditionContributor",
     "EditionWork",
     "HistoryEntry",
+    "InstanceSetting",
     "Invite",
     "Item",
     "Library",

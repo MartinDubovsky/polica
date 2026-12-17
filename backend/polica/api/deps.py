@@ -1,8 +1,9 @@
 """Request dependencies: database unit of work, current user, service context."""
 
+import threading
 import uuid
-from collections.abc import Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -12,6 +13,7 @@ from polica.config import Settings
 from polica.db import Database
 from polica.metadata.service import MetadataService
 from polica.models import User, UserSession
+from polica.secret_box import SecretBox
 from polica.security.crypto import tokens_equal
 from polica.services import auth as auth_service
 from polica.services.auth import LoginGuard
@@ -30,6 +32,25 @@ class AppState:
     login_guard: LoginGuard
     metadata: MetadataService
     mcp_active: bool = False
+    box: SecretBox | None = None
+    # builds the catalogue service from the settings in force (environment + UI)
+    make_metadata: Callable[[Settings], MetadataService] | None = None
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def reload_metadata(self, db: Session) -> None:
+        """Use the integration settings just saved, without a restart."""
+        from polica.services import integrations
+
+        if self.box is None or self.make_metadata is None:
+            return
+        with self._lock:
+            old = self.metadata
+            self.metadata = self.make_metadata(integrations.effective(self.settings, db, self.box))
+        if old.http is not self.metadata.http:
+            # requests still running on the old client get a minute to finish
+            timer = threading.Timer(60, old.http.close)
+            timer.daemon = True
+            timer.start()
 
 
 def get_state(request: Request) -> AppState:

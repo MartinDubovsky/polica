@@ -161,8 +161,10 @@ backend/            Python package `polica` (FastAPI)
     transfer.py     full library export (ZIP) and its import as a new library
     csv_import.py   generic CSV import of books: preview, mapping, dry run, import
     enrich.py       fill in editions from Obálky knih (covers, ratings, annotation, contents); never overwrites
+    integrations.py catalogue settings set by the instance admin in the UI (env wins; secrets encrypted)
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
+  polica/secret_box.py AES-GCM for secrets stored in the DB; key file <data>/config/secret.key
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler
   polica/mailer.py  SMTP from the environment (stdlib smtplib); polica/jobs.py daily digest loop
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)

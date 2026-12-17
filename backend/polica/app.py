@@ -43,6 +43,8 @@ from polica.config import Settings, get_settings
 from polica.db import Database
 from polica.logging_setup import setup_logging
 from polica.metadata.service import MetadataService
+from polica.secret_box import SecretBox
+from polica.services import integrations
 from polica.services.auth import LoginGuard
 from polica.version import get_version
 
@@ -57,16 +59,27 @@ def create_app(
     setup_logging(settings)
     migrate.upgrade(settings)
 
-    state = AppState(
-        settings=settings,
-        database=Database(settings.database_url),
-        login_guard=LoginGuard(settings),
-        metadata=metadata or MetadataService(settings),
-    )
-    with state.database.session_factory() as db:
+    # A metadata service given by the caller (tests) keeps its HTTP client.
+    shared_http = metadata.http if metadata is not None else None
+
+    def make_metadata(effective: Settings) -> MetadataService:
+        return MetadataService(effective, http=shared_http)
+
+    box = SecretBox(settings.data_dir)
+    database = Database(settings.database_url)
+    with database.session_factory() as db:
         if search.ensure_index(db):
             db.commit()
             log.info("search index rebuilt")
+        effective = integrations.effective(settings, db, box)
+    state = AppState(
+        settings=settings,
+        database=database,
+        login_guard=LoginGuard(settings),
+        metadata=make_metadata(effective),
+        box=box,
+        make_metadata=make_metadata,
+    )
 
     mcp_sessions: list[AbstractAsyncContextManager[None]] = []
 

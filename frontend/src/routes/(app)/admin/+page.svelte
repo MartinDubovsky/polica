@@ -10,6 +10,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
+	import Integrations from '#lib/components/Integrations.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { errorMessage, formatBytes, formatDateTime } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -293,6 +294,10 @@
 				</ol>
 			</details>
 		</section>
+	{/if}
+
+	{#if isAdmin}
+		<Integrations />
 	{/if}
 
 	{#if isAdmin && mail}

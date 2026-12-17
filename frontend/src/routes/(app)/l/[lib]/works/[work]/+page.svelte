@@ -327,17 +327,21 @@
 	const tabOf = (v: string | null): Tab =>
 		(TABS as readonly string[]).includes(v ?? '') ? (v as Tab) : 'overview';
 	// the shown tab answers at once; the address follows
+	// a link (or a step to another book) brings its own tab; reloading the data
+	// does not, so only a change of the parameter itself switches the tab
+	const urlTab = $derived(page.url.searchParams.get('tab'));
 	let tab = $state<Tab>(tabOf(page.url.searchParams.get('tab')));
 	$effect(() => {
-		tab = tabOf(page.url.searchParams.get('tab'));
+		tab = tabOf(urlTab);
 	});
 	function setTab(value: string) {
 		tab = tabOf(value);
-		const params = new URLSearchParams(page.url.search);
-		if (value === 'overview') params.delete('tab');
-		else params.set('tab', value);
-		const search = params.size ? `?${params}` : '';
-		void goto(`${page.url.pathname}${search}`, { replace: true, reset: false });
+		// Only the address changes: a navigation would rerun the loads and redraw
+		// the page (losing a note being typed); the router's state is kept as is.
+		const url = new URL(location.href);
+		if (value === 'overview') url.searchParams.delete('tab');
+		else url.searchParams.set('tab', value);
+		history.replaceState(history.state, '', url);
 	}
 	const copies = $derived(d.items.length);
 

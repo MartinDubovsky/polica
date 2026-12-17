@@ -31,6 +31,8 @@ services:
       # behind Cloudflare Access: Anthropic's servers must reach them.
       POLICA_PUBLIC_URL: https://books.example.org
       # POLICA_MCP_ENABLED: "false"   # turn the Claude connector off
+      # The book catalogues below can also be set in the app (Server administration →
+      # Integrations); a value given here wins and is shown locked there.
       # Optional: contact for the Open Library User-Agent (their API asks for one).
       # POLICA_METADATA_CONTACT: admin@example.org
       # Optional: Google Books API key (without one the shared free quota runs out fast).

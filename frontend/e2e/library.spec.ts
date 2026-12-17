@@ -730,6 +730,7 @@ test('the book page has tabs and steps to the previous and next book of the list
 	await expect(nav.getByRole('button', { name: 'Ďalšia kniha' })).toBeDisabled();
 	await page.locator('body').press('ArrowLeft');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Maják ${info.project.name}`);
+	await expect(nav).toContainText('2 z 3');
 	await page.locator('body').press('ArrowLeft');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Búrka ${info.project.name}`);
 	await expect(nav).toContainText('1 z 3');
@@ -737,4 +738,39 @@ test('the book page has tabs and steps to the previous and next book of the list
 	// "back" returns to the library, not through every book on the way
 	await page.getByRole('link', { name: 'Späť do knižnice' }).click();
 	await expect(page).toHaveURL(new RegExp(`/l/${lib}\\?q=`));
+});
+
+test('the instance administrator sets the catalogues in the UI', async ({ page }, info) => {
+	await signIn(page);
+	await page.goto('/admin');
+	const section = page.locator('section', {
+		has: page.getByRole('heading', { name: 'Integrácie' })
+	});
+	await expect(section).toBeVisible();
+	// the test server turns all catalogues off in its environment: locked here
+	await expect(section.getByText('nastavené na serveri')).toHaveCount(3);
+	await expect(section.getByRole('checkbox', { name: /Obálky knih/ })).toBeDisabled();
+
+	// the Google Books key is write-only: only its last characters come back
+	const key = section.getByLabel('Kľúč API');
+	await key.fill('AIzaE2eTestKey-000000wxyz');
+	await section.getByRole('button', { name: 'Uložiť' }).first().click();
+	await expect(page.getByText('Kľúč je uložený.')).toBeVisible();
+	await expect(key).toHaveValue('');
+	await expect(key).toHaveAttribute('placeholder', /…wxyz/);
+	await page.reload();
+	await expect(section.getByLabel('Kľúč API')).toHaveAttribute('placeholder', /…wxyz/);
+	await section.getByRole('button', { name: 'Vymazať' }).click();
+	await expect(page.getByText('Kľúč je odstránený.')).toBeVisible();
+	await expect(section.getByLabel('Kľúč API')).toHaveAttribute(
+		'placeholder',
+		'Kľúč nie je nastavený'
+	);
+
+	// the contact for Open Library
+	await section
+		.getByLabel('Kontakt pre Open Library')
+		.fill(`kniznica-${info.project.name}@example.org`);
+	await section.getByRole('button', { name: 'Uložiť' }).last().click();
+	await expect(page.getByText('Uložené', { exact: true })).toBeVisible();
 });

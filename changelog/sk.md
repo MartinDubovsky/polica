@@ -64,6 +64,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Návrhy od Clauda sa dajú filtrovať podľa typu záznamu, zdroja a istoty a vybavovať klávesmi: J/K ďalší a predošlý návrh, X označiť, A schváliť, R zamietnuť, E upraviť a schváliť.
 - Keď je na serveri nová verzia Polica, aplikácia to oznámi a jedným ťuknutím sa obnoví.
 - Obálky knih: hodnotenie čitateľov (oddelene od hodnotenia domácnosti, aj ako stĺpec tabuľky a triedenie), anotácia ako popis knihy, obsah knihy (text, v ktorom sa dá hľadať, a PDF) a odkazy na stránku knihy na Obálkach knih aj v ďalších katalógoch (napr. Databáze knih). Tlačidlo „Doplniť z Obálok knih“ pri knihe, pri vybraných knihách a v nastaveniach pre celú knižnicu dohľadá chýbajúce obálky a údaje s ukazovateľom priebehu; nič neprepíše a dá sa vrátiť späť.
+- Správa servera → Integrácie: správca inštancie zapne Obálky knih, Google Books a Open Library, zadá kľúč Google Books a kontakt pre Open Library priamo v aplikácii a vyskúša spojenie. Kľúč sa uloží zašifrovaný a už sa nezobrazí celý; nastavenia zadané na serveri majú prednosť. Zmena platí hneď, bez reštartu.
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.

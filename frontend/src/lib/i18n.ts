@@ -318,6 +318,8 @@ export function errorMessage(e: unknown): string {
 			return m.error_invalid_isbn();
 		case 'obalky_knih_disabled':
 			return m.error_obalky_disabled();
+		case 'set_on_server':
+			return m.error_set_on_server();
 		case 'invite_invalid':
 			return m.error_invite_invalid();
 		case 'dependency':
