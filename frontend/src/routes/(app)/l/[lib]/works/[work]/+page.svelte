@@ -1,8 +1,12 @@
 <script lang="ts" module>
+	import type { Schemas } from '#lib/api/client.ts';
+
 	/** Whether Obálky knih can fill in books, per library (asked once). */
 	const enrichKnown = new Map<string, boolean>();
 	/** The direction of the last step through the list: the next one likely goes the same way. */
 	let lastStep: -1 | 1 = 1;
+	/** Books of a series or an author, for the rows under the overview (kept while browsing). */
+	const rowCache = new Map<string, Schemas['WorkCard'][]>();
 </script>
 
 <script lang="ts">
@@ -24,12 +28,20 @@
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import { DropdownMenu, Tabs } from 'bits-ui';
-	import { untrack } from 'svelte';
-	import { goto, invalidate, preloadData } from '$app/navigation';
+	import { onDestroy, untrack } from 'svelte';
+	import { goto, invalidate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { neighbours, stepBrowse, type Neighbours } from '#lib/browseNav.ts';
+	import {
+		fetchAhead,
+		forgetAll,
+		forgetWork,
+		neighbours,
+		neighboursNow,
+		stepBrowse,
+		type Neighbours
+	} from '#lib/browseNav.ts';
 	import BookRow from '#lib/components/detail/BookRow.svelte';
-	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import { api, client } from '#lib/api/client.ts';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
@@ -76,7 +88,11 @@
 		d.shelves.find((x) => x.shelf_id === id)?.bookcase_id;
 	const itemsOf = (editionId: string) => d.items.filter((i) => i.edition_id === editionId);
 
-	const reload = () => invalidate('app:work');
+	const reload = () => {
+		rowCache.clear(); // an edit may move the book to another series or author
+		forgetWork(lib.id, w.id);
+		return invalidate('app:work');
+	};
 
 	// dialogs
 	let editWork = $state(false);
@@ -362,29 +378,59 @@
 	let around = $state<Neighbours | null>(null);
 	const bookHref = (id: string) =>
 		`/l/${lib.id}/works/${id}${tab === 'overview' ? '' : `?tab=${tab}`}`;
-	/** Load the book the next step most likely goes to, so the step is instant. */
-	function preload(by: -1 | 1) {
-		const id = by < 0 ? around?.prev : around?.next;
-		if (id) void preloadData(bookHref(id)).catch(() => {});
+	/** Fetch the books around `id`: three in the direction of travel, one behind. */
+	function fetchAround(libId: string, id: string, dir: -1 | 1) {
+		const peek = (from: string) => neighboursNow(libId, from, false);
+		let cur: string | null | undefined = id;
+		for (let i = 0; i < 3 && cur; i++) {
+			const n = peek(cur);
+			cur = dir > 0 ? n?.next : n?.prev;
+			if (cur) fetchAhead(libId, cur);
+		}
+		const behind = peek(id);
+		const back = dir > 0 ? behind?.prev : behind?.next;
+		if (back) fetchAhead(libId, back);
 	}
 	$effect(() => {
 		const id = w.id;
-		around = null;
-		neighbours(lib.id, id)
-			.then((n) => {
-				if (w.id !== id) return;
-				around = n;
-				untrack(() => preload(lastStep));
-			})
-			.catch(() => (around = null));
+		const libId = lib.id;
+		untrack(() => {
+			const now = neighboursNow(libId, id);
+			around = now;
+			if (now) fetchAround(libId, id, lastStep);
+			else
+				neighbours(libId, id)
+					.then((n) => {
+						if (w.id !== id) return;
+						around = n;
+						if (n) fetchAround(libId, id, lastStep);
+					})
+					.catch(() => (around = null));
+		});
 	});
+	onDestroy(() => {
+		forgetAll();
+		rowCache.clear();
+	});
+	/** The book a step is on its way to: quick presses go on from there, not from this page. */
+	let target: string | null = null;
 	function step(by: -1 | 1) {
-		const id = by < 0 ? around?.prev : around?.next;
+		const from = target ?? w.id;
+		const n = neighboursNow(lib.id, from, false) ?? (from === w.id ? around : null);
+		const id = by < 0 ? n?.prev : n?.next;
 		if (!id) return;
 		lastStep = by;
+		target = id;
 		stepBrowse(lib.id, by);
+		fetchAhead(lib.id, id);
+		fetchAround(lib.id, id, by);
 		// stepping replaces the page in the history: "back" returns to the library
-		void goto(bookHref(id), { replace: true });
+		// a quicker press supersedes this navigation: that one ends it
+		goto(bookHref(id), { replace: true })
+			.catch(() => {})
+			.finally(() => {
+				if (target === id) target = null;
+			});
 	}
 	function onkeydown(e: KeyboardEvent) {
 		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
@@ -407,27 +453,47 @@
 		const id = w.id;
 		const seriesId = d.series?.id ?? null;
 		const authorId = firstAuthor;
-		const path = { library_id: lib.id };
-		const get = (query: { series_id?: string; creator_id?: string }) =>
-			api(
-				client.GET('/api/v1/libraries/{library_id}/browse', {
-					params: { path, query: { ...query, sort: 'year', limit: 60 } }
-				})
-			)
-				.then((r) => r.items.filter((x) => x.id !== id))
-				.catch(() => [] as Schemas['WorkCard'][]);
-		Promise.all([
-			seriesId ? get({ series_id: seriesId }) : Promise.resolve([]),
-			authorId ? get({ creator_id: authorId }) : Promise.resolve([])
-		]).then(([series, author]) => {
-			if (w.id !== id) return;
-			inSeries = series.sort(
-				(a, b) =>
-					(a.series_position ?? 1e9) - (b.series_position ?? 1e9) || (a.year ?? 0) - (b.year ?? 0)
-			);
+		const libId = lib.id;
+		const show = (series: Schemas['WorkCard'][], author: Schemas['WorkCard'][]) => {
+			inSeries = series
+				.filter((x) => x.id !== id)
+				.sort(
+					(a, b) =>
+						(a.series_position ?? 1e9) - (b.series_position ?? 1e9) || (a.year ?? 0) - (b.year ?? 0)
+				);
 			const shown = new Set(series.map((x) => x.id));
-			byAuthor = author.filter((x) => !shown.has(x.id));
-		});
+			byAuthor = author.filter((x) => x.id !== id && !shown.has(x.id));
+		};
+		const sKey = seriesId && `${libId}/series/${seriesId}`;
+		const aKey = authorId && `${libId}/creator/${authorId}`;
+		const known = (key: string | null) => (key ? rowCache.get(key) : []);
+		const [s0, a0] = [known(sKey), known(aKey)];
+		// stepping inside one series or author: the rows are known already
+		if (s0 && a0) return show(s0, a0);
+		const get = (key: string | null, query: { series_id?: string; creator_id?: string }) =>
+			key
+				? api(
+						client.GET('/api/v1/libraries/{library_id}/browse', {
+							params: { path: { library_id: libId }, query: { ...query, sort: 'year', limit: 60 } }
+						})
+					).then((r) => {
+						rowCache.set(key, r.items);
+						if (rowCache.size > 40) rowCache.delete(rowCache.keys().next().value as string);
+						return r.items;
+					})
+				: Promise.resolve([]);
+		// quick steps through the list do not ask for the rows of every book passed
+		const timer = setTimeout(() => {
+			Promise.all([
+				s0 ?? get(sKey, { series_id: seriesId ?? undefined }),
+				a0 ?? get(aKey, { creator_id: authorId ?? undefined })
+			])
+				.then(([series, author]) => {
+					if (w.id === id) show(series, author);
+				})
+				.catch(() => {});
+		}, 150);
+		return () => clearTimeout(timer);
 	});
 
 	const duration = (s: number | null | undefined) =>
@@ -459,7 +525,6 @@
 					aria-label={m.book_prev()}
 					title="{m.book_prev()} (←)"
 					onclick={() => step(-1)}
-					onpointerenter={() => preload(-1)}
 				>
 					<ChevronLeft size={20} />
 				</button>
@@ -475,7 +540,6 @@
 					aria-label={m.book_next()}
 					title="{m.book_next()} (→)"
 					onclick={() => step(1)}
-					onpointerenter={() => preload(1)}
 				>
 					<ChevronRight size={20} />
 				</button>

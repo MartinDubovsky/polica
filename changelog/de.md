@@ -81,7 +81,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Die App läuft auf den neuesten Versionen von Python (3.15), Debian (13) und den verwendeten Bibliotheken.
 
 ### Behoben
-- Ein Buch zu öffnen und mit den Pfeilen zu blättern geht wieder schnell: Der Wechsel zu einem anderen Buch lädt nicht mehr die ganze Bibliothek neu, und das nächste Buch in Blätterrichtung wird vorab geladen.
+- Ein Buch zu öffnen und mit den Pfeilen zu blättern geht wieder schnell: Der Wechsel zu einem anderen Buch lädt nicht mehr die ganze Bibliothek neu, die Bücher um das geöffnete werden vorab geladen und der Inhalt blendet zwischen Büchern nicht mehr über, sodass die Pfeile sofort umschalten.
 
 - ISBN-Scan auf dem iPhone: Ein neuer Leser von Polica, der in jedem Browser funktioniert, liest den Code jetzt im Livebild und auf Fotos. Neu ist auch die Schaltfläche „Strichcode fotografieren“ – die Kamera des Handys stellt auch aus der Nähe scharf – und ein Tipp, wenn ein Code länger nicht gelesen wird.
 - Die Buchsuche in Google Books funktioniert wieder. Bisher blieb jede Suche ohne Ergebnis.

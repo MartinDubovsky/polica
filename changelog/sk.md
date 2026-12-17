@@ -81,7 +81,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Aplikácia beží na najnovších verziách Pythonu (3.15), Debianu (13) a použitých knižníc.
 
 ### Opravené
-- Otvorenie knihy a listovanie šípkami sú opäť rýchle: prechod na inú knihu už nenačítava znova celú knižnicu a ďalšia kniha v smere listovania sa načíta vopred.
+- Otvorenie knihy a listovanie šípkami sú opäť rýchle: prechod na inú knihu už nenačítava znova celú knižnicu knihy okolo otvorenej sa načítajú vopred a medzi knihami sa obsah už neprelína, takže šípky prepínajú okamžite.
 
 - Skenovanie ISBN na iPhone: kód v živom obraze aj na fotke teraz číta nová čítačka Polica, ktorá funguje v každom prehliadači. Pribudlo aj tlačidlo „Odfotiť čiarový kód“ – fotoaparát telefónu zaostrí aj zblízka – a rada, keď sa kód dlhšie nedarí načítať.
 - Vyhľadávanie kníh v Google Books znova funguje. Doteraz každé hľadanie skončilo bez výsledku.

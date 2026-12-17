@@ -34,21 +34,22 @@
 	import Notifications from './Notifications.svelte';
 	import SearchBox from './SearchBox.svelte';
 
-	// Moving to another page cross-fades the content (the header and the
-	// sidebar stay put). Only between pages: filters changing the query string
-	// must not animate the whole screen.
+	// Moving to another screen cross-fades the content (the header and the
+	// sidebar stay put). Not within one screen: filters changing the query string
+	// must not animate it, and stepping from book to book must be instant.
 	onNavigate((nav) => {
 		if (
 			!document.startViewTransition ||
 			matchMedia('(prefers-reduced-motion: reduce)').matches ||
 			!nav.to ||
-			nav.from?.url.pathname === nav.to.url.pathname
+			nav.from?.route.id === nav.to.route.id
 		)
 			return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
-				await nav.complete;
+				// a quicker navigation may supersede this one
+				await nav.complete.catch(() => {});
 			});
 		});
 	});
