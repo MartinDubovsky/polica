@@ -774,3 +774,17 @@ test('the instance administrator sets the catalogues in the UI', async ({ page }
 	await section.getByRole('button', { name: 'Uložiť' }).last().click();
 	await expect(page.getByText('Uložené', { exact: true })).toBeVisible();
 });
+
+test('after signing out, going back to a library page asks to sign in again', async ({ page }) => {
+	await signIn(page);
+	// in-app navigations: the page signed out from replaces the about page
+	await page.getByRole('button', { name: 'Účet' }).click();
+	await page.getByRole('menuitem', { name: 'O aplikácii' }).click();
+	await page.waitForURL(/\/about$/);
+	await page.getByRole('button', { name: 'Účet' }).click();
+	await page.getByRole('menuitem', { name: 'Odhlásiť sa' }).click();
+	await page.waitForURL(/\/login$/);
+	await page.goBack();
+	await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Účet' })).toHaveCount(0);
+});

@@ -141,6 +141,13 @@ def test_library_with_20000_books(admin: Client, library: str) -> None:
 
         return call
 
+    # A book of a series, as opened from the list: its detail, its neighbours in
+    # the list and the rows "more in the series" and "more by the author".
+    serial = admin.get(_url(library, "browse"), params={"q": "séria", "limit": 1}).json()
+    book = admin.get(_url(library, f"works/{serial['items'][0]['id']}/detail")).json()
+    series_id = book["series"]["id"]
+    creator_id = book["creators"][0]["id"]
+
     subject = json.dumps({"op": "and", "items": [{"field": "subject", "values": ["poézia"]}]})
     budget = {
         # name: (call, milliseconds)
@@ -158,6 +165,10 @@ def test_library_with_20000_books(admin: Client, library: str) -> None:
         "library statistics": (get("stats/library"), 2_000),
         "reading statistics": (get("stats/reading"), 1_000),
         "locations": (get("locations"), 300),
+        "book detail": (get(f"works/{book['work']['id']}/detail"), 100),
+        "neighbours in the list": (get("browse", offset=9_999, limit=3), 100),
+        "more in the series": (get("browse", series_id=series_id, sort="year", limit=60), 100),
+        "more by the author": (get("browse", creator_id=creator_id, sort="year", limit=60), 100),
     }
     slow = []
     for name, (call, limit) in budget.items():

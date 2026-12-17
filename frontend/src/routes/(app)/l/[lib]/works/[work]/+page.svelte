@@ -1,3 +1,10 @@
+<script lang="ts" module>
+	/** Whether Obálky knih can fill in books, per library (asked once). */
+	const enrichKnown = new Map<string, boolean>();
+	/** The direction of the last step through the list: the next one likely goes the same way. */
+	let lastStep: -1 | 1 = 1;
+</script>
+
 <script lang="ts">
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -17,7 +24,8 @@
 	import Trash from '@lucide/svelte/icons/trash';
 	import Undo2 from '@lucide/svelte/icons/undo-2';
 	import { DropdownMenu, Tabs } from 'bits-ui';
-	import { goto, invalidate } from '$app/navigation';
+	import { untrack } from 'svelte';
+	import { goto, invalidate, preloadData } from '$app/navigation';
 	import { page } from '$app/state';
 	import { neighbours, stepBrowse, type Neighbours } from '#lib/browseNav.ts';
 	import BookRow from '#lib/components/detail/BookRow.svelte';
@@ -273,16 +281,21 @@
 			return url;
 		}
 	};
-	let enrichEnabled = $state(false);
+	let enrichEnabled = $state(untrack(() => enrichKnown.get(lib.id) ?? false));
 	let enriching = $state(false);
 	$effect(() => {
-		if (!canEdit()) return;
+		const id = lib.id;
+		// asked once per library: stepping through books does not repeat it
+		if (!canEdit() || enrichKnown.has(id)) return;
 		api(
 			client.GET('/api/v1/libraries/{library_id}/enrich/obalky-knih', {
-				params: { path: { library_id: lib.id } }
+				params: { path: { library_id: id } }
 			})
 		)
-			.then((s) => (enrichEnabled = s.enabled))
+			.then((s) => {
+				enrichKnown.set(id, s.enabled);
+				enrichEnabled = s.enabled;
+			})
 			.catch(() => (enrichEnabled = false));
 	});
 	async function enrich() {
@@ -347,22 +360,31 @@
 
 	// ---- previous / next book in the list the book was opened from
 	let around = $state<Neighbours | null>(null);
+	const bookHref = (id: string) =>
+		`/l/${lib.id}/works/${id}${tab === 'overview' ? '' : `?tab=${tab}`}`;
+	/** Load the book the next step most likely goes to, so the step is instant. */
+	function preload(by: -1 | 1) {
+		const id = by < 0 ? around?.prev : around?.next;
+		if (id) void preloadData(bookHref(id)).catch(() => {});
+	}
 	$effect(() => {
 		const id = w.id;
 		around = null;
 		neighbours(lib.id, id)
 			.then((n) => {
-				if (w.id === id) around = n;
+				if (w.id !== id) return;
+				around = n;
+				untrack(() => preload(lastStep));
 			})
 			.catch(() => (around = null));
 	});
 	function step(by: -1 | 1) {
 		const id = by < 0 ? around?.prev : around?.next;
 		if (!id) return;
+		lastStep = by;
 		stepBrowse(lib.id, by);
 		// stepping replaces the page in the history: "back" returns to the library
-		const tabQuery = tab === 'overview' ? '' : `?tab=${tab}`;
-		void goto(`/l/${lib.id}/works/${id}${tabQuery}`, { replace: true });
+		void goto(bookHref(id), { replace: true });
 	}
 	function onkeydown(e: KeyboardEvent) {
 		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
@@ -437,6 +459,7 @@
 					aria-label={m.book_prev()}
 					title="{m.book_prev()} (←)"
 					onclick={() => step(-1)}
+					onpointerenter={() => preload(-1)}
 				>
 					<ChevronLeft size={20} />
 				</button>
@@ -452,6 +475,7 @@
 					aria-label={m.book_next()}
 					title="{m.book_next()} (→)"
 					onclick={() => step(1)}
+					onpointerenter={() => preload(1)}
 				>
 					<ChevronRight size={20} />
 				</button>

@@ -9,7 +9,7 @@ export const prerender = false;
 
 const PUBLIC = ['/login', '/setup', '/invite/'];
 
-export const load: LayoutLoad = async ({ url }) => {
+export const load: LayoutLoad = async ({ url, untrack }) => {
 	// The session is read once per page load; later navigations use the cached state.
 	if (!boot.started) {
 		initTheme();
@@ -17,14 +17,19 @@ export const load: LayoutLoad = async ({ url }) => {
 		if (!boot.needsSetup) await loadSession();
 		boot.started = true;
 	}
-	const isPublic = PUBLIC.some((p) => url.pathname.startsWith(p));
+	// Signed in, the outcome does not depend on the address: without this every
+	// navigation (another book, another tab) would rerun this load and with it the
+	// layouts below, two more round trips before the page. Signing out reruns all.
+	const signedIn = !boot.needsSetup && session.user !== null;
+	const pathname = signedIn ? untrack(() => url.pathname) : url.pathname;
+	const isPublic = PUBLIC.some((p) => pathname.startsWith(p));
 	if (boot.needsSetup) {
-		if (url.pathname !== '/setup') redirect(307, '/setup');
+		if (pathname !== '/setup') redirect(307, '/setup');
 		return { user: null };
 	}
 	const user = session.user;
 	if (!user && !isPublic) {
-		const next = url.pathname + url.search;
+		const next = pathname + url.search;
 		redirect(307, next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`);
 	}
 	return { user };

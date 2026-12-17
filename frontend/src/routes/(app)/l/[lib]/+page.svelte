@@ -15,7 +15,7 @@
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
 	import { DropdownMenu } from 'bits-ui';
 	import { untrack } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, preloadData } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import { rememberBrowse } from '#lib/browseNav.ts';
@@ -397,6 +397,13 @@
 			return;
 		}
 		if (!select(e, id, index)) remember(index);
+	}
+	// A table row is no link, so it does not preload on hover by itself: load the
+	// book once the pointer rests on its row, so the click opens it at once.
+	let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+	function hoverRow(id: string) {
+		clearTimeout(hoverTimer);
+		hoverTimer = setTimeout(() => void preloadData(`/l/${lib.id}/works/${id}`).catch(() => {}), 80);
 	}
 	/** The book page steps through this list with its arrows. */
 	const remember = (index: number) =>
@@ -862,6 +869,8 @@
 			}
 		}}
 		onpointerdown={(e) => pressDown(e, w.id, i)}
+		onpointerenter={(e) => e.pointerType === 'mouse' && hoverRow(w.id)}
+		onpointerleave={() => clearTimeout(hoverTimer)}
 		onpointermove={pressMove}
 		onpointerup={pressCancel}
 		onpointercancel={pressCancel}

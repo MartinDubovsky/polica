@@ -81,6 +81,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - La aplicación funciona con las últimas versiones de Python (3.15), Debian (13) y de las bibliotecas que usa.
 
 ### Corregido
+- Abrir un libro y pasar con las flechas vuelve a ser rápido: cambiar de libro ya no recarga toda la biblioteca y el siguiente libro en la dirección en que pasas se carga por adelantado.
 
 - Escaneo de ISBN en iPhone: un nuevo lector de Polica, que funciona en cualquier navegador, lee ahora el código en la imagen en directo y en las fotos. Hay también un botón «Fotografiar el código de barras» (la cámara del móvil enfoca de cerca) y un consejo cuando un código no se lee durante un rato.
 - La búsqueda de libros en Google Books vuelve a funcionar. Hasta ahora cada búsqueda salía vacía.

@@ -81,6 +81,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - The app runs on the latest versions of Python (3.15), Debian (13) and the libraries it uses.
 
 ### Fixed
+- Opening a book and stepping with the arrows are fast again: moving to another book no longer reloads the whole library, and the next book in the direction you step is loaded ahead.
 
 - ISBN scanning on iPhone: a new Polica reader, which works in every browser, now reads the code in the live picture and in photos. There is also a “Photograph the barcode” button – the phone's camera focuses up close – and a tip when a code cannot be read for a while.
 - Book lookups in Google Books work again. Until now every search came back empty.

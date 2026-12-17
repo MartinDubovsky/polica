@@ -106,7 +106,7 @@
 
 	async function signOut() {
 		await logout();
-		await goto('/login', { replace: true });
+		await goto('/login', { replace: true, invalidateAll: true });
 	}
 
 	let moreOpen = $state(false);
