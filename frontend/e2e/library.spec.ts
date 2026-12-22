@@ -525,21 +525,24 @@ function ean13(code: string): string {
 	return bits + '101';
 }
 
-test('scan an ISBN barcode: the read is confirmed with a green frame and a tone', async ({
+test('scan books one after another: the camera gives way to the book just read', async ({
 	page
 }) => {
-	const isbn = '9780306406157';
+	const [first, second] = ['9780306406157', '9781861972712'] as const;
 	// the camera films a barcode drawn on a canvas; Polica's own reader (no BarcodeDetector)
 	await page.addInitScript((bits: string) => {
 		delete (window as { BarcodeDetector?: unknown }).BarcodeDetector;
-		const w = window as unknown as { tones: number };
+		const w = window as unknown as { tones: number; bars: string; cameras: number };
 		w.tones = 0;
+		w.cameras = 0;
+		w.bars = bits;
 		const start = OscillatorNode.prototype.start;
 		OscillatorNode.prototype.start = function (...a: [number?]) {
 			w.tones++;
 			return start.apply(this, a);
 		};
 		navigator.mediaDevices.getUserMedia = async () => {
+			w.cameras++;
 			const c = document.createElement('canvas');
 			c.width = 640;
 			c.height = 480;
@@ -548,23 +551,81 @@ test('scan an ISBN barcode: the read is confirmed with a green frame and a tone'
 				ctx.fillStyle = '#fff';
 				ctx.fillRect(0, 0, 640, 480);
 				ctx.fillStyle = '#000';
-				[...bits].forEach((b, i) => b === '1' && ctx.fillRect(40 + i * 5 + 37, 160, 5, 160));
+				[...w.bars].forEach((b, i) => b === '1' && ctx.fillRect(40 + i * 5 + 37, 160, 5, 160));
 			};
 			draw();
 			setInterval(draw, 100);
 			return c.captureStream(10);
 		};
-	}, ean13(isbn));
+	}, ean13(first));
+	const cover = await page.screenshot({ clip: { x: 0, y: 0, width: 200, height: 300 } });
+	await page.route('**/metadata/cover?url=*', (route) =>
+		// the first address has no picture: the next one is used
+		route.request().url().includes('missing')
+			? route.fulfill({ status: 404 })
+			: route.fulfill({ contentType: 'image/png', body: cover })
+	);
+	await page.route('**/metadata/isbn/*', (route) => {
+		const isbn = route.request().url().slice(-13);
+		return route.fulfill({
+			json: {
+				source: 'google_books',
+				isbn13: isbn,
+				title: isbn === first ? 'Naskenovaná prvá' : 'Naskenovaná druhá',
+				authors: ['Eva Vymyslená'],
+				publisher: 'Slnečnica',
+				published_year: 2019,
+				genres: ['fiction'],
+				subjects: [],
+				cover_urls: ['https://covers.invalid/missing', 'https://covers.invalid/good'],
+				external_ids: {},
+				links: []
+			}
+		});
+	});
 	await signIn(page);
 	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
 	await page.goto(`/l/${lib}/add`);
 	await page.getByRole('tab', { name: 'Skenovať' }).click();
 
-	await expect(page.getByText(`Načítané: ${isbn}`)).toBeVisible({ timeout: 15_000 });
-	await expect(page.getByRole('heading', { name: 'Skontrolovať a pridať' })).toBeVisible();
+	const camera = page.locator('video');
+	const add = page.getByRole('button', { name: 'Pridať a skenovať ďalšiu' });
+	const show = (bars: string) =>
+		page.evaluate((b) => ((window as unknown as { bars: string }).bars = b), bars);
+
+	// the book takes the place of the camera, with its cover and both buttons in view
+	await expect(page.getByText(`Načítané: ${first}`)).toBeVisible({ timeout: 15_000 });
+	await expect(page.getByRole('heading', { name: 'Naskenovaná prvá' })).toBeVisible();
+	await expect(page.locator('[inert] video')).toHaveCount(1);
+	await expect(page.getByRole('img', { name: 'Obálka' })).toHaveAttribute('src', /good/);
+	await expect(add).toBeInViewport();
+	await expect(page.getByRole('button', { name: 'Zrušiť' })).toBeInViewport();
 	await expect
 		.poll(() => page.evaluate(() => (window as unknown as { tones: number }).tones))
 		.toBe(2);
+
+	// added: the camera is back at once and does not read the same book again
+	await add.click();
+	await expect(page.locator('[inert] video')).toHaveCount(0);
+	await expect(camera).toBeInViewport();
+	await expect(page.getByRole('link', { name: 'Otvoriť' })).toBeVisible();
+	await page.waitForTimeout(3000);
+	await expect(add).toHaveCount(0);
+
+	// the next book; its details can be edited, and it can be cancelled
+	await show(ean13(second));
+	await expect(page.getByRole('heading', { name: 'Naskenovaná druhá' })).toBeVisible({
+		timeout: 15_000
+	});
+	await page.getByRole('button', { name: 'Upraviť údaje' }).click();
+	await expect(page.getByLabel('Názov', { exact: true })).toHaveValue('Naskenovaná druhá');
+	await page.getByRole('button', { name: 'Zrušiť' }).click();
+	await expect(camera).toBeInViewport();
+	expect(await page.evaluate(() => (window as unknown as { cameras: number }).cameras)).toBe(1);
+	const found = await page.request.get(`/api/v1/libraries/${lib}/holdings/isbn/${first}`);
+	expect(await found.json()).toHaveLength(1);
+	const none = await page.request.get(`/api/v1/libraries/${lib}/holdings/isbn/${second}`);
+	expect(await none.json()).toHaveLength(0);
 
 	// the sound can be turned off, and stays off
 	const sound = page.getByRole('button', { name: 'Zvuk pri načítaní kódu' });
@@ -573,10 +634,7 @@ test('scan an ISBN barcode: the read is confirmed with a green frame and a tone'
 	await expect(sound).toHaveAttribute('aria-pressed', 'false');
 	await page.reload();
 	await page.getByRole('tab', { name: 'Skenovať' }).click();
-	await expect(page.getByRole('button', { name: 'Zvuk pri načítaní kódu' })).toHaveAttribute(
-		'aria-pressed',
-		'false'
-	);
+	await expect(sound).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a new version on the server is announced and the page reloads on request', async ({

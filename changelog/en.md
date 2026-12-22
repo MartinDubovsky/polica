@@ -4,6 +4,10 @@ Versions are named by their release date (YYYY.MM.DD).
 
 ## 2026.12.22.1
 
+### Improved
+- Fast adding by scanning: once a code is read, the book with its cover and basic details takes the place of the camera. “Add and scan next” saves it and the camera continues without a wait. The chosen shelf stays for the next books.
+- When the first cover offered cannot be downloaded, scanning uses the next one.
+
 ### Fixed
 - Covers and tables of contents of Slovak books from Obálky knih are downloaded now. Their files are on a Slovak server (CVTI SR) that Polica did not know.
 - Adding a book by its title also brings the annotation, contents and rating from Obálky knih, not only the cover, and for all results.

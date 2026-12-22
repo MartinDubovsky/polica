@@ -4,6 +4,10 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 
 ## 2026.12.22.1
 
+### Verbessert
+- Schnelles Hinzufügen per Scan: Nach dem Lesen des Codes erscheint anstelle der Kamera sofort das Buch mit Umschlag und den wichtigsten Angaben. „Hinzufügen und weiterscannen“ speichert es, und die Kamera macht ohne Wartezeit weiter. Das gewählte Regalbrett bleibt für die nächsten Bücher.
+- Lässt sich der erste angebotene Umschlag nicht laden, nimmt der Scan den nächsten.
+
 ### Behoben
 - Umschläge und Inhaltsverzeichnisse slowakischer Bücher von Obálky knih werden jetzt geladen. Ihre Dateien liegen auf einem slowakischen Server (CVTI SR), den Polica nicht kannte.
 - Beim Hinzufügen nach Titel kommen von Obálky knih auch Beschreibung, Inhaltsverzeichnis und Bewertung, nicht nur der Umschlag, und zwar bei allen Treffern.

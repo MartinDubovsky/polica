@@ -4,6 +4,10 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 
 ## 2026.12.22.1
 
+### Mejorado
+- Añadir rápido escaneando: al leer un código, el libro con su portada y los datos básicos ocupa el lugar de la cámara. «Añadir y escanear otro» lo guarda y la cámara sigue sin esperas. El estante elegido se conserva para los siguientes libros.
+- Si la primera portada ofrecida no se puede descargar, al escanear se usa la siguiente.
+
 ### Corregido
 - Ya se descargan las portadas y los índices de los libros eslovacos de Obálky knih. Sus archivos están en un servidor eslovaco (CVTI SR) que Polica no conocía.
 - Al añadir un libro por su título, Obálky knih aporta también la descripción, el índice y la valoración, no solo la portada, y en todos los resultados.

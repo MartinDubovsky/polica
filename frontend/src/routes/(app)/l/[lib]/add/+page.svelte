@@ -5,7 +5,7 @@
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import PenLine from '@lucide/svelte/icons/pen-line';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { addModeOf, addModes, type AddMode } from '#lib/addModes.ts';
@@ -81,7 +81,28 @@
 	let lastAdded = $state<{ workId: string; title: string } | null>(null);
 	let key = 0;
 
+	// scanning: the camera gives way to the book just read, until it is added or cancelled
+	let scanned = $state('');
+	let scanShelf = $state<string | null>(null);
+	let typed = false; // the ISBN came from the field, not from the camera
+	let isbnField = $state<HTMLInputElement>();
+	const reviewing = $derived(mode === 'scan' && (looking || candidate !== null));
+	async function scanNext() {
+		lookups++; // an answer still on its way is no longer wanted
+		looking = false;
+		candidate = null;
+		holdings = [];
+		error = '';
+		isbnInput = '';
+		await tick();
+		if (typed) isbnField?.focus();
+	}
+	let lookups = 0;
+
 	async function lookupIsbn(isbn: string) {
+		const id = ++lookups;
+		scanned = isbn;
+		lastAdded = null;
 		error = '';
 		looking = true;
 		candidate = null;
@@ -96,13 +117,14 @@
 					client.GET('/api/v1/libraries/{library_id}/metadata/isbn/{isbn}', { params: { path } })
 				).catch(() => null)
 			]);
+			if (id !== lookups) return;
 			holdings = have;
 			candidate = { meta: meta ?? emptyMeta(isbn), key: ++key };
 			if (!meta) error = m.isbn_not_found();
 		} catch (e) {
-			error = errorMessage(e);
+			if (id === lookups) error = errorMessage(e);
 		} finally {
-			looking = false;
+			if (id === lookups) looking = false;
 		}
 	}
 
@@ -187,9 +209,7 @@
 		if (mode === 'scan') {
 			// keep scanning: the next book follows
 			lastAdded = { workId: result.work_id, title };
-			candidate = null;
-			holdings = [];
-			isbnInput = '';
+			void scanNext();
 		} else {
 			void goto(`/l/${lib.id}/works/${result.work_id}`);
 		}
@@ -240,6 +260,8 @@
 	}
 
 	function setMode(next: AddMode) {
+		lookups++;
+		looking = false;
 		mode = next;
 		error = '';
 		results = null;
@@ -295,19 +317,28 @@
 		</div>
 
 		{#if mode === 'scan'}
-			<div class="mb-4 grid gap-4 md:grid-cols-2">
-				<IsbnScanner paused={looking || candidate !== null} ondetect={(isbn) => lookupIsbn(isbn)} />
+			<!-- out of sight, but the camera stays on: the next book is scanned without a wait -->
+			<div class={reviewing ? 'sr-only' : 'mb-4 grid gap-4 md:grid-cols-2'} inert={reviewing}>
+				<IsbnScanner
+					paused={reviewing}
+					ondetect={(isbn) => {
+						typed = false;
+						void lookupIsbn(isbn);
+					}}
+				/>
 				<div class="flex flex-col gap-3">
 					<form
 						class="flex gap-2"
 						onsubmit={(e) => {
 							e.preventDefault();
+							typed = true;
 							if (isbnInput.trim()) void lookupIsbn(isbnInput.trim());
 						}}
 					>
 						<label class="sr-only" for="isbn-input">ISBN</label>
 						<input
 							id="isbn-input"
+							bind:this={isbnField}
 							class="input"
 							inputmode="numeric"
 							placeholder={m.isbn_placeholder()}
@@ -420,7 +451,7 @@
 
 		{#if error}<div class="mb-4"><Alert tone="warning">{error}</Alert></div>{/if}
 
-		{#if looking || reading}
+		{#if (looking && !reviewing) || reading}
 			<Spinner />
 		{:else if (mode === 'search' || mode === 'cover') && !candidate && results}
 			{#if results.length === 0}
@@ -493,7 +524,47 @@
 			</div>
 		{/if}
 
-		{#if candidate}
+		{#if reviewing}
+			<section class="card flex max-w-xl flex-col gap-4 p-4 animate-enter md:p-5">
+				<p
+					class="flex items-center gap-2 text-label-lg text-on-success-container"
+					role="status"
+					aria-live="polite"
+				>
+					<span
+						class="flex size-7 animate-pop items-center justify-center rounded-full bg-success text-surface"
+					>
+						<Check size={18} strokeWidth={3} aria-hidden="true" />
+					</span>
+					<span class="tabular-nums">{m.scan_read({ isbn: scanned })}</span>
+				</p>
+				{#if candidate}
+					{#key candidate.key}
+						<BookForm
+							libraryId={lib.id}
+							meta={candidate.meta}
+							quick
+							bind:shelfId={scanShelf}
+							oncancel={scanNext}
+							onadded={added}
+						/>
+					{/key}
+				{:else}
+					<div class="flex gap-4">
+						<div
+							class="aspect-[2/3] w-28 shrink-0 animate-pulse rounded-cover bg-primary-tint sm:w-36"
+						></div>
+						<p class="text-body-lg text-on-surface-variant">{m.scan_looking()}</p>
+					</div>
+					<div class="flex justify-end gap-2">
+						<button class="btn-outline" type="button" onclick={scanNext}>{m.cancel()}</button>
+						<button class="btn-primary flex-1 sm:flex-none" type="button" disabled>
+							{m.scan_add_next()}
+						</button>
+					</div>
+				{/if}
+			</section>
+		{:else if candidate}
 			{#key candidate.key}
 				<div class="card p-4 animate-enter md:p-5">
 					<div class="mb-4 flex items-center justify-between gap-2">

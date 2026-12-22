@@ -26,7 +26,9 @@ reading for them (Library settings → People).
 
 *Add book* offers several ways:
 
-- **Scan** the ISBN barcode with the camera. Polica says at once whether you have the book.
+- **Scan** the ISBN barcode with the camera. The book appears at once, with a note if you
+  already have it. *Add and scan next* saves it and returns to the camera; the chosen shelf
+  stays for the next book.
 - **Search** by title, author or ISBN.
 - **Cover**: photograph the front; the title is read from it and your photo can stay as the
   cover.

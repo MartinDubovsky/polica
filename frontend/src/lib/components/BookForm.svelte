@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
 	import {
 		AUDIENCES,
@@ -8,12 +8,15 @@
 		FORMATS,
 		formatLabel,
 		type Genre,
+		genreLabel,
 		genreOptions,
 		OWNERSHIP,
 		ownershipLabel
 	} from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import PenLine from '@lucide/svelte/icons/pen-line';
 	import Alert from './Alert.svelte';
+	import Cover from './Cover.svelte';
 	import CoverInput from './CoverInput.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
 	import ValuePicker from './ValuePicker.svelte';
@@ -25,12 +28,20 @@
 		libraryId,
 		meta,
 		photo = null,
+		quick = false,
+		shelfId = $bindable(null),
+		oncancel,
 		onadded
 	}: {
 		libraryId: string;
 		meta: Meta | null;
 		/** a cover photo already taken (adding a book by its cover) */
 		photo?: string | null;
+		/** scanning one book after another: only the cover, the basics and two buttons */
+		quick?: boolean;
+		/** the chosen shelf; kept by the parent, so the next scanned book goes there too */
+		shelfId?: string | null;
+		oncancel?: () => void;
 		onadded: (added: Schemas['AddedBook'], title: string) => void;
 	} = $props();
 
@@ -62,8 +73,19 @@
 	let coverUrl = $state<string | null>(initial?.cover_urls?.[0] ?? null);
 	let haveIt = $state(true);
 	let ownership = $state<(typeof OWNERSHIP)[number]>('owned');
-	let shelfId = $state<string | null>(null);
 	let note = $state('');
+
+	// a book the catalogues do not know has to be filled in
+	let summary = $state(untrack(() => quick) && !!initial?.title);
+	let submitButton = $state<HTMLButtonElement>();
+	onMount(() => {
+		if (quick) (summary ? submitButton : document.getElementById('title'))?.focus();
+	});
+	/** This cover cannot be downloaded: try the next one. */
+	function coverFailed() {
+		const urls = initial?.cover_urls ?? [];
+		coverUrl = urls[urls.indexOf(coverUrl ?? '') + 1] ?? null;
+	}
 
 	let error = $state('');
 	let busy = $state(false);
@@ -154,6 +176,78 @@
 <form class="flex flex-col gap-6" onsubmit={submit}>
 	{#if error}<Alert>{error}</Alert>{/if}
 
+	{#if summary}
+		<div class="flex gap-4">
+			<div class="w-28 shrink-0 sm:w-36">
+				{#if coverUrl}
+					<div class="aspect-[2/3] overflow-hidden rounded-cover bg-primary-tint shadow-cover">
+						<img
+							src={coverPreview(coverUrl)}
+							alt={m.field_cover()}
+							class="size-full object-cover"
+							onerror={coverFailed}
+						/>
+					</div>
+				{:else}
+					<Cover {libraryId} coverId={null} {title} />
+				{/if}
+			</div>
+			<div class="min-w-0 flex-1">
+				<h2 class="line-clamp-4 font-headline text-headline-md break-words">{title}</h2>
+				{#if subtitle}<p class="line-clamp-2 text-body-md">{subtitle}</p>{/if}
+				{#if authors}<p class="mt-1 text-body-lg">{authors}</p>{/if}
+				<p class="mt-1 text-body-sm text-on-surface-variant">
+					{[publisher, year].filter(Boolean).join(' · ')}
+				</p>
+				{#if genres.length}
+					<p class="mt-1 text-body-sm text-on-surface-variant">
+						{genres.map((g) => genreLabel(g)).join(', ')}
+					</p>
+				{/if}
+				<button type="button" class="btn-ghost mt-1 -ml-3" onclick={() => (summary = false)}>
+					<PenLine size={16} aria-hidden="true" />{m.scan_edit()}
+				</button>
+			</div>
+		</div>
+		<div>
+			<label class="label" for="shelf">{m.field_shelf()}</label>
+			<ShelfSelect {libraryId} bind:value={shelfId} />
+		</div>
+	{:else}
+		{@render fields()}
+	{/if}
+
+	{#if duplicates && duplicates.length > 0}
+		<Alert tone="warning">
+			<p class="mb-2 text-label-lg">{m.duplicates_found()}</p>
+			<ul class="list-disc pl-5">
+				{#each duplicates as d (d.id)}
+					<li><a class="underline" href="/l/{libraryId}/works/{d.id}">{d.title}</a></li>
+				{/each}
+			</ul>
+		</Alert>
+	{/if}
+
+	<div class="flex flex-wrap justify-end gap-2">
+		{#if oncancel}
+			<button class="btn-outline" type="button" onclick={oncancel}>{m.cancel()}</button>
+		{/if}
+		<button
+			bind:this={submitButton}
+			class="btn-primary {quick ? 'flex-1 sm:flex-none' : ''}"
+			type="submit"
+			disabled={busy}
+		>
+			{duplicates && duplicates.length > 0
+				? m.add_anyway()
+				: quick
+					? m.scan_add_next()
+					: m.add_to_library()}
+		</button>
+	</div>
+</form>
+
+{#snippet fields()}
 	<div class="grid gap-6 md:grid-cols-[180px_1fr]">
 		<!-- cover choice -->
 		<div>
@@ -325,21 +419,4 @@
 			</div>
 		{/if}
 	</fieldset>
-
-	{#if duplicates && duplicates.length > 0}
-		<Alert tone="warning">
-			<p class="mb-2 text-label-lg">{m.duplicates_found()}</p>
-			<ul class="list-disc pl-5">
-				{#each duplicates as d (d.id)}
-					<li><a class="underline" href="/l/{libraryId}/works/{d.id}">{d.title}</a></li>
-				{/each}
-			</ul>
-		</Alert>
-	{/if}
-
-	<div class="flex justify-end gap-2">
-		<button class="btn-primary" type="submit" disabled={busy}>
-			{duplicates && duplicates.length > 0 ? m.add_anyway() : m.add_to_library()}
-		</button>
-	</div>
-</form>
+{/snippet}

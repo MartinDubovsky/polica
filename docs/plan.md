@@ -154,6 +154,7 @@ Princípy:
 | 2026-12-22 | **Bezpečnostný audit pred zverejnením**: jednorazový kód na prvý účet (v logu), limit veľkosti požiadaviek pred ich spracovaním a nahrávanie len po prihlásení, adresa návštevníka z hlavičky proxy len po zapnutí (`POLICA_CLIENT_IP_HEADER`), osobné poznámky sa cez návrhy nedajú čítať ani meniť, rozpočet pamäte pri importe knižnice, OAuth len na `https` alebo vlastný počítač, opakované použitie obnovovacieho tokenu ukončí pripojenie, základné obrazy pripnuté podľa odtlačku, CodeQL | Nálezy auditu; každý má regresný test v `test_security.py` |
 | 2026-12-22 | **Zverejnenie**: licencia MIT, verejný repozitár, obraz na ghcr.io, web a dokumentácia na GitHub Pages (en, sk, de, es) so snímkami z vymyslených údajov. Predvolený port 8080 (`POLICA_PORT`). Cookies len cez HTTPS sa zapnú podľa `POLICA_PUBLIC_URL` | Nech sa Polica šíri a poslúži aj iným |
 | 2026-12-22 | Povolený server **obalky.cvtisr.sk** (CVTI SR, slovenský partner Obálok knih): súbory slovenských kníh sú na ňom. Hľadanie podľa názvu preberá z Obálok knih všetky údaje, nielen obálku. | Bez neho slovenské knihy nemali obálku ani naskenovaný obsah |
+| 2026-12-22 | **Skenovanie za sebou**: po načítaní kódu kameru vystrieda karta knihy (obálka, základné údaje, polica) s tlačidlami „Zrušiť“ a „Pridať a skenovať ďalšiu“; celý formulár je pod „Upraviť údaje“. Kamera beží skrytá ďalej, zvolená polica ostáva. | Rýchle pridávanie mnohých kníh; opätovné spúšťanie kamery je na telefóne pomalé a môže znova pýtať povolenie |
 
 ## 3. Architektúra a technológie
 

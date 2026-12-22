@@ -4,6 +4,10 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
 ## 2026.12.22.1
 
+### Vylepšené
+- Rýchle pridávanie skenovaním: po načítaní kódu kameru hneď vystrieda kniha s obálkou a základnými údajmi. Tlačidlo „Pridať a skenovať ďalšiu“ ju uloží a kamera pokračuje bez čakania. Zvolená polica zostane aj pre ďalšie knihy.
+- Keď sa prvá ponúknutá obálka nedá stiahnuť, pri skenovaní sa použije ďalšia.
+
 ### Opravené
 - Obálky a obsahy slovenských kníh z Obálok knih sa už sťahujú. Ich súbory sú na slovenskom serveri (CVTI SR), ktorý Polica nepoznala.
 - Pri pridaní knihy podľa názvu sa z Obálok knih doplní aj anotácia, obsah a hodnotenie, nielen obálka, a to pri všetkých výsledkoch.

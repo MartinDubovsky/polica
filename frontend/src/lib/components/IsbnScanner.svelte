@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Camera from '@lucide/svelte/icons/camera';
 	import CameraOff from '@lucide/svelte/icons/camera-off';
-	import Check from '@lucide/svelte/icons/check';
 	import Volume2 from '@lucide/svelte/icons/volume-2';
 	import VolumeX from '@lucide/svelte/icons/volume-x';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
@@ -19,8 +18,9 @@
 	let video: HTMLVideoElement | undefined = $state();
 	let error = $state('');
 	let ready = $state(false);
+	// the code read last does not count again until it has been out of sight for a while
 	let last = '';
-	let lastAt = 0;
+	let lastSeen = 0;
 	// no code for a while: suggest a better distance or a photo
 	let slow = $state(false);
 	let slowTimer: ReturnType<typeof setTimeout> | undefined;
@@ -30,14 +30,17 @@
 		slowTimer = setTimeout(() => (slow = true), 8000);
 	};
 
-	// confirmation of a read code: the frame turns green with the ISBN, a tone plays
-	let hit = $state('');
-	let hitTimer: ReturnType<typeof setTimeout> | undefined;
+	// back from the book just read: the camera may still point at it
+	$effect(() => {
+		if (paused) return;
+		lastSeen = Date.now();
+		if (video?.paused && ready) void video.play().catch(() => {});
+		if (ready) watch();
+	});
+
+	// a read code is confirmed by a tone; the page shows the book in place of the camera
 	let sound = $state(soundOn());
-	function confirm(isbn: string) {
-		hit = isbn;
-		clearTimeout(hitTimer);
-		hitTimer = setTimeout(() => (hit = ''), 1600);
+	function confirm() {
 		if (sound) beep();
 		navigator.vibrate?.(60);
 	}
@@ -53,7 +56,6 @@
 		document.addEventListener('pointerdown', prime, { capture: true, passive: true });
 		return () => {
 			document.removeEventListener('pointerdown', prime, { capture: true });
-			clearTimeout(hitTimer);
 			releaseSound();
 		};
 	});
@@ -61,10 +63,12 @@
 	function found(codes: string[]): boolean {
 		for (const v of codes) {
 			const now = Date.now();
-			if (/^97[89]\d{10}$/.test(v) && (v !== last || now - lastAt > 4000)) {
-				last = v;
-				lastAt = now;
-				confirm(v);
+			if (!/^97[89]\d{10}$/.test(v)) continue;
+			const again = v === last && now - lastSeen < 2500;
+			last = v;
+			lastSeen = now;
+			if (!again) {
+				confirm();
 				watch();
 				ondetect(v);
 				return true;
@@ -171,23 +175,8 @@
 			{/if}
 			<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
 				<div
-					class="flex h-1/3 w-3/4 items-center justify-center rounded-md border-2 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)] transition-colors duration-150 {hit
-						? 'border-success bg-success/25'
-						: 'border-accent/90'}"
-				>
-					{#if hit}
-						<div
-							class="flex animate-pop items-center gap-2 rounded-full bg-success-container py-1.5 pr-4 pl-1.5 text-label-lg text-on-success-container shadow-pop"
-						>
-							<span
-								class="flex size-7 items-center justify-center rounded-full bg-success text-surface"
-							>
-								<Check size={18} strokeWidth={3} aria-hidden="true" />
-							</span>
-							<span class="tabular-nums">{hit}</span>
-						</div>
-					{/if}
-				</div>
+					class="h-1/3 w-3/4 rounded-md border-2 border-accent/90 shadow-[0_0_0_9999px_rgb(0_0_0/0.35)]"
+				></div>
 			</div>
 			<button
 				type="button"
@@ -206,7 +195,7 @@
 				class="absolute inset-x-0 bottom-3 px-3 text-center text-label-md text-white"
 				aria-live="polite"
 			>
-				{hit ? m.scan_read({ isbn: hit }) : slow && !paused ? m.scan_slow() : m.scan_hint()}
+				{slow && !paused ? m.scan_slow() : m.scan_hint()}
 			</p>
 		</div>
 	{/if}
