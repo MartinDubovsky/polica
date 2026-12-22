@@ -6,6 +6,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -85,9 +86,9 @@
 <svelte:head><title>{m.nav_wishes()} · Polica</title></svelte:head>
 
 <div class="page">
-	<h1 class="mb-5 text-display-sm text-on-surface md:text-display-lg">{m.nav_wishes()}</h1>
+	<PageHead title={m.nav_wishes()} />
 
-	<div class="mb-5 flex flex-wrap items-center gap-2">
+	<div class="chip-row mb-3 md:mb-4">
 		<Segmented
 			tabs
 			label={m.nav_wishes()}
@@ -98,7 +99,7 @@
 			value={kind}
 			onchange={(v) => (kind = v)}
 		/>
-		<select class="chip ml-auto pr-8" aria-label={m.person()} bind:value={person}>
+		<select class="chip pr-8 md:ml-auto" aria-label={m.person()} bind:value={person}>
 			<option value="">{m.everyone()}</option>
 			{#each people.filter((p) => p.kind === 'household') as p (p.id)}<option value={p.id}>
 					{p.name}

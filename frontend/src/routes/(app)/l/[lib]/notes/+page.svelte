@@ -11,6 +11,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import NoteCard from '#lib/components/NoteCard.svelte';
 	import NoteEdit from '#lib/components/NoteEdit.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { errorMessage, formatNumber } from '#lib/i18n.ts';
 	import { KINDS, kindLabel, type Note, type NoteKind } from '#lib/notes.ts';
@@ -160,18 +161,18 @@
 <svelte:head><title>{m.nav_notes()} · {lib.name} · Polica</title></svelte:head>
 
 <div class="page">
-	<div class="mb-2 flex flex-wrap items-end justify-between gap-3">
-		<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_notes()}</h1>
+	<PageHead title={m.nav_notes()} meta={rows && rows.length ? formatNumber(total) : undefined}>
 		{#if total > 0}
-			<a class="btn-outline min-h-9" href={exportHref} download="notes.md">
-				<Download size={16} aria-hidden="true" />{m.notes_export()}
+			<a class="btn-ghost btn-head" href={exportHref} download="notes.md">
+				<Download size={20} aria-hidden="true" /><span class="btn-head-text">
+					{m.notes_export()}
+				</span>
 			</a>
 		{/if}
-	</div>
-	<p class="mb-6 max-w-prose text-body-md text-on-surface-variant">{m.notes_intro()}</p>
+	</PageHead>
 
-	<div class="mb-5 flex flex-col gap-3">
-		<label class="relative block max-w-xl">
+	<div class="mb-3 flex flex-col gap-2 md:mb-4">
+		<label class="relative block md:max-w-xl">
 			<span class="sr-only">{m.notes_search()}</span>
 			<Search
 				size={18}
@@ -186,8 +187,8 @@
 				oninput={(e) => typed(e.currentTarget.value)}
 			/>
 		</label>
-		<div class="flex flex-wrap items-center gap-2">
-			<div class="flex flex-wrap gap-2" role="group" aria-label={m.note_kind()}>
+		<div class="chip-row">
+			<div class="flex gap-2 md:flex-wrap" role="group" aria-label={m.note_kind()}>
 				{#each KINDS as k (k)}
 					<button
 						type="button"
@@ -230,7 +231,7 @@
 			{#if filtered}
 				<button
 					type="button"
-					class="btn-ghost min-h-9 px-2"
+					class="btn-ghost px-2"
 					onclick={() => goto(page.url.pathname, { replace: true })}
 				>
 					<X size={16} aria-hidden="true" />{m.clear_filters()}
@@ -246,12 +247,9 @@
 	{:else if rows.length === 0}
 		<EmptyState
 			title={filtered ? m.notes_not_found() : m.notes_empty()}
-			text={filtered ? m.notes_not_found_text() : m.notes_empty_text()}
+			text={filtered ? m.notes_not_found_text() : `${m.notes_intro()} ${m.notes_empty_text()}`}
 		/>
 	{:else}
-		<p class="mb-2 text-body-sm text-on-surface-variant" aria-live="polite">
-			{m.notes_count({ n: formatNumber(total) })}
-		</p>
 		<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,30rem),1fr))] items-start gap-3">
 			{#each rows as r (r.note.id)}
 				<li

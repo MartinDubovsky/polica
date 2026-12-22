@@ -40,7 +40,7 @@
 						</Dialog.Description>
 					{/if}
 				</div>
-				<Dialog.Close class="btn-icon -mt-1 -mr-2" aria-label={m.close()}>
+				<Dialog.Close class="btn-icon -my-2 -mr-2 shrink-0" aria-label={m.close()}>
 					<X size={20} />
 				</Dialog.Close>
 			</div>

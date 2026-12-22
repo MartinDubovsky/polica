@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Camera from '@lucide/svelte/icons/camera';
 	import Crop from '@lucide/svelte/icons/crop';
 	import Image from '@lucide/svelte/icons/image';
@@ -8,7 +7,7 @@
 	import Send from '@lucide/svelte/icons/send';
 	import Check from '@lucide/svelte/icons/check';
 	import Trash from '@lucide/svelte/icons/trash';
-	import { untrack } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { invalidate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { api, client, mediaUrl } from '#lib/api/client.ts';
@@ -17,6 +16,7 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Flower from '#lib/components/Flower.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import PhotoCorners from '#lib/components/PhotoCorners.svelte';
 	import PhotoStrips from '#lib/components/PhotoStrips.svelte';
 	import { books, errorMessage, formatDate, photoStatusLabel } from '#lib/i18n.ts';
@@ -140,7 +140,21 @@
 	}
 
 	// ------------------------------------------------------------ upload
-	let upload = $state({ open: false, shelf: '', queue: true, busy: false, error: '' });
+	let upload = $state({
+		open: untrack(() => canEdit() && page.url.searchParams.get('photo') === '1'),
+		shelf: '',
+		queue: true,
+		busy: false,
+		error: ''
+	});
+	// ?photo=1 opens the upload once; drop it so a reload does not reopen it
+	onMount(() => {
+		const url = new URL(page.url.href);
+		if (url.searchParams.has('photo')) {
+			url.searchParams.delete('photo');
+			history.replaceState(history.state, '', url);
+		}
+	});
 	let fileInput = $state<HTMLInputElement>();
 	async function send(e: SubmitEvent) {
 		e.preventDefault();
@@ -165,45 +179,41 @@
 <svelte:head><title>{view.name} · Polica</title></svelte:head>
 
 <div class="page">
-	<a
-		class="btn-ghost mb-3 -ml-2 min-h-9 px-2 text-label-lg"
-		href="/l/{lib.id}/map#bookcase-{view.id}"
+	<PageHead
+		title={view.name}
+		eyebrow={view.room}
+		meta={books(total)}
+		back={{ href: `/l/${lib.id}/map#bookcase-${view.id}`, label: m.map_title() }}
 	>
-		<ArrowLeft size={18} aria-hidden="true" />{m.map_title()}
-	</a>
+		{#if canEdit()}
+			<button
+				class="btn-primary btn-head"
+				onclick={() => (upload = { open: true, shelf: '', queue: true, busy: false, error: '' })}
+			>
+				<Camera size={18} aria-hidden="true" /><span class="btn-head-text">{m.photo_add()}</span>
+			</button>
+		{/if}
+	</PageHead>
 
-	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<p class="text-label-lg text-on-surface-variant">{view.room}</p>
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">{view.name}</h1>
-			<p class="mt-1 text-body-md text-on-surface-variant">{books(total)}</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
+	{#if shown}
+		<div class="mb-3">
 			<Segmented
 				label={m.bookcase_display()}
 				options={[
 					{ value: 'schema', label: m.bookcase_schema(), icon: Library },
-					{ value: 'photo', label: m.bookcase_photo(), icon: Image, disabled: !shown }
+					{ value: 'photo', label: m.bookcase_photo(), icon: Image }
 				]}
 				value={mode}
 				onchange={(v) => (mode = v)}
 			/>
-			{#if canEdit()}
-				<button
-					class="btn-primary"
-					onclick={() => (upload = { open: true, shelf: '', queue: true, busy: false, error: '' })}
-				>
-					<Camera size={18} aria-hidden="true" />{m.photo_add()}
-				</button>
-			{/if}
 		</div>
-	</div>
+	{/if}
 
 	{#if highlighted && !target}
-		<div class="mb-4"><Alert tone="info">{m.copy_not_here()}</Alert></div>
+		<div class="mb-3"><Alert tone="info">{m.copy_not_here()}</Alert></div>
 	{/if}
 	{#if queued > 0}
-		<div class="mb-4">
+		<div class="mb-3">
 			<Alert tone="info">{m.photos_waiting_hint({ count: queued })}</Alert>
 		</div>
 	{/if}
@@ -211,7 +221,7 @@
 	{#if mode === 'schema' || !shown}
 		<!-- the bookcase drawn from the catalogue: spines in their order -->
 		<div
-			class="rounded-lg border-x-8 border-t-8 border-b-[14px] border-secondary bg-surface-container-low p-2 shadow-card"
+			class="rounded-lg border-x-4 border-t-8 border-b-[14px] border-secondary bg-surface-container-low p-1 shadow-card md:border-x-8 md:p-2"
 		>
 			{#each view.shelves as s (s.id)}
 				<section class="mb-2 last:mb-0" aria-labelledby="shelf-{s.id}">
@@ -222,7 +232,10 @@
 						<span class="text-body-sm text-on-surface-variant">{books(s.items.length)}</span>
 					</div>
 					<ol
-						class="flex min-h-36 items-end gap-0.5 overflow-x-auto border-b-[6px] border-secondary bg-surface px-2 pt-6"
+						class="flex items-end gap-0.5 overflow-x-auto border-b-[6px] border-secondary bg-surface px-2 {s
+							.items.length
+							? 'min-h-36 pt-6'
+							: 'min-h-12'}"
 						aria-label={s.name}
 					>
 						{#each s.items as it (it.item_id)}
@@ -255,7 +268,7 @@
 								</svelte:element>
 							</li>
 						{:else}
-							<li class="self-center p-2 text-body-sm text-on-surface-variant">
+							<li class="self-center py-1 text-body-sm text-on-surface-variant">
 								{m.shelf_empty()}
 							</li>
 						{/each}
@@ -315,7 +328,7 @@
 	{/if}
 
 	<!-- photos of this bookcase -->
-	<section class="mt-8" aria-labelledby="photos-title">
+	<section class="mt-5 md:mt-6" aria-labelledby="photos-title">
 		<h2 id="photos-title" class="mb-3 text-headline-md">{m.photos_title()}</h2>
 		{#if view.photos.length === 0}
 			<div class="card">
@@ -332,7 +345,7 @@
 				</EmptyState>
 			</div>
 		{:else}
-			<ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4">
 				{#each view.photos as p (p.id)}
 					<li
 						class="card flex flex-col overflow-hidden {shown?.id === p.id && mode === 'photo'
@@ -378,14 +391,14 @@
 							{#if canEdit()}
 								<div class="mt-auto flex flex-wrap gap-1 pt-1">
 									<button
-										class="btn-ghost min-h-8 px-2 text-label-md"
+										class="btn-ghost min-h-10 px-2 text-label-md"
 										onclick={() => openEditor('corners', p)}
 									>
 										<Crop size={15} aria-hidden="true" />{m.straighten()}
 									</button>
 									{#if !p.shelf_id && view.shelves.length > 0}
 										<button
-											class="btn-ghost min-h-8 px-2 text-label-md"
+											class="btn-ghost min-h-10 px-2 text-label-md"
 											onclick={() => openEditor('strips', p)}
 										>
 											<Rows size={15} aria-hidden="true" />{m.strips_mark()}
@@ -393,21 +406,21 @@
 									{/if}
 									{#if p.status === 'queued'}
 										<button
-											class="btn-ghost min-h-8 px-2 text-label-md"
+											class="btn-ghost min-h-10 px-2 text-label-md"
 											onclick={() => setStatus(p, 'done')}
 										>
 											<Check size={15} aria-hidden="true" />{m.photo_mark_done()}
 										</button>
 									{:else}
 										<button
-											class="btn-ghost min-h-8 px-2 text-label-md"
+											class="btn-ghost min-h-10 px-2 text-label-md"
 											onclick={() => setStatus(p, 'queued')}
 										>
 											<Send size={15} aria-hidden="true" />{m.photo_send_to_claude()}
 										</button>
 									{/if}
 									<button
-										class="btn-icon ml-auto size-8"
+										class="btn-icon ml-auto"
 										aria-label={m.photo_delete()}
 										onclick={() => remove(p)}
 									>

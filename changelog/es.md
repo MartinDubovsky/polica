@@ -68,6 +68,10 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 
 ### Mejorado
 - La página del libro tiene pestañas: Resumen, Lecturas, Notas y Ediciones y ejemplares (la pestaña queda en la dirección). Con las flechas o las teclas ← → pasas al libro anterior y al siguiente en el orden en que lo abriste desde la biblioteca, y el resumen muestra más libros de la serie y del autor.
+- Pantallas más claras: el contenido empieza más arriba, el móvil muestra tres portadas por fila, las acciones poco frecuentes están en el menú «…» y los botones son más grandes para los dedos.
+- El botón «Añadir» del móvil ofrece todas las formas: escanear el código de barras, escribir el título o el ISBN, fotografiar la portada, fotografiar un estante entero o rellenar a mano.
+- La página del libro muestra enseguida dónde está, a quién se ha prestado y quién lo lee o lo ha leído.
+- La biblioteca se cambia en el menú de la cuenta, arriba a la derecha; en el móvil la búsqueda ocupa toda la fila.
 
 - En monitores grandes, la biblioteca, las listas, los deseos, los préstamos y las notas ocupan todo el ancho; en pantallas muy anchas las notas de un libro tienen su propia columna.
 - Las páginas ya no saltan al cargar: el número de libros y los filtros tienen su sitio reservado, unos marcadores muestran dónde aparecerán los libros y la barra de desplazamiento no cambia el ancho.

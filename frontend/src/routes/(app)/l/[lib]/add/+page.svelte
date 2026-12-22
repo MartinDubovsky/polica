@@ -4,19 +4,22 @@
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import PenLine from '@lucide/svelte/icons/pen-line';
-	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
-	import Search from '@lucide/svelte/icons/search';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { addModeOf, addModes, type AddMode } from '#lib/addModes.ts';
 	import { api, client, mediaUrl, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import BookForm from '#lib/components/BookForm.svelte';
 	import CoverInput from '#lib/components/CoverInput.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
+	import MoreMenu from '#lib/components/MoreMenu.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import { primeSound } from '#lib/beep.ts';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { copies, errorMessage } from '#lib/i18n.ts';
+	import { books, copies, errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { bookcaseOf, getLocations, type LocationTree } from '#lib/locations.ts';
 	import { bookcaseHref } from '#lib/photos.ts';
@@ -27,8 +30,19 @@
 	let { data }: PageProps = $props();
 	const lib = $derived(data.library);
 
-	type Mode = 'scan' | 'cover' | 'search' | 'manual';
-	let mode = $state<Mode>(page.url.searchParams.get('scan') ? 'scan' : 'search');
+	// ?mode= opens one way of adding; ?scan=1 is the older address of the scanner
+	const wanted = $derived(
+		addModeOf(page.url.searchParams.get('mode')) ??
+			(page.url.searchParams.get('scan') ? 'scan' : null)
+	);
+	let mode = $state<AddMode>(untrack(() => wanted) ?? 'search');
+	// the add sheet can be used on this page too
+	$effect(() => {
+		if (wanted && wanted !== untrack(() => mode)) setMode(wanted);
+	});
+	onMount(() => {
+		if (mode === 'manual' || mode === 'shelf') setMode(mode);
+	});
 
 	// the book being added: metadata (or an empty form) + "do we have it?" result
 	let candidate = $state<{ meta: Schemas['BookMetadata'] | null; key: number } | null>(null);
@@ -39,11 +53,13 @@
 	let tree = $state<LocationTree | null>(null);
 	$effect(() => {
 		if (holdings.some((h) => h.items.some((i) => i.shelf_id)) && !tree) {
-			getLocations(lib.id)
-				.then((t) => (tree = t))
-				.catch(() => {});
+			void loadTree();
 		}
 	});
+	const loadTree = () =>
+		getLocations(lib.id)
+			.then((t) => (tree = t))
+			.catch((e) => (error = errorMessage(e)));
 	const placesOf = (h: Schemas['HoldingOut']) =>
 		tree
 			? h.items.flatMap((i) => {
@@ -120,6 +136,9 @@
 	async function searchMeta(e?: SubmitEvent) {
 		e?.preventDefault();
 		if (q.trim().length < 2) return;
+		// one field for both: digits of an ISBN go straight to that edition
+		const isbn = q.replace(/[\s-]/g, '');
+		if (mode === 'search' && /^(\d{9}[\dXx]|97[89]\d{10})$/.test(isbn)) return lookupIsbn(isbn);
 		error = '';
 		looking = true;
 		results = null;
@@ -218,56 +237,63 @@
 			.join(' ');
 	}
 
-	function setMode(next: Mode) {
+	function setMode(next: AddMode) {
 		mode = next;
 		error = '';
 		results = null;
 		holdings = [];
 		photo = null;
 		candidate = next === 'manual' ? { meta: null, key: ++key } : null;
+		if (next === 'shelf' && !tree) void loadTree();
 	}
 
-	const tabs: { mode: Mode; label: () => string; icon: typeof Search }[] = [
-		{ mode: 'scan', label: m.add_mode_scan, icon: ScanBarcode },
-		{ mode: 'cover', label: m.add_mode_cover, icon: Camera },
-		{ mode: 'search', label: m.add_mode_search, icon: Search },
-		{ mode: 'manual', label: m.add_mode_manual, icon: PenLine }
-	];
+	const cases = $derived(
+		(tree?.rooms ?? []).flatMap((r) => r.bookcases.map((b) => ({ ...b, room: r.name })))
+	);
+
+	// the chosen way is in view even when the row of tabs is longer than a phone
+	let tabRow = $state<HTMLElement>();
+	$effect(() => {
+		void mode;
+		const on = tabRow?.querySelector<HTMLElement>('[aria-selected="true"]');
+		if (tabRow && on) tabRow.scrollLeft = on.offsetLeft - (tabRow.clientWidth - on.offsetWidth) / 2;
+	});
 </script>
 
 <svelte:head><title>{m.add_book()} · Polica</title></svelte:head>
 
 <div class="page max-w-4xl">
-	<h1 class="mb-5 text-display-sm text-on-surface md:text-display-lg">{m.add_book()}</h1>
+	<PageHead title={m.add_book()}>
+		{#if canEdit()}
+			<MoreMenu
+				items={[{ label: m.add_import_csv(), icon: FileSpreadsheet, href: `/l/${lib.id}/add/csv` }]}
+			/>
+		{/if}
+	</PageHead>
 
 	{#if !canEdit()}
 		<Alert>{m.error_forbidden()}</Alert>
 	{:else}
-		<div class="mb-6 flex flex-wrap items-center gap-2">
-			<div class="flex flex-wrap gap-2" role="tablist" aria-label={m.add_book()}>
-				{#each tabs as t (t.mode)}
-					{@const Icon = t.icon}
-					<button
-						role="tab"
-						aria-selected={mode === t.mode}
-						class="chip min-h-10 px-4 text-label-lg"
-						data-state={mode === t.mode ? 'on' : 'off'}
-						onclick={() => {
-							if (t.mode === 'scan') primeSound();
-							setMode(t.mode);
-						}}
-					>
-						<Icon size={18} aria-hidden="true" />{t.label()}
-					</button>
-				{/each}
-			</div>
-			<a class="btn-ghost ml-auto" href="/l/{lib.id}/add/csv">
-				<FileSpreadsheet size={18} aria-hidden="true" />{m.add_import_csv()}
-			</a>
+		<div bind:this={tabRow} class="chip-row mb-4" role="tablist" aria-label={m.add_book()}>
+			{#each addModes as t (t.mode)}
+				{@const Icon = t.icon}
+				<button
+					role="tab"
+					aria-selected={mode === t.mode}
+					class="chip min-h-10 px-4 text-label-lg"
+					data-state={mode === t.mode ? 'on' : 'off'}
+					onclick={() => {
+						if (t.mode === 'scan') primeSound();
+						setMode(t.mode);
+					}}
+				>
+					<Icon size={18} aria-hidden="true" />{t.label()}
+				</button>
+			{/each}
 		</div>
 
 		{#if mode === 'scan'}
-			<div class="mb-6 grid gap-4 md:grid-cols-2">
+			<div class="mb-4 grid gap-4 md:grid-cols-2">
 				<IsbnScanner paused={looking || candidate !== null} ondetect={(isbn) => lookupIsbn(isbn)} />
 				<div class="flex flex-col gap-3">
 					<form
@@ -342,11 +368,40 @@
 				</div>
 			</div>
 		{:else if mode === 'search' && !candidate}
-			<form class="mb-6 flex gap-2" role="search" onsubmit={searchMeta}>
-				<label class="sr-only" for="meta-q">{m.add_mode_search()}</label>
-				<input id="meta-q" class="input" placeholder={m.meta_search_placeholder()} bind:value={q} />
+			<form class="mb-4 flex gap-2" role="search" onsubmit={searchMeta}>
+				<label class="sr-only" for="meta-q">{m.add_opt_search()}</label>
+				<input id="meta-q" class="input" placeholder={m.add_opt_search()} bind:value={q} />
 				<button class="btn-primary" type="submit">{m.search()}</button>
 			</form>
+		{:else if mode === 'shelf'}
+			<p class="mb-3 max-w-prose text-body-md text-on-surface-variant">{m.add_opt_shelf_text()}</p>
+			{#if tree && cases.length === 0}
+				<EmptyState title={m.map_empty()} text={m.add_shelf_none()}>
+					<a class="btn-primary" href="/l/{lib.id}/map">{m.map_title()}</a>
+				</EmptyState>
+			{:else if tree}
+				<h2 class="mb-2 text-title-md">{m.add_shelf_pick()}</h2>
+				<ul class="card divide-y divide-outline-variant">
+					{#each cases as b (b.id)}
+						<li>
+							<a
+								class="flex min-h-14 items-center gap-3 px-4 py-2 transition-colors duration-120 hover:bg-surface-container-low"
+								href="/l/{lib.id}/map/{b.id}?photo=1"
+							>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-title-md">{b.name}</span>
+									<span class="block truncate text-body-sm text-on-surface-variant">
+										{b.room} · {books(b.shelves.reduce((n, x) => n + x.item_count, 0))}
+									</span>
+								</span>
+								<ChevronRight size={20} class="text-on-surface-variant" aria-hidden="true" />
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{:else if !error}
+				<Spinner />
+			{/if}
 		{/if}
 
 		{#if error}<div class="mb-4"><Alert tone="warning">{error}</Alert></div>{/if}
@@ -426,7 +481,7 @@
 
 		{#if candidate}
 			{#key candidate.key}
-				<div class="card p-5 animate-enter">
+				<div class="card p-4 animate-enter md:p-5">
 					<div class="mb-4 flex items-center justify-between gap-2">
 						<h2 class="text-headline-md">{m.check_and_add()}</h2>
 						{#if mode !== 'manual'}

@@ -5,6 +5,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { changeStatusLabel, entityLabel, errorMessage, formatDateTime } from '#lib/i18n.ts';
 	import { canManage } from '#lib/library.svelte.ts';
@@ -83,13 +84,12 @@
 <svelte:head><title>{m.nav_proposals()} · Polica</title></svelte:head>
 
 <div class="page max-w-4xl">
-	<h1 class="mb-1 text-display-sm text-on-surface md:text-display-lg">{m.nav_proposals()}</h1>
-	<p class="mb-5 text-body-md text-on-surface-variant">
-		{m.proposals_intro()}
-		{#if !canManage()}{m.proposals_readonly()}{/if}
-	</p>
+	<PageHead title={m.nav_proposals()} />
+	{#if !canManage()}
+		<p class="mb-3 text-body-sm text-on-surface-variant">{m.proposals_readonly()}</p>
+	{/if}
 
-	<nav class="mb-4 flex gap-2" aria-label={m.nav_proposals()}>
+	<nav class="mb-3 flex gap-2 md:mb-4" aria-label={m.nav_proposals()}>
 		<a
 			class="chip"
 			href={link({ status: '' })}
@@ -109,11 +109,7 @@
 	</nav>
 
 	{#if facets && (facets.entity_types.length > 1 || facets.clients.length > 1 || filtered)}
-		<div
-			class="mb-4 flex flex-wrap items-end gap-3"
-			role="group"
-			aria-label={m.proposals_filters()}
-		>
+		<div class="chip-row mb-3 items-end! md:mb-4" role="group" aria-label={m.proposals_filters()}>
 			<label class="flex flex-col gap-1 text-label-md text-on-surface-variant">
 				{m.proposals_filter_type()}
 				<select
@@ -169,7 +165,7 @@
 			</a>
 		</EmptyState>
 	{:else if sets.length === 0}
-		<EmptyState title={m.proposals_empty()} text={m.proposals_empty_text()}>
+		<EmptyState title={m.proposals_empty()} text="{m.proposals_intro()} {m.proposals_empty_text()}">
 			<a class="btn-outline" href="/settings#claude">{m.proposals_connect()}</a>
 		</EmptyState>
 	{:else}

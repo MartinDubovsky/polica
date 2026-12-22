@@ -8,6 +8,7 @@
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import Copy from '@lucide/svelte/icons/copy';
 	import { api, client, streamed, type Progress, type Schemas } from '#lib/api/client.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import { errorMessage, FORMATS, formatLabel } from '#lib/i18n.ts';
@@ -246,19 +247,13 @@
 {/snippet}
 
 <div class="page max-w-4xl">
-	<a
-		class="mb-3 inline-flex items-center gap-1 text-label-lg text-on-surface-variant hover:text-on-surface"
-		href="/l/{lib.id}/add"
-	>
-		<ArrowLeft size={16} aria-hidden="true" />{m.add_book()}
-	</a>
-	<h1 class="mb-2 text-display-sm text-on-surface md:text-display-lg">{m.csv_title()}</h1>
-	<p class="mb-5 max-w-prose text-body-md text-on-surface-variant">{m.csv_intro()}</p>
+	<PageHead title={m.csv_title()} back={{ href: `/l/${lib.id}/add`, label: m.back() }} />
+	<p class="mb-3 max-w-prose text-body-md text-on-surface-variant">{m.csv_intro()}</p>
 
 	{#if !canEdit()}
 		<Alert>{m.error_forbidden()}</Alert>
 	{:else}
-		<ol class="mb-6 flex flex-wrap gap-x-5 gap-y-2 text-label-lg" aria-label={m.csv_title()}>
+		<ol class="mb-4 flex flex-wrap gap-x-5 gap-y-2 text-label-lg" aria-label={m.csv_title()}>
 			{#each STEPS as label, i (i)}
 				<li
 					class="flex items-center gap-2 {i === step
@@ -282,7 +277,7 @@
 		{#if error}<div class="mb-4"><Alert>{error}</Alert></div>{/if}
 
 		{#if done}
-			<section class="card p-5">
+			<section class="card p-4 md:p-5">
 				{@render summary(done, true)}
 				<div class="mt-5 flex flex-wrap gap-2">
 					<a class="btn-primary" href="/l/{lib.id}">{m.csv_show_books()}</a>
@@ -295,7 +290,7 @@
 				</div>
 			</section>
 		{:else if check}
-			<section class="card p-5">
+			<section class="card p-4 md:p-5">
 				{@render summary(check, false)}
 				<div class="mt-5 flex flex-wrap gap-2">
 					<button class="btn-outline" onclick={() => (check = null)} disabled={busy}>
@@ -322,7 +317,7 @@
 				{/if}
 			</section>
 		{:else}
-			<section class="card mb-5 p-5">
+			<section class="card mb-4 p-4 md:mb-5 md:p-5">
 				<label class="label" for="csv-file">{m.csv_file()}</label>
 				<div class="flex flex-wrap items-center gap-3">
 					<input
@@ -377,7 +372,7 @@
 			</section>
 
 			{#if preview}
-				<section class="card mb-5 p-5">
+				<section class="card mb-4 p-4 md:mb-5 md:p-5">
 					<h2 class="mb-3 font-headline text-headline-md">{m.csv_step_columns()}</h2>
 					<div
 						class="hidden grid-cols-[1fr_14rem] gap-4 border-b border-outline-variant pb-2 text-label-md text-on-surface-variant md:grid"
@@ -416,7 +411,7 @@
 					</ul>
 				</section>
 
-				<section class="card mb-5 flex flex-col gap-4 p-5">
+				<section class="card mb-4 flex flex-col gap-4 p-4 md:mb-5 md:p-5">
 					<h2 class="font-headline text-headline-md">{m.csv_options()}</h2>
 					<div class="max-w-sm">
 						<label class="label" for="csv-format">{m.csv_default_format()}</label>

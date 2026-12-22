@@ -9,6 +9,7 @@
 	import { untrack } from 'svelte';
 	import { goto, invalidate } from '$app/navigation';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import EnrichDialog from '#lib/components/EnrichDialog.svelte';
@@ -320,11 +321,11 @@
 	</li>
 {/snippet}
 
-<div class="page flex max-w-3xl flex-col gap-8">
-	<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_library_settings()}</h1>
+<div class="page flex max-w-3xl flex-col gap-5">
+	<PageHead title={m.nav_library_settings()} />
 	{#if error}<Alert>{error}</Alert>{/if}
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.settings_general()}</h2>
 		<form class="flex flex-col gap-4" onsubmit={saveGeneral}>
 			<div>
@@ -351,7 +352,7 @@
 		</form>
 	</section>
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<h2 class="mb-1 font-headline text-headline-md">{m.members()}</h2>
 		<p class="mb-4 text-body-md text-on-surface-variant">{m.members_intro()}</p>
 		<ul class="divide-y divide-outline-variant">
@@ -399,7 +400,7 @@
 	</section>
 
 	{#if canManage()}
-		<section class="card p-5">
+		<section class="card p-4 md:p-5">
 			<div class="mb-4 flex items-center gap-3">
 				<h2 class="flex-1 font-headline text-headline-md">{m.invites()}</h2>
 				<button class="btn-soft" onclick={openInvite}>
@@ -433,7 +434,7 @@
 		</section>
 	{/if}
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<div class="mb-1 flex items-center gap-3">
 			<h2 class="flex-1 font-headline text-headline-md">{m.people()}</h2>
 			{#if canManage()}<button class="btn-soft" onclick={() => openPerson(null)}>
@@ -453,7 +454,7 @@
 		{/if}
 	</section>
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.transfer_title()}</h2>
 		<div class="flex flex-col gap-5">
 			<div class="flex flex-col items-start gap-2">
@@ -494,7 +495,7 @@
 
 	<EnrichDialog bind:open={enrichOpen} libraryId={lib.id} />
 
-	<section class="card border-error/40 p-5">
+	<section class="card border-error/40 p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.danger_zone()}</h2>
 		<div class="flex flex-wrap gap-3">
 			{#if me && !isOwner}

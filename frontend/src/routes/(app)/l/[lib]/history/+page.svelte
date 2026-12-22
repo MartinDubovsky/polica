@@ -5,6 +5,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { actionLabel, entityLabel, errorMessage, formatDateTime } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -102,10 +103,9 @@
 <svelte:head><title>{m.nav_history()} · Polica</title></svelte:head>
 
 <div class="page max-w-4xl">
-	<h1 class="mb-1 text-display-sm text-on-surface md:text-display-lg">{m.nav_history()}</h1>
-	<p class="mb-5 text-body-md text-on-surface-variant">{m.history_intro()}</p>
+	<PageHead title={m.nav_history()} />
 	{#if entity}
-		<a class="chip mb-4" data-state="on" href="/l/{lib.id}/history">{m.history_one_record()} ✕</a>
+		<a class="chip mb-3" data-state="on" href="/l/{lib.id}/history">{m.history_one_record()} ✕</a>
 	{/if}
 
 	{#if error}
@@ -113,7 +113,7 @@
 	{:else if entries === null}
 		<Spinner />
 	{:else if groups.length === 0}
-		<EmptyState title={m.history_empty()} />
+		<EmptyState title={m.history_empty()} text={m.history_intro()} />
 	{:else}
 		<ol class="flex flex-col gap-3">
 			{#each groups as g (g.id)}

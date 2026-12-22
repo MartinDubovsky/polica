@@ -10,6 +10,7 @@
 	import Confirm from '#lib/components/Confirm.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { books, errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -121,15 +122,11 @@
 <svelte:head><title>{m.nav_lists()} · {lib.name} · Polica</title></svelte:head>
 
 <div class="page">
-	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_lists()}</h1>
-			<p class="mt-1 max-w-prose text-body-md text-on-surface-variant">{m.lists_intro()}</p>
-		</div>
-		<button class="btn-primary" onclick={() => openEdit(null)}>
-			<Plus size={18} aria-hidden="true" />{m.list_new()}
+	<PageHead title={m.nav_lists()}>
+		<button class="btn-primary btn-head" onclick={() => openEdit(null)}>
+			<Plus size={20} aria-hidden="true" /><span class="btn-head-text">{m.list_new()}</span>
 		</button>
-	</div>
+	</PageHead>
 
 	{#if error}
 		<Alert tone="error">{error}</Alert>

@@ -6,7 +6,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 declare const process: { env: Record<string, string | undefined> };
 
-const PORT = 8123;
+// another port and directory let two projects run side by side
+const PORT = Number(process.env.POLICA_E2E_PORT ?? 8123);
 const DATA = process.env.POLICA_E2E_DIR ?? '/tmp/polica-e2e';
 
 export default defineConfig({

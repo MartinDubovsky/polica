@@ -4,6 +4,7 @@
 	import { api, client } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { entityLabel, errorMessage, formatDateTime, formatLabel } from '#lib/i18n.ts';
 	import { formatDay } from '#lib/dates.ts';
@@ -158,18 +159,17 @@
 <svelte:head><title>{m.nav_trash()} · Polica</title></svelte:head>
 
 <div class="page max-w-4xl">
-	<h1 class="mb-1 text-display-sm text-on-surface md:text-display-lg">{m.nav_trash()}</h1>
-	<p class="mb-5 text-body-md text-on-surface-variant">{m.trash_intro()}</p>
+	<PageHead title={m.nav_trash()} />
 
 	{#if error}
 		<Alert>{error}</Alert>
 	{:else if rows === null}
 		<Spinner />
 	{:else if visible.length === 0}
-		<EmptyState title={m.trash_empty()} />
+		<EmptyState title={m.trash_empty()} text={m.trash_intro()} />
 	{:else}
 		{#each visible as g (g.kind)}
-			<section class="mb-6">
+			<section class="mb-4 md:mb-6">
 				<h2 class="mb-2 font-headline text-title-md text-on-surface">
 					{entityLabel(g.kind)} <span class="text-on-surface-variant">({g.rows.length})</span>
 				</h2>

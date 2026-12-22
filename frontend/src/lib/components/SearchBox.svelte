@@ -148,7 +148,7 @@
 
 <svelte:window onkeydown={onwindowkey} />
 
-<div role="search" class="relative ml-auto w-full max-w-md">
+<div role="search" class="relative w-full max-w-xl min-w-0 flex-1">
 	<Search
 		size={18}
 		class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-on-surface-variant"
@@ -178,7 +178,7 @@
 	</kbd>
 	{#if open && result}
 		<div
-			class="absolute inset-x-0 top-full z-50 mt-2 max-h-[70dvh] overflow-y-auto rounded-lg border border-outline-variant bg-surface p-1.5 shadow-pop animate-enter"
+			class="absolute inset-x-0 top-full z-50 mt-2 max-h-[70dvh] max-md:fixed max-md:inset-x-2 max-md:mt-1 overflow-y-auto rounded-lg border border-outline-variant bg-surface p-1.5 shadow-pop animate-enter"
 		>
 			<ul id="{uid}-list" role="listbox" aria-label={m.search_placeholder()}>
 				{#each options as o, i (o.key)}

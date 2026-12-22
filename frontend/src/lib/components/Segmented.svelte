@@ -113,8 +113,12 @@
 			disabled={o.disabled}
 			class="relative inline-flex items-center justify-center gap-1.5 rounded-full whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50 {size ===
 			'sm'
-				? 'min-h-7 text-label-md'
-				: 'min-h-8 text-label-lg'} {o.iconOnly ? (size === 'sm' ? 'w-7' : 'w-8') : 'px-3'} {selected
+				? 'min-h-7 text-label-md pointer-coarse:min-h-9'
+				: 'min-h-8 text-label-lg pointer-coarse:min-h-9'} {o.iconOnly
+				? size === 'sm'
+					? 'w-7 pointer-coarse:w-9'
+					: 'w-8 pointer-coarse:w-9'
+				: 'px-3'} {selected
 				? 'text-on-primary-tint'
 				: 'text-on-surface-variant hover:text-on-surface'}"
 			onclick={() => !selected && onchange(o.value)}

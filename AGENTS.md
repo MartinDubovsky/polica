@@ -134,8 +134,16 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
   decorative forget-me-not flowers (logo, empty states, header), ratings shown
   as 1–5 forget-me-nots. Serif headings, rounded sans UI. Use design tokens;
   never hard-code colours.
-- Mobile and desktop are both complete. Mobile: bottom bar with a prominent
-  "Scan" action. Desktop: sidebar, bulk operations, keyboard shortcuts.
+- Mobile and desktop are both complete. Mobile: bottom bar (library, reading, a
+  central "Add", wishes, "More" with everything else as tiles). Desktop: sidebar
+  with "Add book" on top, bulk operations, keyboard shortcuts.
+- Screen space goes to what matters: a page starts with `PageHead` (one row:
+  title, count, actions) and content follows at once. Rare actions go into
+  `MoreMenu` ("…"), explanations into the empty state, filters into a `chip-row`
+  (on a phone the library's filters open in a sheet). Things that change rarely,
+  such as the current library, stay out of the bars.
+- Touch targets: 44 px for buttons and fields, 40 px for chips on coarse pointers
+  (set globally in `src/app.css`); nothing may be reachable by hover only.
 - Animations short (150–250 ms) and smooth; respect `prefers-reduced-motion`.
 - Performance: interactions under 100 ms, smooth with 20 000+ items
   (virtualized lists, server-side filtering and pagination, cached thumbnails).
@@ -229,7 +237,9 @@ npm run check                # i18n compile + svelte-check (strict, warnings fai
 npm run format               # prettier
 npm run build                # static build into build/ (served via POLICA_STATIC_DIR)
 npm run test:e2e             # Playwright; run `npm run build` first
-                             # (POLICA_E2E_CHROMIUM=/path/to/chrome uses another Chromium)
+                             # (POLICA_E2E_CHROMIUM=/path/to/chrome uses another Chromium;
+                             # POLICA_E2E_PORT + POLICA_E2E_DIR let `--project desktop` and
+                             # `--project mobile` run side by side)
 ```
 
 Design conventions: radii are concentric (inner = outer − padding; use the

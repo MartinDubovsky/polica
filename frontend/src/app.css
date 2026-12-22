@@ -12,7 +12,7 @@
 
 :root {
 	/* height of the sticky top bar; sticky table headers sit right below it */
-	--header-h: 4rem;
+	--header-h: 3.5rem;
 	--c-background: #f6f9fc;
 	--c-on-background: #2c3a52;
 	--c-surface: #ffffff;
@@ -326,7 +326,28 @@
    collections (library, statistics, calendar…) use the whole width, forms and
    text add a max-w-* and stay left-aligned, so the title never jumps sideways. */
 @utility page {
-	@apply w-full px-4 py-6 md:px-6 2xl:px-8;
+	@apply w-full px-4 py-3 md:px-6 md:py-4 2xl:px-8;
+}
+
+/* An action in the head of a page: on a phone only its icon is left. */
+@utility btn-head {
+	@apply max-sm:w-11 max-sm:px-0;
+}
+@utility btn-head-text {
+	@apply max-sm:sr-only;
+}
+
+/* A line of facts under a title: icon and text, a link with a large target. */
+@utility fact {
+	@apply inline-flex min-h-7 items-start gap-1.5 py-1 text-on-surface hover:underline pointer-coarse:min-h-9 pointer-coarse:py-2;
+}
+
+/* One row of chips: scrolls sideways on a phone (to the edge of the screen), wraps elsewhere. */
+@utility chip-row {
+	@apply relative -mx-4 flex min-w-0 items-center gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0;
+	& > * {
+		@apply shrink-0;
+	}
 }
 
 /* Popover menus: rounded-md with 4 px padding, items with the inset radius. */
@@ -379,6 +400,23 @@
 	select,
 	textarea {
 		font-size: 16px;
+	}
+	/* fingers need room: 44 px for buttons and fields, 40 px for chips */
+	.btn,
+	.btn-primary,
+	.btn-soft,
+	.btn-ghost,
+	.btn-outline,
+	.btn-danger,
+	.input {
+		min-height: 2.75rem;
+	}
+	.btn-icon {
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+	}
+	.chip {
+		min-height: 2.5rem;
 	}
 }
 

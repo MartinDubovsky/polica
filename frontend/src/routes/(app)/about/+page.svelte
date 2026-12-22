@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { api, client } from '#lib/api/client.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Flower from '#lib/components/Flower.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -35,16 +36,10 @@
 <svelte:head><title>{m.nav_about()} · Polica</title></svelte:head>
 
 <div class="page max-w-3xl">
-	<div class="mb-8 flex items-center gap-4">
-		<Flower size={56} />
-		<div>
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">Polica</h1>
-			<p class="text-body-lg text-on-surface-variant">{m.about_tagline()}</p>
-			{#if version}<p class="mt-1 text-label-lg text-on-surface-variant">
-					{m.about_version({ version })}
-				</p>{/if}
-		</div>
-	</div>
+	<PageHead title="Polica" meta={version ? m.about_version({ version }) : undefined} />
+	<p class="mb-4 flex items-center gap-2 text-body-lg text-on-surface-variant">
+		<Flower size={28} />{m.about_tagline()}
+	</p>
 
 	<h2 class="mb-3 font-headline text-headline-lg">{m.changelog()}</h2>
 	{#if error}
@@ -52,7 +47,7 @@
 	{:else if blocks === null}
 		<Spinner />
 	{:else}
-		<article class="card p-5 text-body-lg text-on-surface">
+		<article class="card p-4 text-body-lg md:p-5 text-on-surface">
 			{#each blocks as b, i (i)}
 				{#if b.kind === 'heading' && b.level <= 2}
 					<h3 class="mt-6 mb-2 font-headline text-headline-md first:mt-0">{b.text}</h3>

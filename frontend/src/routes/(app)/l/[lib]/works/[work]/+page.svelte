@@ -13,6 +13,8 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import BookCheck from '@lucide/svelte/icons/book-check';
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
@@ -44,6 +46,7 @@
 	import { api, client } from '#lib/api/client.ts';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Cover from '#lib/components/Cover.svelte';
+	import MoreMenu from '#lib/components/MoreMenu.svelte';
 	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
 	import ItemEdit from '#lib/components/detail/ItemEdit.svelte';
 	import NotesSection from '#lib/components/detail/NotesSection.svelte';
@@ -250,17 +253,35 @@
 	}
 
 	// people, readings and loans
-	let people = $state<Person[]>([]);
+	let people = $state<Person[]>(untrack(() => data.people));
 	$effect(() => {
 		void lib.id;
 		getPeople(lib.id)
 			.then((p) => (people = p))
-			.catch(() => (people = []));
+			.catch(() => {});
 	});
 	const personName = (id: string) => people.find((p) => p.id === id)?.name ?? '?';
 	const todayIso = today();
 	const openLoan = (itemId: string) =>
 		d.loans.find((l) => l.item_id === itemId && !l.returned_on) ?? null;
+	// what one asks first: where the book is, who has it, who read it
+	const places = $derived([
+		...new Set(
+			d.items.flatMap((i) =>
+				i.shelf_id && shelfPath(i.shelf_id) && !openLoan(i.id) ? [i.shelf_id] : []
+			)
+		)
+	]);
+	const itemOn = (shelfId: string) => d.items.find((i) => i.shelf_id === shelfId)!;
+	const activeLoans = $derived(d.loans.filter((l) => !l.returned_on));
+	const readersOf = (status: string) =>
+		[
+			...new Set(
+				d.readings
+					.filter((x) => x.status === status)
+					.flatMap((x) => (x.participants ?? []).map((p) => personName(p.person_id)))
+			)
+		].join(', ');
 	let loanDialog = $state<{
 		open: boolean;
 		itemId: string;
@@ -504,10 +525,11 @@
 <svelte:window {onkeydown} />
 
 <div class="page">
-	<div class="mb-4 flex min-h-10 items-center justify-between gap-2">
+	<div class="mb-2 flex min-h-11 items-center gap-1 md:mb-4 md:gap-2">
 		<a
 			href="/l/{lib.id}"
-			class="btn-ghost -ml-3 px-3"
+			class="btn-ghost -ml-3 px-3 max-sm:w-11"
+			aria-label={m.back_to_library()}
 			onclick={(e) => {
 				if (history.length > 1) {
 					e.preventDefault();
@@ -515,10 +537,11 @@
 				}
 			}}
 		>
-			<ArrowLeft size={18} aria-hidden="true" />{m.back_to_library()}
+			<ArrowLeft size={20} aria-hidden="true" />
+			<span class="max-sm:hidden">{m.back_to_library()}</span>
 		</a>
 		{#if around && around.total > 1}
-			<nav class="flex items-center gap-1" aria-label={m.book_nav()}>
+			<nav class="ml-auto flex items-center gap-1" aria-label={m.book_nav()}>
 				<button
 					class="btn-icon"
 					disabled={!around.prev}
@@ -545,10 +568,46 @@
 				</button>
 			</nav>
 		{/if}
+		<div class="flex items-center gap-1 {around && around.total > 1 ? '' : 'ml-auto'}">
+			{#if canEdit()}
+				<button
+					class="btn-icon"
+					aria-label={m.edit()}
+					title={m.edit()}
+					onclick={() => (editWork = true)}
+				>
+					<Pencil size={20} />
+				</button>
+			{/if}
+			<MoreMenu
+				items={[
+					canEdit() &&
+						enrichEnabled && {
+							label: m.enrich_obalky(),
+							icon: RefreshCw,
+							disabled: enriching,
+							run: enrich
+						},
+					{
+						label: m.nav_history(),
+						icon: ClockFading,
+						href: `/l/${lib.id}/history?entity=${w.id}`
+					},
+					canEdit() && {
+						label: m.move_to_trash(),
+						icon: Trash,
+						danger: true,
+						run: () => (confirmDelete = true)
+					}
+				]}
+			/>
+		</div>
 	</div>
 
-	<div class="grid gap-8 md:grid-cols-[220px_1fr]">
-		<div class="mx-auto w-44 md:w-full">
+	<div
+		class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[13.75rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8"
+	>
+		<div class="md:row-span-2">
 			<Cover libraryId={lib.id} coverId={cover} title={w.title ?? ''} size="full" />
 		</div>
 
@@ -563,11 +622,15 @@
 						: ''}
 				</a>
 			{/if}
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">{w.title}</h1>
-			{#if w.subtitle}<p class="mt-1 font-headline text-headline-md text-on-surface-variant">
+			<h1 class="text-headline-lg text-on-surface max-sm:text-headline-md md:text-display-lg">
+				{w.title}
+			</h1>
+			{#if w.subtitle}<p
+					class="mt-0.5 font-headline text-title-md text-on-surface-variant md:mt-1 md:text-headline-md"
+				>
 					{w.subtitle}
 				</p>{/if}
-			<p class="mt-3 text-body-lg text-on-surface">
+			<p class="mt-1.5 text-body-lg text-on-surface md:mt-3">
 				{#each authors as a, i (a.creator_id)}{i > 0 ? ', ' : ''}<a
 						class="hover:underline"
 						href="/l/{lib.id}?author={a.creator_id}"
@@ -583,7 +646,46 @@
 				</p>
 			{/if}
 
-			<div class="mt-4 flex flex-wrap gap-2">
+			<!-- where it is, who has it, who read it -->
+			<ul class="mt-2 flex flex-col items-start gap-0.5 text-body-md md:mt-3">
+				{#each activeLoans as l (l.id)}
+					{@const late = !!l.due_on && l.due_on < todayIso}
+					<li>
+						<a class="fact {late ? 'text-error' : ''}" href="?tab=editions">
+							<HandHelping size={18} class="mt-px shrink-0" aria-hidden="true" />
+							<span>
+								{l.direction === 'out'
+									? m.loan_lent_to({ name: personName(l.person_id) })
+									: m.loan_borrowed_from({ name: personName(l.person_id) })}{#if l.due_on}&nbsp;·
+									{m.loan_until({ date: formatDay(l.due_on) })}{/if}
+							</span>
+						</a>
+					</li>
+				{/each}
+				{#each places as id (id)}
+					<li>
+						<a class="fact" href={bookcaseHref(lib.id, bookcaseOf(id)!, itemOn(id).id)}>
+							<MapPin size={18} class="mt-px shrink-0 text-primary-deep" aria-hidden="true" />
+							<span>{shelfPath(id)}</span>
+						</a>
+					</li>
+				{/each}
+				{#each [['reading', BookOpen, m.fact_reading], ['finished', BookCheck, m.fact_read]] as const as [status, Icon, text] (status)}
+					{@const names = readersOf(status)}
+					{#if names}
+						<li>
+							<a class="fact" href="?tab=readings">
+								<Icon size={18} class="mt-px shrink-0 text-primary-deep" aria-hidden="true" />
+								<span>{text({ names })}</span>
+							</a>
+						</li>
+					{/if}
+				{/each}
+			</ul>
+		</div>
+
+		<div class="col-span-2 min-w-0 md:col-span-1 md:col-start-2">
+			<div class="mt-3 flex flex-wrap gap-1.5">
 				{#if w.first_published_year}<span class="badge bg-surface-container text-on-surface">
 						{w.first_published_year}
 					</span>{/if}
@@ -598,7 +700,7 @@
 					</a>{/each}
 			</div>
 
-			<div class="mt-5 flex flex-wrap gap-2">
+			<div class="chip-row mt-3">
 				{#if me}
 					<button
 						class="chip min-h-10 px-4"
@@ -615,14 +717,11 @@
 						<ShoppingBag size={16} aria-hidden="true" />{m.wish_buy()}
 					</button>
 				{/if}
-				{#if canEdit()}
-					<button class="btn-outline" onclick={() => (editWork = true)}>
-						<Pencil size={16} aria-hidden="true" />{m.edit()}
-					</button>
-				{/if}
 				<DropdownMenu.Root onOpenChange={(o) => o && loadLists()}>
-					<DropdownMenu.Trigger class="btn-ghost">
-						<ListPlus size={16} aria-hidden="true" />{m.lists_add_to()}
+					<DropdownMenu.Trigger class="chip min-h-10 px-4">
+						<ListPlus size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+							{m.lists_add_to()}
+						</span>
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
 						<DropdownMenu.Content
@@ -663,24 +762,10 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Portal>
 				</DropdownMenu.Root>
-				{#if canEdit() && enrichEnabled}
-					<button class="btn-ghost" disabled={enriching} onclick={enrich}>
-						<RefreshCw size={16} aria-hidden="true" class={enriching ? 'animate-spin' : ''} />
-						{m.enrich_obalky()}
-					</button>
-				{/if}
-				<a class="btn-ghost" href="/l/{lib.id}/history?entity={w.id}">
-					<ClockFading size={16} aria-hidden="true" />{m.nav_history()}
-				</a>
-				{#if canEdit()}
-					<button class="btn-ghost text-error" onclick={() => (confirmDelete = true)}>
-						<Trash size={16} aria-hidden="true" />{m.move_to_trash()}
-					</button>
-				{/if}
 			</div>
 
 			{#if d.lists.length}
-				<p class="mt-4 flex flex-wrap items-center gap-2 text-body-md text-on-surface-variant">
+				<p class="mt-3 flex flex-wrap items-center gap-2 text-body-md text-on-surface-variant">
 					<span>{m.lists_on()}</span>
 					{#each d.lists as l (l.id)}
 						<a class="chip min-h-8" href="/l/{lib.id}?list={l.id}&sort=list">
@@ -690,12 +775,12 @@
 				</p>
 			{/if}
 
-			<Tabs.Root value={tab} onValueChange={setTab} class="mt-6">
+			<Tabs.Root value={tab} onValueChange={setTab} class="mt-4">
 				<Tabs.List
 					class="-mx-1 flex gap-1 overflow-x-auto border-b border-outline-variant px-1 [scrollbar-width:none]"
 					aria-label={m.book_sections()}
 				>
-					{#each [['overview', m.tab_overview(), null], ['readings', m.tab_readings(), d.readings.length], ['notes', m.tab_notes(), d.notes.length], ['editions', m.tab_editions(), copies || d.editions.length]] as const as [value, label, count] (value)}
+					{#each [['overview', m.tab_overview(), null], ['readings', m.tab_readings(), d.readings.length], ['notes', m.tab_notes(), d.notes.length], ['editions', m.tab_editions_short(), copies || d.editions.length]] as const as [value, label, count] (value)}
 						<Tabs.Trigger
 							{value}
 							class="-mb-px flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 text-label-lg text-on-surface-variant transition-colors duration-150 hover:text-on-surface data-[state=active]:border-primary-deep data-[state=active]:text-on-surface"

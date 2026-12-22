@@ -4,6 +4,7 @@
 	import Unplug from '@lucide/svelte/icons/unplug';
 	import { untrack } from 'svelte';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import { errorMessage, formatDateTime } from '#lib/i18n.ts';
@@ -199,10 +200,10 @@
 
 <svelte:head><title>{m.nav_account()} · Polica</title></svelte:head>
 
-<div class="page flex max-w-3xl flex-col gap-8">
-	<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_account()}</h1>
+<div class="page flex max-w-3xl flex-col gap-5">
+	<PageHead title={m.nav_account()} />
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.profile()}</h2>
 		<form class="flex flex-col gap-4" onsubmit={saveProfile}>
 			{#if profileError}<Alert>{profileError}</Alert>{/if}
@@ -263,7 +264,7 @@
 		</form>
 	</section>
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.password_change()}</h2>
 		<form class="flex flex-col gap-4" onsubmit={changePassword}>
 			{#if passwordError}<Alert>{passwordError}</Alert>{/if}
@@ -296,7 +297,7 @@
 		</form>
 	</section>
 
-	<section class="card p-5">
+	<section class="card p-4 md:p-5">
 		<div class="mb-4 flex items-center gap-3">
 			<h2 class="flex-1 font-headline text-headline-md">{m.sessions()}</h2>
 			{#if sessions.length > 1}<button class="btn-outline" onclick={endOthers}>
@@ -330,7 +331,7 @@
 		</ul>
 	</section>
 
-	<section id="claude" class="card scroll-mt-20 p-5">
+	<section id="claude" class="card scroll-mt-20 p-4 md:p-5">
 		<h2 class="mb-2 font-headline text-headline-md">{m.mcp_title()}</h2>
 		{#if mcp && !mcp.enabled}
 			<Alert tone="info">{m.mcp_disabled()}</Alert>

@@ -44,7 +44,8 @@ test('add a book by hand, trash it and restore it', async ({ page }, info) => {
 	await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 	await expect(page.getByText('Anna Ukážková')).toBeVisible();
 
-	await page.getByRole('button', { name: 'Presunúť do koša' }).first().click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Presunúť do koša' }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Presunúť do koša' }).click();
 	await page.waitForURL(new RegExp(`/l/${lib}$`));
 
@@ -137,7 +138,8 @@ test('lists, saved views and quick search', async ({ page }, info) => {
 
 	// save the current filter as a view and use it again
 	const view = `Víkend ${info.project.name}`;
-	await page.getByRole('button', { name: 'Uložiť pohľad' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Uložiť pohľad' }).click();
 	await page.getByRole('dialog').getByLabel('Názov').fill(view);
 	await page.getByRole('dialog').getByRole('button', { name: 'Uložiť' }).click();
 	await page.goto(`/l/${lib}`);
@@ -175,12 +177,13 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await expect(page.getByRole('img', { name: 'Hodnotenie 4 z 5' })).toBeVisible();
 
 	// lend the copy to a new contact
-	await page.getByRole('tab', { name: /Vydania a exempláre/ }).click();
+	await page.getByRole('tab', { name: /^Vydania/ }).click();
 	await page.getByRole('button', { name: 'Požičať' }).click();
 	await dialog.getByRole('combobox', { name: 'Komu' }).selectOption({ label: 'Nový kontakt' });
 	await dialog.getByLabel('Meno').fill(friend);
 	await dialog.getByRole('button', { name: 'Uložiť' }).click();
-	await expect(page.getByText(`Požičané: ${friend}`)).toBeVisible();
+	// in the list of copies, and at the top of the page
+	await expect(page.getByText(`Požičané: ${friend}`)).toHaveCount(2);
 
 	// the loans page lists it until it comes back
 	await page.goto(`/l/${lib}/loans`);
@@ -196,7 +199,8 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	await expect(page.getByText(title).first()).toBeVisible();
 
 	// statistics: the library counts and the reader with the finished book
-	await page.getByRole('link', { name: 'Štatistiky' }).first().click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Štatistiky' }).click();
 	await expect(page.getByRole('heading', { name: 'Podľa formátu' })).toBeVisible();
 	await page.getByRole('tab', { name: 'Čítanie' }).click();
 	const readers = page.locator('section', { hasText: 'Čitatelia' });
@@ -204,7 +208,8 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 
 	// export the filtered view as CSV and open it for printing
 	await page.goto(`/l/${lib}?rs=finished`);
-	await page.getByRole('button', { name: 'Exportovať' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Exportovať' }).click();
 	const exportDialog = page.getByRole('dialog');
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
@@ -213,7 +218,8 @@ test('reading a book, rating it and lending a copy', async ({ page }, info) => {
 	const csv = await page.request.get(download.url());
 	expect(await csv.text()).toContain(title);
 
-	await page.getByRole('button', { name: 'Exportovať' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Exportovať' }).click();
 	await exportDialog.getByText('Tlač alebo PDF').click();
 	const [print] = await Promise.all([
 		page.waitForEvent('popup'),
@@ -434,7 +440,8 @@ test('import books from CSV, export the library and import it as a new one', asy
 	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
 
 	await page.goto(`/l/${lib}/add`);
-	await page.getByRole('link', { name: 'Import z CSV' }).click();
+	await page.getByRole('main').getByRole('button', { name: 'Ďalšie možnosti' }).click();
+	await page.getByRole('menuitem', { name: 'Import z CSV' }).click();
 	await page.setInputFiles('#csv-file', 'e2e/fixtures/books.csv');
 	await expect(page.getByText('Riadkov s knihami: 2')).toBeVisible();
 	await expect(page.getByRole('combobox', { name: 'Pole knihy: Názov' })).toHaveValue('title');
@@ -787,4 +794,51 @@ test('after signing out, going back to a library page asks to sign in again', as
 	await page.goBack();
 	await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Účet' })).toHaveCount(0);
+});
+
+test('phone: adding from the bottom bar, filters in a sheet, the rest under More', async ({
+	page
+}, info) => {
+	test.skip(info.project.name !== 'mobile', 'the bottom bar is for phones');
+	await signIn(page);
+	const bar = page.getByRole('navigation', { name: 'Hlavná navigácia' });
+	const sheet = page.getByRole('dialog');
+
+	// adding: every way in one sheet; the search takes an ISBN too
+	await bar.getByRole('button', { name: 'Pridať' }).click();
+	await expect(sheet.getByRole('button', { name: /Naskenovať čiarový kód/ })).toBeVisible();
+	await sheet.getByRole('button', { name: /Odfotiť celú policu/ }).click();
+	await page.waitForURL(/\/add\?mode=shelf$/);
+	await expect(page.getByRole('tab', { name: 'Fotka police' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	// the sheet works on the add page itself
+	await bar.getByRole('button', { name: 'Pridať' }).click();
+	await sheet.getByRole('button', { name: /Zadať názov alebo ISBN/ }).click();
+	const lookup = page.waitForRequest(/\/holdings\/isbn\/9788000000022$/);
+	await page.getByRole('textbox', { name: 'Zadať názov alebo ISBN' }).fill('978-80-000-0002-2');
+	await page.getByRole('main').getByRole('button', { name: 'Hľadať' }).click();
+	await lookup;
+
+	// filters
+	await bar.getByRole('link', { name: 'Knižnica' }).click();
+	await page.getByRole('button', { name: 'Filtre' }).click();
+	await sheet.getByRole('button', { name: 'E-kniha' }).click();
+	await expect(page).toHaveURL(/format=ebook/);
+	await sheet.getByRole('button', { name: 'Čítanie' }).click();
+	await expect(page.getByRole('button', { name: 'Prečítané', exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await sheet.getByRole('button', { name: /^Zobraziť/ }).click();
+	await expect(page.getByRole('button', { name: 'Filtre (1)' })).toBeVisible();
+	await page.getByRole('button', { name: 'Zrušiť filtre' }).first().click();
+	await expect(page).not.toHaveURL(/format=/);
+
+	// More
+	await bar.getByRole('button', { name: 'Viac' }).click();
+	await sheet.getByRole('link', { name: 'Mapa' }).click();
+	await page.waitForURL(/\/map$/);
+	await expect(sheet).toBeHidden();
+	const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+	expect(wide).toBeLessThanOrEqual(0);
 });

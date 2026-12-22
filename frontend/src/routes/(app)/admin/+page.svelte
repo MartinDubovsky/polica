@@ -8,6 +8,7 @@
 	import ShieldCheck from '@lucide/svelte/icons/shield-check';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Integrations from '#lib/components/Integrations.svelte';
@@ -112,11 +113,8 @@
 
 <svelte:head><title>{m.nav_admin()} · Polica</title></svelte:head>
 
-<div class="page flex max-w-4xl flex-col gap-8">
-	<div>
-		<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_admin()}</h1>
-		<p class="mt-1 max-w-prose text-body-md text-on-surface-variant">{m.admin_intro()}</p>
-	</div>
+<div class="page flex max-w-4xl flex-col gap-5">
+	<PageHead title={m.nav_admin()} />
 
 	{#if !isAdmin}
 		<Alert>{m.error_forbidden()}</Alert>
@@ -126,7 +124,7 @@
 		<Spinner />
 	{:else}
 		{@const s = data.settings}
-		<section class="card flex flex-col gap-4 p-5" aria-labelledby="backups">
+		<section class="card flex flex-col gap-4 p-4 md:p-5" aria-labelledby="backups">
 			<div class="flex flex-wrap items-start gap-3">
 				<div class="min-w-0 flex-1">
 					<h2 id="backups" class="font-headline text-headline-md">{m.backups_title()}</h2>
@@ -301,7 +299,7 @@
 	{/if}
 
 	{#if isAdmin && mail}
-		<section class="card flex flex-col gap-4 p-5" aria-labelledby="mail">
+		<section class="card flex flex-col gap-4 p-4 md:p-5" aria-labelledby="mail">
 			<div class="flex flex-wrap items-start gap-3">
 				<div class="min-w-0 flex-1">
 					<h2 id="mail" class="font-headline text-headline-md">{m.mail_title()}</h2>

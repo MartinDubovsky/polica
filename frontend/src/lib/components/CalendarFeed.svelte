@@ -61,8 +61,8 @@
 	}
 </script>
 
-<button class="btn-ghost min-h-9 px-2" onclick={show}>
-	<CalendarSync size={16} aria-hidden="true" />{m.feed_title()}
+<button class="btn-ghost btn-head" onclick={show} aria-label={m.feed_title()}>
+	<CalendarSync size={20} aria-hidden="true" /><span class="btn-head-text">{m.feed_title()}</span>
 </button>
 
 <Modal bind:open title={m.feed_title()} description={m.feed_text()}>

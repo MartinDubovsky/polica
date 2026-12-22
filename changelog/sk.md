@@ -68,6 +68,10 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.
+- Prehľadnejšie obrazovky: obsah začína vyššie, na mobile sú tri obálky vedľa seba, zriedkavé akcie sú v menu „…“ a tlačidlá sú pre prsty väčšie.
+- Tlačidlo „Pridať“ na mobile ponúkne všetky spôsoby: naskenovať čiarový kód, zadať názov alebo ISBN, odfotiť obálku, odfotiť celú policu alebo vyplniť ručne.
+- Detail knihy hneď ukáže, kde kniha stojí, komu je požičaná a kto ju číta alebo čítal.
+- Knižnica sa prepína v menu účtu vpravo hore; na mobile má hľadanie celý riadok.
 
 - Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
 - Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.

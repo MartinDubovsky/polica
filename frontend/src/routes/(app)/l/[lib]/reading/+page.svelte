@@ -11,6 +11,7 @@
 	import CalendarFeed from '#lib/components/CalendarFeed.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import {
@@ -209,12 +210,26 @@
 {/snippet}
 
 <div class="page">
-	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-		<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_reading()}</h1>
+	<PageHead
+		title={m.nav_reading()}
+		meta={rows === null ? undefined : m.calendar_finished_count({ count: finished.length })}
+	>
+		<button
+			class="btn-ghost btn-head"
+			aria-pressed={filterCount > 0}
+			aria-label={m.filters()}
+			onclick={openFilter}
+		>
+			<ListFilterIcon size={20} aria-hidden="true" />
+			<span class="btn-head-text">{m.filters()}</span>
+			{#if filterCount}<span class="badge bg-primary-tint text-on-primary-tint">
+					{filterCount}
+				</span>{/if}
+		</button>
 		<CalendarFeed libraryId={lib.id} />
-	</div>
+	</PageHead>
 
-	<div class="mb-4 flex flex-wrap items-center gap-2">
+	<div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:mb-3">
 		<Segmented
 			tabs
 			label={m.nav_reading()}
@@ -222,18 +237,20 @@
 			value={mode}
 			onchange={(v) => setParams({ view: v === 'month' ? null : v })}
 		/>
-		<div class="flex items-center gap-1">
+		<div class="flex items-center justify-between gap-1 max-sm:w-full">
 			<button class="btn-icon" aria-label={m.previous()} onclick={() => step(-1)}>
 				<ChevronLeft size={20} />
 			</button>
-			<h2 class="min-w-40 text-center font-headline text-title-lg capitalize" aria-live="polite">
+			<h2 class="min-w-32 text-center font-headline text-title-lg capitalize" aria-live="polite">
 				{title}
 			</h2>
 			<button class="btn-icon" aria-label={m.next()} onclick={() => step(1)}>
 				<ChevronRight size={20} />
 			</button>
 		</div>
-		<div class="ml-auto flex flex-wrap items-center gap-2">
+	</div>
+	{#if household.length > 1}
+		<div class="chip-row mb-2 md:mb-3">
 			{#each household as p (p.id)}
 				<button
 					class="chip"
@@ -243,22 +260,14 @@
 					{p.name}
 				</button>
 			{/each}
-			<button class="chip" aria-pressed={filterCount > 0} onclick={openFilter}>
-				<ListFilterIcon size={16} aria-hidden="true" />{m.filters()}
-				{#if filterCount}<span class="tabular-nums">({filterCount})</span>{/if}
-			</button>
 		</div>
-	</div>
+	{/if}
 
 	{#if error}
 		<Alert>{error}</Alert>
 	{:else if rows === null}
 		<Spinner />
 	{:else}
-		<p class="mb-3 text-body-md text-on-surface-variant" aria-live="polite">
-			{m.calendar_finished_count({ count: finished.length })}
-		</p>
-
 		{#if mode === 'month'}
 			<div>
 				<div

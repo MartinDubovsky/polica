@@ -1,11 +1,8 @@
 <script lang="ts">
-	import { primeSound } from '#lib/beep.ts';
-	import BookOpen from '@lucide/svelte/icons/book-open';
 	import CalendarDays from '@lucide/svelte/icons/calendar-days';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
-	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import HandHelping from '@lucide/svelte/icons/hand-helping';
@@ -17,7 +14,6 @@
 	import MapIcon from '@lucide/svelte/icons/map';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Quote from '@lucide/svelte/icons/quote';
-	import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 	import Server from '@lucide/svelte/icons/server';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Trash from '@lucide/svelte/icons/trash';
@@ -29,8 +25,9 @@
 	import { canEdit, canManage, current, pending, refreshPending } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { logout, session } from '#lib/session.svelte.ts';
-	import Flower from './Flower.svelte';
+	import AddSheet from './AddSheet.svelte';
 	import Logo from './Logo.svelte';
+	import Modal from './Modal.svelte';
 	import Notifications from './Notifications.svelte';
 	import SearchBox from './SearchBox.svelte';
 
@@ -60,12 +57,13 @@
 		href: string;
 		label: string;
 		icon: Component;
-		show: boolean;
+		show?: boolean;
 		exact?: boolean;
 		badge?: number;
 	};
 
-	const lib = $derived(current.library && page.params.lib ? current.library : null);
+	// the last used library stays at hand on pages outside it (account, server)
+	const lib = $derived(current.library);
 	const base = $derived(lib ? `/l/${lib.id}` : '');
 
 	// Proposals waiting for approval; refreshed when moving around the app.
@@ -75,29 +73,31 @@
 		void refreshPending();
 	});
 	const waiting = $derived(pending.proposals);
-	const nav: NavItem[] = $derived(
-		lib
-			? [
-					{ href: base, label: m.nav_library(), icon: LibraryBig, show: true, exact: true },
-					{ href: `${base}/add`, label: m.nav_add(), icon: Plus, show: canEdit() },
-					{ href: `${base}/reading`, label: m.nav_reading(), icon: CalendarDays, show: true },
-					{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping, show: true },
-					{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon, show: true },
-					{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote, show: true },
-					{ href: `${base}/stats`, label: m.nav_stats(), icon: ChartColumn, show: true },
-					{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon, show: true },
-					{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark, show: true },
-					{
-						href: `${base}/proposals`,
-						label: m.nav_proposals(),
-						icon: Inbox,
-						show: true,
-						badge: waiting
-					},
-					{ href: `${base}/history`, label: m.nav_history(), icon: ClockFading, show: true },
-					{ href: `${base}/trash`, label: m.nav_trash(), icon: Trash, show: canEdit() }
-				].filter((i) => i.show)
-			: []
+	// What people do every day comes first; upkeep goes to the bottom of the rail.
+	const daily: NavItem[] = $derived([
+		{ href: base, label: m.nav_library(), icon: LibraryBig, exact: true },
+		{ href: `${base}/reading`, label: m.nav_reading(), icon: CalendarDays },
+		{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark }
+	]);
+	const more: NavItem[] = $derived([
+		{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon },
+		{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping },
+		{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon },
+		{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote },
+		{ href: `${base}/stats`, label: m.nav_stats(), icon: ChartColumn },
+		{ href: `${base}/proposals`, label: m.nav_proposals(), icon: Inbox, badge: waiting }
+	]);
+	const upkeep: NavItem[] = $derived(
+		[
+			{ href: `${base}/history`, label: m.nav_history(), icon: ClockFading },
+			{ href: `${base}/trash`, label: m.nav_trash(), icon: Trash, show: canEdit() },
+			{
+				href: `${base}/settings`,
+				label: m.nav_library_settings(),
+				icon: Settings,
+				show: canManage()
+			}
+		].filter((i) => i.show !== false)
 	);
 
 	const active = (item: NavItem) =>
@@ -111,6 +111,8 @@
 	}
 
 	let moreOpen = $state(false);
+	let addOpen = $state(false);
+	const inMore = $derived([...more, ...upkeep].some(active));
 </script>
 
 <a
@@ -120,158 +122,149 @@
 	{m.skip_to_content()}
 </a>
 
+{#snippet railLink(item: NavItem)}
+	{@const Icon = item.icon}
+	<a
+		href={item.href}
+		aria-current={active(item) ? 'page' : undefined}
+		class="flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-label-lg transition-colors duration-120 pointer-coarse:min-h-11 {active(
+			item
+		)
+			? 'bg-primary-tint text-on-primary-tint'
+			: 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}"
+	>
+		<Icon size={20} aria-hidden="true" />
+		{item.label}
+		{#if item.badge}{@render badge(item.badge, 'ml-auto')}{/if}
+	</a>
+{/snippet}
+
+{#snippet badge(count: number, cls: string)}
+	<span
+		class="rounded-full bg-accent px-2 text-label-sm text-on-accent {cls}"
+		aria-label={m.proposals_waiting({ count })}
+	>
+		{count}
+	</span>
+{/snippet}
+
+{#snippet tab(item: NavItem)}
+	{@const Icon = item.icon}
+	<a
+		href={item.href}
+		aria-current={active(item) ? 'page' : undefined}
+		class="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md text-label-sm {active(
+			item
+		)
+			? 'text-primary-deep'
+			: 'text-on-surface-variant'}"
+	>
+		<Icon size={24} aria-hidden="true" />
+		{item.label}
+	</a>
+{/snippet}
+
 <div class="flex min-h-dvh">
 	<!-- Desktop navigation rail -->
 	<aside
-		class="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface p-4 lg:flex print:hidden"
+		class="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col justify-between gap-4 overflow-y-auto border-r border-outline-variant bg-surface p-3 lg:flex print:hidden"
 	>
-		<div class="flex flex-col gap-6">
+		<div class="flex flex-col gap-4">
 			<div class="px-2 pt-1"><Logo href={base || '/'} /></div>
-			<nav aria-label={m.nav_main()} class="flex flex-col gap-1">
-				{#each nav as item (item.href)}
-					{@const Icon = item.icon}
-					<a
-						href={item.href}
-						aria-current={active(item) ? 'page' : undefined}
-						class="flex items-center gap-3 rounded-md px-3 py-2 text-label-lg transition-colors duration-120 {active(
-							item
-						)
-							? 'bg-primary-tint text-on-primary-tint'
-							: 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}"
-					>
-						<Icon size={20} aria-hidden="true" />
-						{item.label}
-						{#if item.badge}<span
-								class="ml-auto rounded-full bg-accent px-2 text-label-sm text-on-accent"
-								aria-label={m.proposals_waiting({ count: item.badge })}
-							>
-								{item.badge}
-							</span>{/if}
+			{#if lib}
+				{#if canEdit()}
+					<a class="btn-primary justify-start px-3" href="{base}/add">
+						<Plus size={20} aria-hidden="true" />{m.add_book()}
 					</a>
-				{/each}
-			</nav>
-		</div>
-		<div class="flex flex-col gap-1 border-t border-outline-variant pt-4">
-			{#if lib && canManage()}
-				<a
-					href="{base}/settings"
-					aria-current={page.url.pathname.startsWith(`${base}/settings`) ? 'page' : undefined}
-					class="flex items-center gap-3 rounded-md px-3 py-2 text-label-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface aria-[current=page]:bg-primary-tint aria-[current=page]:text-on-primary-tint"
-				>
-					<Settings size={20} aria-hidden="true" />
-					{m.nav_library_settings()}
-				</a>
+				{/if}
+				<nav aria-label={m.nav_main()} class="flex flex-col gap-0.5">
+					{#each [...daily, ...more] as item (item.href)}{@render railLink(item)}{/each}
+				</nav>
 			{/if}
-			<div class="flex items-center gap-2 px-3 pt-2 text-body-sm text-on-surface-variant">
-				<Flower size={14} tone="soft" />
-				<a href="/about" class="hover:underline">{m.nav_about()}</a>
-			</div>
 		</div>
+		{#if lib}
+			<div class="flex flex-col gap-0.5 border-t border-outline-variant pt-3">
+				{#each upkeep as item (item.href)}{@render railLink(item)}{/each}
+			</div>
+		{/if}
 	</aside>
 
 	<div class="flex min-w-0 flex-1 flex-col">
-		<!-- Top header -->
+		<!-- Top bar: searching gets the room; the library is switched in the account menu -->
 		<header
-			class="sticky top-0 z-30 flex h-(--header-h) items-center gap-3 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur print:hidden supports-[backdrop-filter]:bg-surface/85 md:px-6 2xl:px-8"
+			class="sticky top-0 z-30 flex h-(--header-h) items-center gap-2 border-b border-outline-variant bg-surface/95 px-4 backdrop-blur print:hidden supports-[backdrop-filter]:bg-surface/85 md:gap-3 md:px-6 2xl:px-8"
 		>
-			<div class="lg:hidden">
-				<a href={base || '/'} aria-label="Polica"><Flower size={28} /></a>
-			</div>
+			{#if lib}
+				{#key lib.id}<SearchBox libraryId={lib.id} />{/key}
+			{/if}
+			<div class="ml-auto flex shrink-0 items-center gap-1 md:gap-2">
+				<Notifications />
 
-			{#if current.libraries.length > 0}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger
-						class="inline-flex max-w-48 items-center gap-2 rounded-md border border-outline-variant bg-surface-container-low px-3 py-1.5 text-label-lg text-on-surface hover:bg-surface-container"
+						class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-label-lg text-on-secondary hover:ring-2 hover:ring-primary"
+						aria-label={m.account_menu()}
 					>
-						<BookOpen size={18} class="shrink-0 text-primary-deep" aria-hidden="true" />
-						<span class="truncate">{lib?.name ?? m.choose_library()}</span>
-						<ChevronDown size={16} class="shrink-0" aria-hidden="true" />
+						{session.user?.display_name.slice(0, 1).toUpperCase()}
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
-						<DropdownMenu.Content class="menu" sideOffset={6} align="start">
+						<DropdownMenu.Content
+							class="menu max-h-(--bits-floating-available-height,80dvh) max-w-72 overflow-y-auto"
+							sideOffset={6}
+							align="end"
+						>
+							<div class="px-3 py-2">
+								<div class="truncate text-label-lg text-on-surface">
+									{session.user?.display_name}
+								</div>
+								<div class="truncate text-body-sm text-on-surface-variant">
+									{session.user?.email}
+								</div>
+							</div>
+							<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />
 							<DropdownMenu.Group>
 								<DropdownMenu.GroupHeading
-									class="px-3 py-1.5 text-label-sm text-on-surface-variant"
+									class="px-3 pt-1.5 pb-1 text-label-sm text-on-surface-variant"
 								>
 									{m.libraries()}
 								</DropdownMenu.GroupHeading>
 								{#each current.libraries as l (l.id)}
 									<DropdownMenu.Item
-										class="flex cursor-pointer items-center justify-between gap-3 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+										class="menu-item justify-between gap-3 pointer-coarse:min-h-11"
 										onSelect={() => goto(`/l/${l.id}`)}
 									>
 										<span class="truncate">{l.name}</span>
-										{#if l.id === lib?.id}<Check size={16} aria-hidden="true" />{/if}
+										{#if l.id === lib?.id}<Check
+												size={16}
+												class="shrink-0"
+												aria-hidden="true"
+											/>{/if}
 									</DropdownMenu.Item>
 								{/each}
+								<DropdownMenu.Item
+									class="menu-item pointer-coarse:min-h-11"
+									onSelect={() => goto('/libraries/new')}
+								>
+									<Plus size={16} aria-hidden="true" />{m.library_new_title()}
+								</DropdownMenu.Item>
 							</DropdownMenu.Group>
 							<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />
-							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-								onSelect={() => goto('/libraries/new')}
-							>
-								<Plus size={16} aria-hidden="true" />
-								{m.library_new_title()}
+							{#each [{ href: '/settings', label: m.nav_account(), icon: UserIcon, show: true }, { href: '/admin', label: m.nav_admin(), icon: Server, show: session.user?.is_instance_admin }, { href: '/about', label: m.nav_about(), icon: Info, show: true }].filter((i) => i.show) as item (item.href)}
+								{@const Icon = item.icon}
+								<DropdownMenu.Item
+									class="menu-item pointer-coarse:min-h-11"
+									onSelect={() => goto(item.href)}
+								>
+									<Icon size={16} aria-hidden="true" />{item.label}
+								</DropdownMenu.Item>
+							{/each}
+							<DropdownMenu.Item class="menu-item pointer-coarse:min-h-11" onSelect={signOut}>
+								<LogOut size={16} aria-hidden="true" />{m.logout()}
 							</DropdownMenu.Item>
 						</DropdownMenu.Content>
 					</DropdownMenu.Portal>
 				</DropdownMenu.Root>
-			{/if}
-
-			{#if lib}
-				{#key lib.id}<SearchBox libraryId={lib.id} />{/key}
-			{:else}
-				<div class="ml-auto"></div>
-			{/if}
-			<Notifications />
-
-			<DropdownMenu.Root>
-				<DropdownMenu.Trigger
-					class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-label-lg text-on-secondary hover:ring-2 hover:ring-primary"
-					aria-label={m.account_menu()}
-				>
-					{session.user?.display_name.slice(0, 1).toUpperCase()}
-				</DropdownMenu.Trigger>
-				<DropdownMenu.Portal>
-					<DropdownMenu.Content class="menu" sideOffset={6} align="end">
-						<div class="px-3 py-2">
-							<div class="text-label-lg text-on-surface">{session.user?.display_name}</div>
-							<div class="text-body-sm text-on-surface-variant">{session.user?.email}</div>
-						</div>
-						<DropdownMenu.Separator class="my-1 h-px bg-outline-variant" />
-						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-							onSelect={() => goto('/settings')}
-						>
-							<UserIcon size={16} aria-hidden="true" />
-							{m.nav_account()}
-						</DropdownMenu.Item>
-						{#if session.user?.is_instance_admin}
-							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-								onSelect={() => goto('/admin')}
-							>
-								<Server size={16} aria-hidden="true" />
-								{m.nav_admin()}
-							</DropdownMenu.Item>
-						{/if}
-						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-							onSelect={() => goto('/about')}
-						>
-							<Info size={16} aria-hidden="true" />
-							{m.nav_about()}
-						</DropdownMenu.Item>
-						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-							onSelect={signOut}
-						>
-							<LogOut size={16} aria-hidden="true" />
-							{m.logout()}
-						</DropdownMenu.Item>
-					</DropdownMenu.Content>
-				</DropdownMenu.Portal>
-			</DropdownMenu.Root>
+			</div>
 		</header>
 
 		<main
@@ -284,101 +277,72 @@
 	</div>
 </div>
 
-<!-- Mobile bottom bar with a prominent scan action -->
+<!-- Mobile bottom bar: the daily screens around adding a book -->
 {#if lib}
 	<nav
 		aria-label={m.nav_main()}
-		class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end print:hidden border-t border-outline-variant bg-surface px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+		class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-end border-t border-outline-variant bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden print:hidden"
 	>
-		{#each [nav[0], nav.find((n) => n.href.endsWith('/map'))] as item (item?.href)}
-			{#if item}
-				{@const Icon = item.icon}
-				<a
-					href={item.href}
-					aria-current={active(item) ? 'page' : undefined}
-					class="flex flex-col items-center gap-0.5 rounded-md py-1 text-label-sm {active(item)
-						? 'text-primary-deep'
-						: 'text-on-surface-variant'}"
-				>
-					<Icon size={22} aria-hidden="true" />
-					{item.label}
-				</a>
-			{/if}
-		{/each}
+		{@render tab(daily[0]!)}
+		{@render tab(daily[1]!)}
 		{#if canEdit()}
-			<a
-				href="{base}/add?scan=1"
-				onclick={primeSound}
-				class="-mt-6 flex flex-col items-center gap-1 text-label-sm text-on-surface"
-				aria-label={m.nav_scan()}
+			<button
+				class="-mt-5 flex min-h-12 flex-col items-center gap-0.5 text-label-sm text-on-surface"
+				aria-haspopup="dialog"
+				onclick={() => (addOpen = true)}
 			>
 				<span
-					class="flex size-14 items-center justify-center rounded-full bg-primary-deep text-on-primary-deep shadow-pop ring-4 ring-surface"
+					class="flex size-13 items-center justify-center rounded-full bg-primary-deep text-on-primary-deep shadow-pop ring-4 ring-surface"
 				>
-					<ScanBarcode size={26} aria-hidden="true" />
+					<Plus size={28} aria-hidden="true" />
 				</span>
-				{m.nav_scan()}
-			</a>
+				{m.nav_add()}
+			</button>
 		{:else}
 			<span></span>
 		{/if}
-		{#if nav.find((n) => n.href.endsWith('/wishes'))}
-			{@const item = nav.find((n) => n.href.endsWith('/wishes'))!}
-			<a
-				href={item.href}
-				aria-current={active(item) ? 'page' : undefined}
-				class="flex flex-col items-center gap-0.5 rounded-md py-1 text-label-sm {active(item)
-					? 'text-primary-deep'
-					: 'text-on-surface-variant'}"
-			>
-				<Bookmark size={22} aria-hidden="true" />
-				{item.label}
-			</a>
-		{/if}
-		<DropdownMenu.Root bind:open={moreOpen}>
-			<DropdownMenu.Trigger
-				class="flex flex-col items-center gap-0.5 rounded-md py-1 text-label-sm text-on-surface-variant"
-			>
-				<span class="relative">
-					<Ellipsis size={22} aria-hidden="true" />
-					{#if waiting}<span
-							class="absolute -top-1 -right-2 size-2.5 rounded-full bg-accent ring-2 ring-surface"
-							aria-hidden="true"
-						></span>{/if}
-				</span>
-				{m.nav_more()}
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Portal>
-				<DropdownMenu.Content class="menu" side="top" align="end" sideOffset={8}>
-					{#each nav
-						.slice(1)
-						.filter((n) => !n.href.endsWith('/map') && !n.href.endsWith('/wishes')) as item (item.href)}
-						{@const Icon = item.icon}
-						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
-							onSelect={() => goto(item.href)}
-						>
-							<Icon size={18} aria-hidden="true" />
-							{item.label}
-							{#if item.badge}<span
-									class="ml-auto rounded-full bg-accent px-2 text-label-sm text-on-accent"
-									aria-label={m.proposals_waiting({ count: item.badge })}
-								>
-									{item.badge}
-								</span>{/if}
-						</DropdownMenu.Item>
-					{/each}
-					{#if canManage()}
-						<DropdownMenu.Item
-							class="flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2.5 text-body-md data-highlighted:bg-surface-container-low"
-							onSelect={() => goto(`${base}/settings`)}
-						>
-							<Settings size={18} aria-hidden="true" />
-							{m.nav_library_settings()}
-						</DropdownMenu.Item>
-					{/if}
-				</DropdownMenu.Content>
-			</DropdownMenu.Portal>
-		</DropdownMenu.Root>
+		{@render tab(daily[2]!)}
+		<button
+			class="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md text-label-sm {inMore
+				? 'text-primary-deep'
+				: 'text-on-surface-variant'}"
+			aria-haspopup="dialog"
+			onclick={() => (moreOpen = true)}
+		>
+			<span class="relative">
+				<Ellipsis size={24} aria-hidden="true" />
+				{#if waiting}<span
+						class="absolute -top-1 -right-2 size-2.5 rounded-full bg-accent ring-2 ring-surface"
+						aria-hidden="true"
+					></span>{/if}
+			</span>
+			{m.nav_more()}
+		</button>
 	</nav>
+
+	<!-- everything else, as large tiles within reach of the thumb -->
+	<Modal bind:open={moreOpen} title={m.nav_more()}>
+		<ul class="grid grid-cols-3 gap-2">
+			{#each [...more, ...upkeep] as item (item.href)}
+				{@const Icon = item.icon}
+				<li>
+					<a
+						href={item.href}
+						onclick={() => (moreOpen = false)}
+						aria-current={active(item) ? 'page' : undefined}
+						class="relative flex h-full min-h-20 flex-col items-center justify-center gap-1.5 rounded-md px-1 py-2 text-center text-label-md {active(
+							item
+						)
+							? 'bg-primary-tint text-on-primary-tint'
+							: 'bg-surface-container-low text-on-surface'}"
+					>
+						<Icon size={24} class="text-primary-deep" aria-hidden="true" />
+						{item.label}
+						{#if item.badge}{@render badge(item.badge, 'absolute top-1.5 right-1.5')}{/if}
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</Modal>
+	{#if canEdit()}<AddSheet bind:open={addOpen} {base} />{/if}
 {/if}

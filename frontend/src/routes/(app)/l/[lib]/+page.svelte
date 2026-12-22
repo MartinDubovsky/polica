@@ -4,12 +4,12 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
+	import BookmarkPlus from '@lucide/svelte/icons/bookmark-plus';
 	import Check from '@lucide/svelte/icons/check';
 	import Columns3 from '@lucide/svelte/icons/columns-3';
 	import Download from '@lucide/svelte/icons/download';
 	import LayoutGrid from '@lucide/svelte/icons/layout-grid';
 	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
-	import Plus from '@lucide/svelte/icons/plus';
 	import Rows3 from '@lucide/svelte/icons/rows-3';
 	import X from '@lucide/svelte/icons/x';
 	import { createWindowVirtualizer } from '@tanstack/svelte-virtual';
@@ -26,10 +26,13 @@
 	import FacetFilter from '#lib/components/FacetFilter.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
 	import Flower from '#lib/components/Flower.svelte';
+	import FormatFilter from '#lib/components/FormatFilter.svelte';
 	import FormatIcon from '#lib/components/FormatIcon.svelte';
 	import ListFilter from '#lib/components/ListFilter.svelte';
 	import ReadFilter from '#lib/components/ReadFilter.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import MoreMenu from '#lib/components/MoreMenu.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import SelectBox from '#lib/components/SelectBox.svelte';
 	import ViewPills from '#lib/components/ViewPills.svelte';
@@ -44,15 +47,7 @@
 		readQuick,
 		type Group
 	} from '#lib/filters.ts';
-	import {
-		audienceLabel,
-		books,
-		errorMessage,
-		formatDate,
-		formatLabel,
-		formatNumber,
-		FORMATS
-	} from '#lib/i18n.ts';
+	import { audienceLabel, books, errorMessage, formatDate, formatNumber } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { getLists, type WorkList } from '#lib/lists.ts';
 	import type { LocationTree } from '#lib/locations.ts';
@@ -80,6 +75,19 @@
 	const desc = $derived(params.get('desc') === '1');
 	const view = $derived(params.get('view') === 'table' ? 'table' : 'grid');
 	const filtered = $derived(tree.items.length > 0);
+	// how many filters are on, for the button that opens them on a phone
+	const filterCount = $derived(
+		quick.formats.length +
+			quick.authors.length +
+			quick.subjects.length +
+			quick.series.length +
+			quick.lists.length +
+			quick.notLists.length +
+			[quick.room, quick.shelf, quick.unplaced, quick.readState].filter(Boolean).length +
+			advancedCount
+	);
+	let filtersOpen = $state(false);
+	let pills: ReturnType<typeof ViewPills> | undefined = $state();
 	let exporting = $state(false);
 	// the filter as URL parameters, for pages that use the same filter (statistics, export)
 	const filterQuery = $derived.by(() => {
@@ -99,13 +107,6 @@
 		void goto(url.pathname + url.search, { replace: true, reset: false });
 	}
 	const setParam = (name: string, value: string | string[] | null) => setParams({ [name]: value });
-
-	function toggleFormat(f: string) {
-		setParam(
-			'format',
-			quick.formats.includes(f) ? quick.formats.filter((x) => x !== f) : [...quick.formats, f]
-		);
-	}
 
 	function clearFilters() {
 		setParams(Object.fromEntries(QUICK_PARAMS.map((p) => [p, null])));
@@ -139,6 +140,7 @@
 	let moreOpen = $state(false);
 	let draft = $state<Group>(emptyGroup());
 	function openMore() {
+		filtersOpen = false;
 		draft = structuredClone($state.snapshot(advanced)) as Group;
 		if (!draft.items.length) draft.items.push({ field: 'creator', values: [], negate: false });
 		moreOpen = true;
@@ -289,14 +291,16 @@
 	// ------------------------------------------------------------ layout + virtualisation
 	let listEl: HTMLDivElement | undefined = $state();
 	let width = $state(0);
-	const gap = 16;
+	// a phone fits three covers side by side
+	const phone = $derived(width < 640);
+	const gap = $derived(phone ? 12 : 16);
 	const cols = $derived(
-		view === 'table'
-			? 1
-			: Math.max(2, Math.floor((width + gap) / ((width < 640 ? 140 : 164) + gap)))
+		view === 'table' ? 1 : Math.max(2, Math.floor((width + gap) / ((phone ? 96 : 164) + gap)))
 	);
 	const cardWidth = $derived(view === 'table' ? width : (width - gap * (cols - 1)) / cols);
-	const rowHeight = $derived(view === 'table' ? 64 : Math.round(cardWidth * 1.5 + 76 + gap));
+	const rowHeight = $derived(
+		view === 'table' ? 64 : Math.round(cardWidth * 1.5 + (phone ? 68 : 76) + gap)
+	);
 	const rowCount = $derived(total ? Math.ceil(total / cols) : 0);
 
 	const virtualizer = createWindowVirtualizer<HTMLDivElement>({
@@ -463,194 +467,117 @@
 <svelte:window onkeydown={keydown} />
 
 <div class="page">
-	<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
-		<div class="min-w-0">
-			{#if currentList}
-				<p class="text-label-lg text-on-surface-variant">
-					<a class="hover:underline" href="/l/{lib.id}/lists">{m.nav_lists()}</a>
-				</p>
-				<h1 class="text-display-sm text-on-surface md:text-display-lg">{currentList.name}</h1>
-				{#if currentList.description}
-					<p class="mt-1 max-w-prose text-body-md text-on-surface-variant">
-						{currentList.description}
-					</p>
-				{/if}
-			{:else}
-				<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_library()}</h1>
-			{/if}
-			<p class="mt-1 min-h-6 text-body-md text-on-surface-variant tabular-nums" aria-live="polite">
-				{#if total !== null}{books(total)}{#if quick.q}&nbsp;· {m.search_for({
-							q: quick.q
-						})}{/if}{/if}
-			</p>
-		</div>
-		<div class="flex flex-wrap items-center gap-2">
-			<a class="btn-ghost" href="/l/{lib.id}/stats{filterQuery}">
-				<ChartColumn size={18} aria-hidden="true" />{m.nav_stats()}
-			</a>
-			<button class="btn-ghost" onclick={() => (exporting = true)}>
-				<Download size={18} aria-hidden="true" />{m.export_button()}
-			</button>
-			{#if canEdit()}
-				<a class="btn-primary" href="/l/{lib.id}/add">
-					<Plus size={18} aria-hidden="true" />{m.add_book()}
-				</a>
-			{/if}
-		</div>
-	</div>
+	{#snippet count()}
+		{#if total !== null}{books(total)}{#if quick.q}&nbsp;· {m.search_for({ q: quick.q })}{/if}{/if}
+	{/snippet}
+	<PageHead
+		title={currentList?.name ?? m.nav_library()}
+		meta={count}
+		back={currentList ? { href: `/l/${lib.id}/lists`, label: m.nav_lists() } : undefined}
+	>
+		{#if view === 'table'}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger
+					class="btn-icon max-md:hidden"
+					aria-label={m.columns()}
+					title={m.columns()}
+				>
+					<Columns3 size={20} />
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Portal>
+					<DropdownMenu.Content
+						class="menu max-h-[min(32rem,var(--bits-floating-available-height,70dvh))] min-w-52 overflow-y-auto"
+						align="end"
+						sideOffset={6}
+					>
+						{#each COLUMNS as c (c)}
+							<DropdownMenu.CheckboxItem
+								checked={columns.includes(c)}
+								onCheckedChange={() => toggleColumn(c)}
+								closeOnSelect={false}
+								class="menu-item"
+							>
+								{#snippet children({ checked })}
+									<span
+										class="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-150 {checked
+											? 'border-primary-deep bg-primary-deep text-on-primary-deep'
+											: 'border-outline'}"
+									>
+										{#if checked}<Check size={12} strokeWidth={3} aria-hidden="true" />{/if}
+									</span>
+									{def(c).label()}
+								{/snippet}
+							</DropdownMenu.CheckboxItem>
+						{/each}
+					</DropdownMenu.Content>
+				</DropdownMenu.Portal>
+			</DropdownMenu.Root>
+		{/if}
+		<div class="hidden items-center gap-1 md:flex">{@render sorting()}</div>
+		<Segmented
+			size="sm"
+			label={m.view_mode()}
+			options={[
+				{ value: 'grid', label: m.view_grid(), icon: LayoutGrid, iconOnly: true },
+				{ value: 'table', label: m.view_table(), icon: Rows3, iconOnly: true }
+			]}
+			value={view}
+			onchange={(v) => setParam('view', v === 'grid' ? null : v)}
+		/>
+		<MoreMenu
+			items={[
+				{
+					label: m.nav_stats(),
+					icon: ChartColumn,
+					href: `/l/${lib.id}/stats${filterQuery}`
+				},
+				{ label: m.export_button(), icon: Download, run: () => (exporting = true) },
+				{ label: m.view_save(), icon: BookmarkPlus, run: () => pills?.saveCurrent() }
+			]}
+		/>
+	</PageHead>
+	{#if currentList?.description}
+		<p class="mb-3 max-w-prose text-body-md text-on-surface-variant">{currentList.description}</p>
+	{/if}
 
 	<ViewPills
+		bind:this={pills}
 		libraryId={lib.id}
+		initial={data.views}
 		current={{ filter: tree, sort, descending: desc, mode: view, columns }}
 		onapply={applyView}
 	/>
 
-	<!-- Filters -->
-	<div class="mb-5 flex flex-wrap items-center gap-2" role="toolbar" aria-label={m.filters()}>
-		<div
-			class="relative -mx-4 flex min-w-0 flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>*]:shrink-0"
+	<!-- Filters: a row of chips on a wide screen, a sheet on a phone -->
+	<div
+		class="mb-4 hidden flex-wrap items-center gap-2 md:flex"
+		role="toolbar"
+		aria-label={m.filters()}
+	>
+		<FormatFilter values={quick.formats} onchange={(v) => setParam('format', v)} />
+		{@render filterChips()}
+		{#if filtered}
+			<button class="btn-ghost min-h-8 px-2 text-label-md" onclick={clearFilters}>
+				<X size={16} aria-hidden="true" />{m.clear_filters()}
+			</button>
+		{/if}
+	</div>
+	<div class="mb-3 flex items-center gap-2 md:hidden">
+		<button
+			class="chip px-4"
+			aria-pressed={filterCount > 0}
+			aria-haspopup="dialog"
+			onclick={() => (filtersOpen = true)}
 		>
-			{#each FORMATS as f (f)}
-				<button
-					class="chip"
-					aria-pressed={quick.formats.includes(f)}
-					onclick={() => toggleFormat(f)}
-				>
-					<FormatIcon format={f} />
-					{formatLabel(f)}
-				</button>
-			{/each}
-			<FacetFilter
-				libraryId={lib.id}
-				facet="creator"
-				label={m.filter_field_creator()}
-				values={quick.authors}
-				onchange={(v) => setParam('author', v)}
-			/>
-			<FacetFilter
-				libraryId={lib.id}
-				facet="subject"
-				label={m.filter_field_subject()}
-				values={quick.subjects}
-				onchange={(v) => setParam('subject', v)}
-			/>
-			{#if rooms.length}
-				<select
-					class="chip pr-8"
-					aria-label={m.filter_room()}
-					value={quick.room}
-					onchange={(e) => setParam('room', e.currentTarget.value || null)}
-				>
-					<option value="">{m.filter_any_room()}</option>
-					{#each rooms as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
-				</select>
-			{/if}
-			<ListFilter
-				{lists}
-				include={quick.lists}
-				exclude={quick.notLists}
-				any={quick.listsAny}
-				manageHref="/l/{lib.id}/lists"
-				onchange={(v) =>
-					setParams({ list: v.include, xlist: v.exclude, listop: v.any ? 'or' : null })}
-			/>
-			<ReadFilter
-				{people}
-				state={quick.readState}
-				person={quick.readPerson}
-				onchange={(s, p) => setParams({ rs: s || null, rp: s ? p || null : null })}
-			/>
-			<button
-				class="chip"
-				aria-pressed={quick.unplaced}
-				onclick={() => setParam('unplaced', quick.unplaced ? null : '1')}
-			>
-				{m.filter_unplaced()}
+			<ListFilterIcon size={18} aria-hidden="true" />{m.filters()}
+			{#if filterCount}<span class="tabular-nums">({filterCount})</span>{/if}
+		</button>
+		{#if filtered}
+			<button class="btn-icon" aria-label={m.clear_filters()} onclick={clearFilters}>
+				<X size={20} />
 			</button>
-			{#if quick.shelf}
-				<button class="chip" aria-pressed="true" onclick={() => setParam('shelf', null)}>
-					{shelfName ?? m.filter_one_shelf()}<X size={14} aria-hidden="true" />
-				</button>
-			{/if}
-			{#if quick.series.length}
-				<button class="chip" aria-pressed="true" onclick={() => setParam('series', null)}>
-					{seriesName ?? m.filter_field_series()}<X size={14} aria-hidden="true" />
-				</button>
-			{/if}
-			<button class="chip" aria-pressed={advancedCount > 0} onclick={openMore}>
-				<ListFilterIcon size={16} aria-hidden="true" />{m.filter_more()}
-				{#if advancedCount}<span class="tabular-nums">({advancedCount})</span>{/if}
-			</button>
-			{#if filtered}
-				<button class="btn-ghost min-h-8 px-2 text-label-md" onclick={clearFilters}>
-					<X size={16} aria-hidden="true" />{m.clear_filters()}
-				</button>
-			{/if}
-		</div>
-
-		<div class="ml-auto flex items-center gap-1">
-			{#if view === 'table'}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger class="btn-icon" aria-label={m.columns()} title={m.columns()}>
-						<Columns3 size={20} />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Portal>
-						<DropdownMenu.Content
-							class="menu max-h-[min(32rem,var(--bits-floating-available-height,70dvh))] min-w-52 overflow-y-auto"
-							align="end"
-							sideOffset={6}
-						>
-							{#each COLUMNS as c (c)}
-								<DropdownMenu.CheckboxItem
-									checked={columns.includes(c)}
-									onCheckedChange={() => toggleColumn(c)}
-									closeOnSelect={false}
-									class="menu-item"
-								>
-									{#snippet children({ checked })}
-										<span
-											class="inline-flex size-4 shrink-0 items-center justify-center rounded-[5px] border transition-colors duration-150 {checked
-												? 'border-primary-deep bg-primary-deep text-on-primary-deep'
-												: 'border-outline'}"
-										>
-											{#if checked}<Check size={12} strokeWidth={3} aria-hidden="true" />{/if}
-										</span>
-										{def(c).label()}
-									{/snippet}
-								</DropdownMenu.CheckboxItem>
-							{/each}
-						</DropdownMenu.Content>
-					</DropdownMenu.Portal>
-				</DropdownMenu.Root>
-			{/if}
-			<select
-				class="chip pr-8"
-				aria-label={m.sort_by()}
-				value={sort}
-				onchange={(e) =>
-					setParam('sort', e.currentTarget.value === 'title' ? null : e.currentTarget.value)}
-			>
-				{#each sortLabels as [value, label] (value)}<option {value}>{label}</option>{/each}
-			</select>
-			<button
-				class="btn-icon"
-				aria-label={desc ? m.sort_desc() : m.sort_asc()}
-				title={desc ? m.sort_desc() : m.sort_asc()}
-				onclick={() => setParam('desc', desc ? null : '1')}
-			>
-				{#if desc}<ArrowDownWideNarrow size={20} />{:else}<ArrowUpNarrowWide size={20} />{/if}
-			</button>
-			<Segmented
-				size="sm"
-				label={m.view_mode()}
-				options={[
-					{ value: 'grid', label: m.view_grid(), icon: LayoutGrid, iconOnly: true },
-					{ value: 'table', label: m.view_table(), icon: Rows3, iconOnly: true }
-				]}
-				value={view}
-				onchange={(v) => setParam('view', v === 'grid' ? null : v)}
-			/>
-		</div>
+		{/if}
+		<div class="ml-auto flex min-w-0 items-center">{@render sorting()}</div>
 	</div>
 
 	<div bind:clientWidth={width} class="min-h-[50dvh]">
@@ -685,7 +612,10 @@
 				<!-- the same geometry as the books, so nothing moves when they arrive -->
 				<div aria-hidden="true">
 					{#if view === 'grid'}
-						<div class="grid gap-4" style="grid-template-columns: repeat({cols}, minmax(0, 1fr))">
+						<div
+							class="grid gap-3 sm:gap-4"
+							style="grid-template-columns: repeat({cols}, minmax(0, 1fr))"
+						>
 							{#each Array.from({ length: cols * 2 }, (_, i) => i) as i (i)}
 								{@render cardSkeleton()}
 							{/each}
@@ -710,7 +640,7 @@
 						>
 							{#if view === 'grid'}
 								<div
-									class="grid gap-4"
+									class="grid gap-3 sm:gap-4"
 									style="grid-template-columns: repeat({cols}, minmax(0, 1fr))"
 								>
 									{#each Array.from({ length: cols }, (_, c) => row.index * cols + c) as i (i)}
@@ -750,6 +680,89 @@
 		onnewlist={createList}
 	/>
 {/if}
+
+{#snippet sorting()}
+	<select
+		class="chip min-w-0 pr-8"
+		aria-label={m.sort_by()}
+		value={sort}
+		onchange={(e) =>
+			setParam('sort', e.currentTarget.value === 'title' ? null : e.currentTarget.value)}
+	>
+		{#each sortLabels as [value, label] (value)}<option {value}>{label}</option>{/each}
+	</select>
+	<button
+		class="btn-icon"
+		aria-label={desc ? m.sort_desc() : m.sort_asc()}
+		title={desc ? m.sort_desc() : m.sort_asc()}
+		onclick={() => setParam('desc', desc ? null : '1')}
+	>
+		{#if desc}<ArrowDownWideNarrow size={20} />{:else}<ArrowUpNarrowWide size={20} />{/if}
+	</button>
+{/snippet}
+
+{#snippet filterChips()}
+	<FacetFilter
+		libraryId={lib.id}
+		facet="creator"
+		label={m.filter_field_creator()}
+		values={quick.authors}
+		onchange={(v) => setParam('author', v)}
+	/>
+	<FacetFilter
+		libraryId={lib.id}
+		facet="subject"
+		label={m.filter_field_subject()}
+		values={quick.subjects}
+		onchange={(v) => setParam('subject', v)}
+	/>
+	{#if rooms.length}
+		<select
+			class="chip pr-8"
+			aria-label={m.filter_room()}
+			value={quick.room}
+			onchange={(e) => setParam('room', e.currentTarget.value || null)}
+		>
+			<option value="">{m.filter_any_room()}</option>
+			{#each rooms as r (r.id)}<option value={r.id}>{r.name}</option>{/each}
+		</select>
+	{/if}
+	<ListFilter
+		{lists}
+		include={quick.lists}
+		exclude={quick.notLists}
+		any={quick.listsAny}
+		manageHref="/l/{lib.id}/lists"
+		onchange={(v) => setParams({ list: v.include, xlist: v.exclude, listop: v.any ? 'or' : null })}
+	/>
+	<ReadFilter
+		{people}
+		state={quick.readState}
+		person={quick.readPerson}
+		onchange={(s, p) => setParams({ rs: s || null, rp: s ? p || null : null })}
+	/>
+	<button
+		class="chip"
+		aria-pressed={quick.unplaced}
+		onclick={() => setParam('unplaced', quick.unplaced ? null : '1')}
+	>
+		{m.filter_unplaced()}
+	</button>
+	{#if quick.shelf}
+		<button class="chip" aria-pressed="true" onclick={() => setParam('shelf', null)}>
+			{shelfName ?? m.filter_one_shelf()}<X size={14} aria-hidden="true" />
+		</button>
+	{/if}
+	{#if quick.series.length}
+		<button class="chip" aria-pressed="true" onclick={() => setParam('series', null)}>
+			{seriesName ?? m.filter_field_series()}<X size={14} aria-hidden="true" />
+		</button>
+	{/if}
+	<button class="chip" aria-pressed={advancedCount > 0} onclick={openMore}>
+		<ListFilterIcon size={16} aria-hidden="true" />{m.filter_more()}
+		{#if advancedCount}<span class="tabular-nums">({advancedCount})</span>{/if}
+	</button>
+{/snippet}
 
 {#snippet headerCell(label: string, key: Sort | undefined, numeric: boolean | undefined)}
 	{#if key}
@@ -818,7 +831,7 @@
 				/>
 			</div>
 		</a>
-		<div class="mt-2 flex items-start gap-2 px-0.5">
+		<div class="mt-1.5 flex items-start gap-2 px-0.5 sm:mt-2">
 			<a
 				href="/l/{lib.id}/works/{w.id}"
 				class="min-w-0 flex-1"
@@ -826,7 +839,11 @@
 				aria-hidden="true"
 				onclick={(e) => open(e, w.id, i)}
 			>
-				<div class="line-clamp-2 font-headline text-title-md text-on-surface">{w.title}</div>
+				<div
+					class="line-clamp-2 font-headline text-title-md text-on-surface max-sm:text-[0.9375rem] max-sm:leading-5"
+				>
+					{w.title}
+				</div>
 				<div class="mt-0.5 flex items-center gap-1.5 text-body-sm text-on-surface-variant">
 					<span class="truncate">{w.authors.join(', ')}</span>
 					{#each w.formats.filter((f) => f !== 'print_book') as f (f)}<FormatIcon
@@ -836,7 +853,7 @@
 			</a>
 			{#if canEdit()}
 				<SelectBox
-					class="mt-0.5"
+					class="mt-0.5 {selecting ? '' : 'pointer-coarse:hidden'}"
 					checked={on}
 					visible={selecting}
 					label={m.select_book({ title: w.title })}
@@ -933,6 +950,21 @@
 		{/each}
 	</div>
 {/snippet}
+
+<Modal bind:open={filtersOpen} title={m.filters()}>
+	<div class="flex flex-col gap-4">
+		<FormatFilter inline values={quick.formats} onchange={(v) => setParam('format', v)} />
+		<div class="flex flex-wrap gap-2">{@render filterChips()}</div>
+	</div>
+	{#snippet footer()}
+		{#if filtered}
+			<button class="btn-ghost mr-auto" onclick={clearFilters}>{m.clear_filters()}</button>
+		{/if}
+		<button class="btn-primary" onclick={() => (filtersOpen = false)}>
+			{m.filters_show({ count: total === null ? '…' : formatNumber(total) })}
+		</button>
+	{/snippet}
+</Modal>
 
 <Modal bind:open={moreOpen} title={m.filter_more()} description={m.filter_more_text()} wide>
 	<div class="mb-4 flex flex-wrap items-center gap-2 text-body-md">

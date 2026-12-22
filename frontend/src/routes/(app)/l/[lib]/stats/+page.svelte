@@ -7,6 +7,7 @@
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import BarList, { type BarRow } from '#lib/components/stats/BarList.svelte';
 	import ColumnChart, { type ColumnSeries } from '#lib/components/stats/ColumnChart.svelte';
@@ -186,12 +187,13 @@
 {/snippet}
 
 <div class="page">
-	<div class="mb-2">
-		<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.nav_stats()}</h1>
-		<p class="mt-1 max-w-prose text-body-md text-on-surface-variant">{m.stats_intro()}</p>
-	</div>
+	<PageHead title={m.nav_stats()}>
+		<button class="btn-ghost btn-head print:hidden" onclick={() => window.print()}>
+			<Printer size={20} aria-hidden="true" /><span class="btn-head-text">{m.export_print()}</span>
+		</button>
+	</PageHead>
 
-	<div class="mt-4 mb-5 flex flex-wrap items-center gap-2">
+	<div class="chip-row mb-3 md:mb-4">
 		<Segmented
 			tabs
 			label={m.nav_stats()}
@@ -223,26 +225,21 @@
 				{/each}
 			</select>
 		{/if}
-		<div class="ml-auto flex flex-wrap items-center gap-2">
-			{#if filterCount}
-				<a
-					class="chip border-primary bg-primary-tint text-on-primary-tint"
-					href="{base}?{filterQuery}"
-				>
-					<ListFilterIcon size={16} aria-hidden="true" />{m.stats_filtered({ count: filterCount })}
-				</a>
-				<a class="btn-ghost" href="?{new URLSearchParams(tab === 'reading' ? { tab } : {})}">
-					<X size={16} aria-hidden="true" />{m.clear_filters()}
-				</a>
-			{:else}
-				<a class="chip print:hidden" href={base}>
-					<ListFilterIcon size={16} aria-hidden="true" />{m.stats_filter_hint()}
-				</a>
-			{/if}
-			<button class="btn-ghost print:hidden" onclick={() => window.print()}>
-				<Printer size={16} aria-hidden="true" />{m.export_print()}
-			</button>
-		</div>
+		{#if filterCount}
+			<a
+				class="chip border-primary bg-primary-tint text-on-primary-tint md:ml-auto"
+				href="{base}?{filterQuery}"
+			>
+				<ListFilterIcon size={16} aria-hidden="true" />{m.stats_filtered({ count: filterCount })}
+			</a>
+			<a class="btn-ghost" href="?{new URLSearchParams(tab === 'reading' ? { tab } : {})}">
+				<X size={16} aria-hidden="true" />{m.clear_filters()}
+			</a>
+		{:else}
+			<a class="chip print:hidden md:ml-auto" href={base}>
+				<ListFilterIcon size={16} aria-hidden="true" />{m.stats_filter_hint()}
+			</a>
+		{/if}
 	</div>
 
 	{#if error}

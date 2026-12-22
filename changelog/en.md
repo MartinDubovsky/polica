@@ -68,6 +68,10 @@ Versions are named by their release date (YYYY.MM.DD).
 
 ### Improved
 - The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.
+- Clearer screens: content starts higher up, a phone shows three covers side by side, rare actions are in the “…” menu and buttons are larger for fingers.
+- The “Add” button on a phone offers every way: scan the barcode, type a title or ISBN, photograph the cover, photograph a whole shelf or fill in by hand.
+- The book page shows at once where the book stands, who has borrowed it and who is reading or has read it.
+- Switch libraries in the account menu at the top right; search gets the full row on a phone.
 
 - On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
 - Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.

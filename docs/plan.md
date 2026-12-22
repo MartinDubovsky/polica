@@ -141,6 +141,7 @@ Princípy:
 | 2026-12-17 | **Integrácie v UI** pre správcu inštancie: Obálky knih, Google Books (kľúč), Open Library (kontakt) sa nastavia v Správe servera, tabuľka `instance_settings`. Premenné prostredia majú prednosť (pole sa v UI zamkne ako „nastavené na serveri“). Kľúče sa ukladajú šifrované (AES-GCM, kľúč `/data/config/secret.key` 0600, vytvorí sa pri prvom použití; zálohy ho neobsahujú, po obnove na inom serveri treba kľúč zadať znova alebo preniesť súbor), späť sa vracajú len posledné 4 znaky. Zmena prebuduje službu katalógov hneď. Tlačidlo „Vyskúšať spojenie“ hľadá známu knihu. **SMTP ostáva celé v konfigurácii**. Nová priama závislosť `cryptography` (už bola v zámku cez MCP) | Kľúče bez úpravy compose a reštartu, a pritom nie v čitateľnej podobe v databáze ani v zálohách |
 | 2026-12-17 | **Návrh: kníhkupectvá a čítačka PocketBook** (len návrh, oddiel 18.1): kníhkupectvá cez odkazy na vyhľadávanie podľa ISBN (bez sťahovania stránok) a neskôr cez oficiálne partnerské XML feedy, nákupy do knižnice cez Clauda (MCP návrhy z potvrdení objednávok) alebo všeobecný CSV import; na čítačku cez katalóg OPDS s tokenom a „Poslať na čítačku“ e-mailom (Send-to-PocketBook, funguje aj pre Kindle), spätne pozícia cez synchronizačný server kompatibilný s KOReaderom. Zamietnuté: scraping obchodov, ukladanie hesiel k obchodom a k PocketBook Cloud, neoficiálne API | Pohodlný presun kníh na čítačku a prepojenie s obchodmi bez krehkých a právne neistých riešení |
 | 2026-12-17 | **Okamžité listovanie knihami**: prehliadač drží v pamäti okno 60 id zoznamu (posúva sa vopred) a načíta vopred detail troch kníh v smere listovania a jednej za sebou (aj s obálkou); detail z pamäte sa ukáže bez požiadavky, platí 60 s, úprava knihy ho zahodí a pri odchode z detailu sa zahodí celá pamäť. Koreňové rozloženie po prihlásení nesleduje adresu (inak by každý prechod znova načítal knižnice), prelínanie obsahu je len medzi rôznymi obrazovkami | Šípky prepínajú knihy okamžite aj cez Cloudflare tunel |
+| 2026-12-22 | **Rozloženie obrazoviek**: v spodnej lište je „Pridať“ (skenovanie, názov/ISBN, obálka, celá polica, ručne) namiesto „Skenovať“; prepínač knižnice je v menu účtu; jednoriadkové hlavičky, menu „…“ a filtre v paneli na mobile | Miesto patrí tomu, čo sa používa denne; knižnica sa mení zriedka a skenovanie je len jeden zo spôsobov pridania |
 
 ## 3. Architektúra a technológie
 
@@ -712,8 +713,20 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
   prázdne stavy, hlavička), **hodnotenie nezábudkami**. Serif na nadpisy,
   zaoblený sans na rozhranie. Návrh vzniká v Google Stitch → prevedie sa do
   dizajnových tokenov (farby, písmo, medzery, tiene, zaoblenia).
-- **Navigácia**: desktop – bočný panel; mobil – spodná lišta s výrazným
-  tlačidlom „Skenovať“.
+- **Navigácia**: mobil – spodná lišta Knižnica, Čítanie, **Pridať** (uprostred),
+  Želania, Viac; „Viac“ otvorí ostatné obrazovky ako veľké dlaždice. Desktop –
+  bočný panel s tlačidlom „Pridať knihu“ hore a údržbou (história, kôš,
+  nastavenia) dole. Knižnica sa prepína v menu účtu, lebo sa mení zriedka;
+  horná lišta patrí hľadaniu.
+- **Pridať** ponúkne: naskenovať čiarový kód, zadať názov alebo ISBN, odfotiť
+  obálku, odfotiť celú policu (výber regála → nahratie fotky), vyplniť ručne.
+- **Miesto na obrazovke**: hlavička stránky má jeden riadok (nadpis, počet,
+  akcie), obsah začína hneď pod ňou. Zriedkavé akcie sú v menu „…“, vysvetlenia
+  v prázdnom stave. Filtre: na desktope riadok čipov, na mobile panel zdola.
+  Mriežka má na mobile tri obálky vedľa seba.
+- **Detail knihy**: pri obálke je hneď názov, autor, miesto (odkaz na regál),
+  výpožička a kto knihu číta alebo čítal.
+- **Dotyk**: na dotykových displejoch majú tlačidlá a polia aspoň 44 px, čipy 40 px.
 - **Animácie**: plynulé prechody (Svelte transitions), krátke (150–250 ms),
   rešpektujú `prefers-reduced-motion`.
 - **Výkon**: odozva interakcie do 100 ms; plynulé posúvanie pri 20 000+
@@ -781,7 +794,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** ✅ | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
-| **M9 Doladenie** | Dizajn, animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch, výkon) |
+| **M9 Doladenie** | Dizajn a rozloženie obrazoviek (pred prístupnosťou a prekladmi, lebo menia to, čo sa v nich kontroluje), animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch, výkon) |
 
 ### Etapa 2
 

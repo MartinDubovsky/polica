@@ -68,6 +68,10 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 
 ### Verbessert
 - Die Buchseite hat Reiter: Übersicht, Lesungen, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
+- Übersichtlichere Seiten: Der Inhalt beginnt weiter oben, auf dem Handy stehen drei Cover nebeneinander, seltene Aktionen sind im Menü „…“ und Schaltflächen sind für Finger größer.
+- Die Schaltfläche „Hinzufügen“ auf dem Handy bietet alle Wege: Barcode scannen, Titel oder ISBN eingeben, Cover fotografieren, ein ganzes Regalbrett fotografieren oder von Hand ausfüllen.
+- Die Buchseite zeigt sofort, wo das Buch steht, an wen es verliehen ist und wer es liest oder gelesen hat.
+- Die Bibliothek wechselst du im Kontomenü oben rechts; die Suche hat auf dem Handy die ganze Zeile.
 
 - Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
 - Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.

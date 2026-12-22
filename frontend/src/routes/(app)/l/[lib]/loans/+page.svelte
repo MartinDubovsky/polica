@@ -8,6 +8,7 @@
 	import Segmented from '#lib/components/Segmented.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { daysBetween, formatDay, today } from '#lib/dates.ts';
 	import { errorMessage } from '#lib/i18n.ts';
@@ -102,10 +103,9 @@
 <svelte:head><title>{m.nav_loans()} · {lib.name} · Polica</title></svelte:head>
 
 <div class="page">
-	<h1 class="mb-2 text-display-sm text-on-surface md:text-display-lg">{m.nav_loans()}</h1>
-	<p class="mb-6 max-w-prose text-body-md text-on-surface-variant">{m.loans_intro()}</p>
+	<PageHead title={m.nav_loans()} />
 
-	<div class="mb-5 flex flex-wrap items-center gap-2">
+	<div class="chip-row mb-3 md:mb-4">
 		<Segmented
 			tabs
 			label={m.nav_loans()}
@@ -130,7 +130,7 @@
 	{:else if rows === null}
 		<Spinner />
 	{:else if rows.length === 0}
-		<EmptyState title={m.loans_empty()} text={m.loans_empty_text()} />
+		<EmptyState title={m.loans_empty()} text="{m.loans_intro()} {m.loans_empty_text()}" />
 	{:else}
 		<ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,28rem),1fr))] gap-3">
 			{#each rows as r (r.loan.id)}

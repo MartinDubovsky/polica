@@ -10,6 +10,8 @@
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Flower from '#lib/components/Flower.svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import MoreMenu from '#lib/components/MoreMenu.svelte';
+	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { books, errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -206,30 +208,28 @@
 
 <svelte:head><title>{m.map_title()} · Polica</title></svelte:head>
 
+{#snippet unplacedMeta()}
+	<a class="text-primary-deep hover:underline" href="/l/{lib.id}?unplaced=1">
+		{m.unplaced_count({ count: tree?.unplaced_items ?? 0 })}
+	</a>
+{/snippet}
+
 <div class="page">
-	<div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-		<div>
-			<h1 class="text-display-sm text-on-surface md:text-display-lg">{m.map_title()}</h1>
-			{#if tree && tree.queued_photos > 0}
-				<p class="mt-1 text-body-md text-on-surface-variant">
-					{m.photos_waiting_hint({ count: tree.queued_photos })}
-				</p>
-			{/if}
-			{#if tree && tree.unplaced_items > 0}
-				<a
-					class="mt-1 inline-block text-body-md text-primary-deep hover:underline"
-					href="/l/{lib.id}?unplaced=1"
-				>
-					{m.unplaced_count({ count: tree.unplaced_items })}
-				</a>
-			{/if}
-		</div>
-		{#if canEdit()}
-			<button class="btn-primary" onclick={() => openCreate('room', null, tree?.rooms.length ?? 0)}>
-				<Plus size={18} aria-hidden="true" />{m.add_room()}
+	<PageHead title={m.map_title()} meta={tree && tree.unplaced_items > 0 ? unplacedMeta : undefined}>
+		{#if canEdit() && tree && tree.rooms.length > 0}
+			<button
+				class="btn-outline btn-head"
+				onclick={() => openCreate('room', null, tree?.rooms.length ?? 0)}
+			>
+				<Plus size={18} aria-hidden="true" /><span class="btn-head-text">{m.add_room()}</span>
 			</button>
 		{/if}
-	</div>
+	</PageHead>
+	{#if tree && tree.queued_photos > 0}
+		<p class="mb-3 text-body-sm text-on-surface-variant">
+			{m.photos_waiting_hint({ count: tree.queued_photos })}
+		</p>
+	{/if}
 
 	{#if loadError}
 		<Alert>{loadError}</Alert>
@@ -244,18 +244,18 @@
 			{/if}
 		</EmptyState>
 	{:else}
-		<div class="flex flex-col gap-6">
+		<div class="flex flex-col gap-5">
 			{#each tree.rooms as room (room.id)}
-				<section class="card p-5" aria-labelledby="room-{room.id}">
-					<div class="mb-4 flex items-center gap-3">
-						<DoorOpen size={20} class="text-primary-deep" aria-hidden="true" />
-						<h2 id="room-{room.id}" class="text-headline-md">
+				<section class="md:card md:p-4" aria-labelledby="room-{room.id}">
+					<div class="mb-2 flex items-center gap-2 md:mb-3">
+						<DoorOpen size={20} class="shrink-0 text-primary-deep" aria-hidden="true" />
+						<h2 id="room-{room.id}" class="min-w-0 truncate text-headline-md">
 							<a class="hover:underline" href="/l/{lib.id}?room={room.id}">{room.name}</a>
 						</h2>
 						{#if canEdit()}
-							<span class="ml-auto flex gap-1">
+							<span class="ml-auto flex shrink-0 items-center gap-1">
 								<button
-									class="btn-ghost min-h-8 px-2 text-label-md"
+									class="btn-ghost btn-head"
 									onclick={() =>
 										openCreate(
 											'bookcase',
@@ -264,22 +264,21 @@
 											m.bookcase_default({ n: room.bookcases.length + 1 })
 										)}
 								>
-									<Plus size={16} aria-hidden="true" />{m.add_bookcase()}
+									<Plus size={18} aria-hidden="true" /><span class="btn-head-text">
+										{m.add_bookcase()}
+									</span>
 								</button>
-								<button
-									class="btn-icon size-8"
-									aria-label={m.edit_room()}
-									onclick={() => openEdit('room', room)}
-								>
-									<Pencil size={15} />
-								</button>
-								<button
-									class="btn-icon size-8"
-									aria-label={m.delete_room()}
-									onclick={() => remove('room', room.id, room.version)}
-								>
-									<Trash size={15} />
-								</button>
+								<MoreMenu
+									items={[
+										{ label: m.edit_room(), icon: Pencil, run: () => openEdit('room', room) },
+										{
+											label: m.delete_room(),
+											icon: Trash,
+											danger: true,
+											run: () => remove('room', room.id, room.version)
+										}
+									]}
+								/>
 							</span>
 						{/if}
 					</div>
@@ -287,15 +286,15 @@
 					{#if room.bookcases.length === 0}
 						<p class="text-body-md text-on-surface-variant">{m.room_empty()}</p>
 					{:else}
-						<div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+						<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
 							{#each room.bookcases as bc (bc.id)}
 								<div
 									id="bookcase-{bc.id}"
-									class="rounded-lg border border-outline-variant bg-surface-container-low p-3"
+									class="min-w-0 rounded-lg border border-outline-variant bg-surface-container-low p-3"
 								>
 									<div class="mb-2 flex items-center gap-2">
 										<a
-											class="flex min-w-0 items-center gap-2 hover:underline"
+											class="flex min-w-0 flex-1 items-center gap-2 hover:underline"
 											href="/l/{lib.id}/map/{bc.id}"
 										>
 											{#if bc.photo_media_id}
@@ -310,42 +309,39 @@
 										</a>
 										{#if bc.queued_photos > 0}
 											<span
-												class="badge inline-flex items-center gap-1 bg-warning-container text-on-warning-container"
+												class="badge inline-flex shrink-0 items-center gap-1 bg-warning-container text-on-warning-container"
 												title={m.photos_waiting_hint({ count: bc.queued_photos })}
 											>
 												<Camera size={13} aria-hidden="true" />{bc.queued_photos}
 											</span>
 										{/if}
 										{#if canEdit()}
-											<span class="ml-auto flex">
-												<button
-													class="btn-icon size-8"
-													aria-label={m.add_shelf()}
-													onclick={() =>
-														openCreate(
-															'shelf',
-															bc.id,
-															bc.shelves.length,
-															m.shelf_default({ n: bc.shelves.length + 1 })
-														)}
-												>
-													<Plus size={15} />
-												</button>
-												<button
-													class="btn-icon size-8"
-													aria-label={m.edit_bookcase()}
-													onclick={() => openEdit('bookcase', bc)}
-												>
-													<Pencil size={15} />
-												</button>
-												<button
-													class="btn-icon size-8"
-													aria-label={m.delete_bookcase()}
-													onclick={() => remove('bookcase', bc.id, bc.version)}
-												>
-													<Trash size={15} />
-												</button>
-											</span>
+											<MoreMenu
+												items={[
+													{
+														label: m.add_shelf(),
+														icon: Plus,
+														run: () =>
+															openCreate(
+																'shelf',
+																bc.id,
+																bc.shelves.length,
+																m.shelf_default({ n: bc.shelves.length + 1 })
+															)
+													},
+													{
+														label: m.edit_bookcase(),
+														icon: Pencil,
+														run: () => openEdit('bookcase', bc)
+													},
+													{
+														label: m.delete_bookcase(),
+														icon: Trash,
+														danger: true,
+														run: () => remove('bookcase', bc.id, bc.version)
+													}
+												]}
+											/>
 										{/if}
 									</div>
 									<!-- the bookcase: shelves from top to bottom -->
@@ -355,20 +351,22 @@
 										{#each bc.shelves as s (s.id)}
 											<div
 												id="shelf-{s.id}"
-												class="group flex items-center gap-2 rounded-sm border-b-2 border-secondary px-2 py-1.5 transition-colors duration-120 {highlighted ===
+												class="group flex items-center gap-1 rounded-sm border-b-2 border-secondary px-2 py-0.5 transition-colors duration-120 pointer-coarse:min-h-11 {highlighted ===
 												s.id
 													? 'bg-warning-container ring-2 ring-accent'
 													: 'hover:bg-primary-tint'}"
 											>
 												<a
-													class="flex min-w-0 flex-1 items-center gap-2"
+													class="flex min-h-9 min-w-0 flex-1 items-center gap-2"
 													href="/l/{lib.id}?shelf={s.id}"
 												>
-													<span class="w-20 shrink-0 truncate text-label-md text-on-surface">
+													<span
+														class="max-w-1/2 min-w-16 shrink-0 truncate text-label-md text-on-surface"
+													>
 														{s.name}
 													</span>
 													<span
-														class="flex h-4 flex-1 items-end gap-px overflow-hidden"
+														class="flex h-4 min-w-0 flex-1 items-end gap-px overflow-hidden"
 														aria-hidden="true"
 													>
 														{#each Array.from( { length: Math.min(24, Math.ceil((s.item_count / maxCount) * 24)) } ) as _, i (i)}
@@ -378,30 +376,30 @@
 															></span>
 														{/each}
 													</span>
-													<span class="shrink-0 text-body-sm text-on-surface-variant tabular-nums">
+													<span
+														class="ml-auto shrink-0 text-body-sm text-on-surface-variant tabular-nums"
+													>
 														{books(s.item_count)}
 													</span>
 												</a>
 												{#if highlighted === s.id}<Flower size={16} />{/if}
 												{#if canEdit()}
-													<span
-														class="flex opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
-													>
-														<button
-															class="btn-icon size-7"
-															aria-label={m.edit_shelf()}
-															onclick={() => openEdit('shelf', s)}
-														>
-															<Pencil size={13} />
-														</button>
-														<button
-															class="btn-icon size-7"
-															aria-label={m.delete_shelf()}
-															onclick={() => remove('shelf', s.id, s.version)}
-														>
-															<Trash size={13} />
-														</button>
-													</span>
+													<MoreMenu
+														class="size-7 pointer-coarse:size-11 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 pointer-fine:data-[state=open]:opacity-100"
+														items={[
+															{
+																label: m.edit_shelf(),
+																icon: Pencil,
+																run: () => openEdit('shelf', s)
+															},
+															{
+																label: m.delete_shelf(),
+																icon: Trash,
+																danger: true,
+																run: () => remove('shelf', s.id, s.version)
+															}
+														]}
+													/>
 												{/if}
 											</div>
 										{:else}

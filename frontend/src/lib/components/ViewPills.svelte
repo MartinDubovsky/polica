@@ -1,8 +1,8 @@
 <script lang="ts">
-	import BookmarkPlus from '@lucide/svelte/icons/bookmark-plus';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Lock from '@lucide/svelte/icons/lock';
 	import { DropdownMenu } from 'bits-ui';
+	import { untrack } from 'svelte';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import { treeKey, type Group } from '#lib/filters.ts';
 	import { errorMessage } from '#lib/i18n.ts';
@@ -22,28 +22,35 @@
 		columns: string[];
 	};
 
-	/** Saved views as pills above the library: apply, save current, update, delete. */
+	/**
+	 * Saved views as pills above the library: apply, update, delete. Without any
+	 * view nothing is shown; `saveCurrent()` opens the dialog for saving one.
+	 */
 	let {
 		libraryId,
+		initial,
 		current,
 		onapply
-	}: { libraryId: string; current: ViewState; onapply: (v: View) => void } = $props();
+	}: {
+		libraryId: string;
+		/** the views loaded with the page, so the row does not appear later */
+		initial: View[];
+		current: ViewState;
+		onapply: (v: View) => void;
+	} = $props();
 
-	let views = $state<View[]>([]);
-	async function load() {
-		const page = await api(
-			client.GET('/api/v1/libraries/{library_id}/views', {
-				params: { path: { library_id: libraryId }, query: { limit: 500 } }
-			})
-		).catch(() => null);
-		views = (page?.items ?? []).sort(
-			(a, b) => a.position - b.position || a.name.localeCompare(b.name)
-		);
-	}
+	const sorted = (v: View[]) =>
+		[...v].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
+	let views = $state<View[]>(untrack(() => sorted(initial)));
 	$effect(() => {
-		void libraryId;
-		void load();
+		views = sorted(initial);
 	});
+
+	export function saveCurrent() {
+		name = '';
+		personal = true;
+		saveOpen = true;
+	}
 
 	const matches = (v: View) =>
 		treeKey(v.filter as Group | null) === treeKey(current.filter) &&
@@ -126,66 +133,54 @@
 	}
 </script>
 
-<div
-	class="relative -mx-4 mb-3 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mb-4 sm:flex-wrap sm:px-0 [&>*]:shrink-0"
-	role="group"
-	aria-label={m.views()}
->
-	{#each views as v (v.id)}
-		<div
-			class="inline-flex items-stretch overflow-hidden rounded-full border text-label-lg transition-colors duration-150 {activeId ===
-			v.id
-				? 'border-primary-deep bg-primary-deep text-on-primary-deep'
-				: 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'}"
-		>
-			<button
-				class="flex items-center gap-1.5 py-1.5 pl-3.5 {mayChange(v) ? 'pr-1.5' : 'pr-3.5'}"
-				aria-pressed={activeId === v.id}
-				title={v.personal ? m.personal() : undefined}
-				onclick={() => onapply(v)}
+{#if views.length}
+	<div class="chip-row mb-3" role="group" aria-label={m.views()}>
+		{#each views as v (v.id)}
+			<div
+				class="inline-flex items-stretch min-h-9 overflow-hidden rounded-full border text-label-lg pointer-coarse:min-h-10 transition-colors duration-150 {activeId ===
+				v.id
+					? 'border-primary-deep bg-primary-deep text-on-primary-deep'
+					: 'border-outline-variant bg-surface text-on-surface hover:bg-surface-container-low'}"
 			>
-				{#if v.personal}<Lock size={13} aria-hidden="true" />{/if}
-				{v.name}
-			</button>
-			{#if mayChange(v)}
-				<DropdownMenu.Root>
-					<DropdownMenu.Trigger
-						class="flex items-center pr-2.5 pl-1 opacity-70 hover:opacity-100"
-						aria-label={m.view_options({ name: v.name })}
-					>
-						<ChevronDown size={15} />
-					</DropdownMenu.Trigger>
-					<DropdownMenu.Portal>
-						<DropdownMenu.Content class="menu" sideOffset={6} align="start">
-							<DropdownMenu.Item
-								class="cursor-pointer rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
-								onSelect={() => update(v)}
-							>
-								{m.view_update()}
-							</DropdownMenu.Item>
-							<DropdownMenu.Item
-								class="cursor-pointer rounded-inset px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
-								onSelect={() => (toDelete = v)}
-							>
-								{m.delete()}
-							</DropdownMenu.Item>
-						</DropdownMenu.Content>
-					</DropdownMenu.Portal>
-				</DropdownMenu.Root>
-			{/if}
-		</div>
-	{/each}
-	<button
-		class="btn-ghost min-h-8 px-2 text-label-md"
-		onclick={() => {
-			name = '';
-			personal = true;
-			saveOpen = true;
-		}}
-	>
-		<BookmarkPlus size={16} aria-hidden="true" />{m.view_save()}
-	</button>
-</div>
+				<button
+					class="flex items-center gap-1.5 py-1.5 pl-3.5 {mayChange(v) ? 'pr-1.5' : 'pr-3.5'}"
+					aria-pressed={activeId === v.id}
+					title={v.personal ? m.personal() : undefined}
+					onclick={() => onapply(v)}
+				>
+					{#if v.personal}<Lock size={13} aria-hidden="true" />{/if}
+					{v.name}
+				</button>
+				{#if mayChange(v)}
+					<DropdownMenu.Root>
+						<DropdownMenu.Trigger
+							class="flex items-center pr-2.5 pl-1 opacity-70 hover:opacity-100"
+							aria-label={m.view_options({ name: v.name })}
+						>
+							<ChevronDown size={15} />
+						</DropdownMenu.Trigger>
+						<DropdownMenu.Portal>
+							<DropdownMenu.Content class="menu" sideOffset={6} align="start">
+								<DropdownMenu.Item
+									class="cursor-pointer rounded-inset px-3 py-2 text-body-md data-highlighted:bg-surface-container-low"
+									onSelect={() => update(v)}
+								>
+									{m.view_update()}
+								</DropdownMenu.Item>
+								<DropdownMenu.Item
+									class="cursor-pointer rounded-inset px-3 py-2 text-body-md text-error data-highlighted:bg-surface-container-low"
+									onSelect={() => (toDelete = v)}
+								>
+									{m.delete()}
+								</DropdownMenu.Item>
+							</DropdownMenu.Content>
+						</DropdownMenu.Portal>
+					</DropdownMenu.Root>
+				{/if}
+			</div>
+		{/each}
+	</div>
+{/if}
 
 <Modal bind:open={saveOpen} title={m.view_save()} description={m.view_save_text()}>
 	<form id="view-save" class="flex flex-col gap-4" onsubmit={save}>
