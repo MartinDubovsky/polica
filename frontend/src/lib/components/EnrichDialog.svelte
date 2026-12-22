@@ -129,6 +129,16 @@
 			{#if 'missing' in result && result.missing && !undone}
 				<p class="text-body-sm text-on-surface-variant">{m.genres_claude_tip()}</p>
 			{/if}
+			{#if 'skipped' in result && result.skipped.length}
+				<Alert tone="info">
+					<p>{m.enrich_skipped()}</p>
+					<ul class="mt-1 list-disc pl-5">
+						{#each result.skipped as s (s.work_id)}
+							<li><a class="underline" href="/l/{libraryId}/works/{s.work_id}">{s.title}</a></li>
+						{/each}
+					</ul>
+				</Alert>
+			{/if}
 			{#if undone}<p class="text-body-md text-on-surface-variant">{m.undone()}</p>{/if}
 		{/if}
 	</div>

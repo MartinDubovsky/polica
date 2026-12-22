@@ -9,6 +9,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - When the first cover offered cannot be downloaded, scanning uses the next one.
 
 ### Fixed
+- Filling in from Obálky knih is no longer stopped by one book with faulty data in the catalogue. Links with a space are repaired, and the result names any book that could not be filled in.
 - Covers and tables of contents of Slovak books from Obálky knih are downloaded now. Their files are on a Slovak server (CVTI SR) that Polica did not know.
 - Adding a book by its title also brings the annotation, contents and rating from Obálky knih, not only the cover, and for all results.
 - When the contents of a book cannot be downloaded, the cover and other details are no longer lost.

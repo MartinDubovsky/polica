@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 import httpx
+import pytest
 from PIL import Image
 
 from polica.metadata.providers import ObalkyKnih
@@ -306,3 +307,38 @@ def test_missing_contents_do_not_cost_the_cover(
     meta = admin.get(_url(library, f"metadata/isbn/{ISBN_A}")).json()
     assert meta["toc_text"] is None
     assert meta["cover_urls"][0].startswith("https://obalky.cvtisr.sk/")
+
+
+def test_link_with_a_space_is_repaired(admin: Client, library: str, upstream: FakeUpstream) -> None:
+    _slovak(
+        upstream,
+        ext_link={
+            "cbdb": {"url": "https://www.cbdb.cz/kniha-1-a-popup book#1"},
+            "long": {"url": "https://www.example.org/" + "x" * 990},
+        },
+    )
+    work = _add(admin, library, ISBN_A, "Kniha")["work_id"]
+    out = admin.post(_url(library, "enrich/obalky-knih"), json={}).json()
+    assert (out["covers"], out["skipped"]) == (1, [])
+    links = admin.get(_url(library, f"works/{work}")).json()["external_links"]
+    assert links[1:] == ["https://www.cbdb.cz/kniha-1-a-popup%20book#1"]
+
+
+def test_one_faulty_book_does_not_stop_the_others(
+    admin: Client, library: str, upstream: FakeUpstream, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _obalky(upstream)
+    bad = _add(admin, library, ISBN_A, "Chybná")["work_id"]
+    good = _add(admin, library, ISBN_B, "Dobrá")["work_id"]
+    records = ObalkyKnih.records
+
+    def faulty(self: ObalkyKnih, isbns: list[str], *, toc: bool = False) -> Any:
+        found = records(self, isbns, toc=toc)
+        found[ISBN_A].community_rating = 99  # nothing the library accepts
+        return found
+
+    monkeypatch.setattr(ObalkyKnih, "records", faulty)
+    out = admin.post(_url(library, "enrich/obalky-knih"), json={}).json()
+    assert out["skipped"] == [{"work_id": bad, "title": "Chybná"}]
+    assert admin.get(_url(library, f"works/{good}")).json()["external_links"]
+    assert out["group_id"]

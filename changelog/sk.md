@@ -9,6 +9,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Keď sa prvá ponúknutá obálka nedá stiahnuť, pri skenovaní sa použije ďalšia.
 
 ### Opravené
+- Doplnenie z Obálok knih už nezastaví jedna kniha s chybnými údajmi v katalógu. Odkazy s medzerou sa opravia samy, a ak sa niektorá kniha doplniť nedá, výsledok ju vymenuje.
 - Obálky a obsahy slovenských kníh z Obálok knih sa už sťahujú. Ich súbory sú na slovenskom serveri (CVTI SR), ktorý Polica nepoznala.
 - Pri pridaní knihy podľa názvu sa z Obálok knih doplní aj anotácia, obsah a hodnotenie, nielen obálka, a to pri všetkých výsledkoch.
 - Keď sa nedá stiahnuť obsah knihy, obálka a ostatné údaje sa už nestratia.

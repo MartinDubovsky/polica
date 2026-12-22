@@ -9,6 +9,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Lässt sich der erste angebotene Umschlag nicht laden, nimmt der Scan den nächsten.
 
 ### Behoben
+- Das Ergänzen aus Obálky knih bricht nicht mehr wegen eines einzigen Buches mit fehlerhaften Katalogangaben ab. Links mit Leerzeichen werden repariert, und das Ergebnis nennt Bücher, die nicht ergänzt werden konnten.
 - Umschläge und Inhaltsverzeichnisse slowakischer Bücher von Obálky knih werden jetzt geladen. Ihre Dateien liegen auf einem slowakischen Server (CVTI SR), den Polica nicht kannte.
 - Beim Hinzufügen nach Titel kommen von Obálky knih auch Beschreibung, Inhaltsverzeichnis und Bewertung, nicht nur der Umschlag, und zwar bei allen Treffern.
 - Lässt sich das Inhaltsverzeichnis eines Buches nicht laden, gehen Umschlag und andere Angaben nicht mehr verloren.

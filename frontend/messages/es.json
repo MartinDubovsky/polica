@@ -309,6 +309,7 @@
 	"enrich_rules": "Se añaden la portada, la descripción, el índice y el enlace si el libro no los tiene; no se sobrescribe nada. La valoración de lectores se actualiza. Puedes deshacerlo todo.",
 	"enrich_running": "Completando…",
 	"enrich_settings_hint": "Portadas, valoraciones de lectores, sinopsis e índices de obalkyknih.cz. Libros con ISBN: {count}.",
+	"enrich_skipped": "Estos libros no se pudieron completar porque el catálogo tiene datos erróneos sobre ellos. Los demás están listos y con estos no tienes que hacer nada:",
 	"enrich_start": "Completar",
 	"enrich_text_library": "Todos los libros con ISBN de esta biblioteca se buscan en obalkyknih.cz.",
 	"enrich_text_selected": "Los libros seleccionados ({count}) se buscan por ISBN.",

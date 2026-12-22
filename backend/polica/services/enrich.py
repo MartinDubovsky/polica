@@ -7,10 +7,11 @@ overwritten. Everything goes through the generic write path, as one undoable
 operation.
 """
 
+import logging
 import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import select
@@ -22,6 +23,9 @@ from polica.models import Edition, EditionWork, Work
 from polica.services import entities
 from polica.services.catalog import EDITION, WORK
 from polica.services.context import Ctx, Role
+from polica.services.errors import InvalidInput
+
+log = logging.getLogger(__name__)
 
 Records = Callable[[list[str]], dict[str, BookMetadata]]
 """Obálky knih records by ISBN-13 for one batch of ISBNs."""
@@ -35,6 +39,7 @@ GENRE_LOOKUPS = 4  # books looked up at once
 MAX_ISBNS = 3  # editions of one work to ask about
 SOURCE = "obalky_knih"
 MAX_LINKS = 20
+MAX_SKIPPED = 20  # books named in the result
 
 
 @dataclass
@@ -46,6 +51,8 @@ class Result:
     ratings: int = 0
     descriptions: int = 0
     tocs: int = 0
+    # books whose data from the catalogue the library does not accept
+    skipped: list[tuple[uuid.UUID, str]] = field(default_factory=list)
     group_id: uuid.UUID | None = None
 
 
@@ -84,7 +91,11 @@ def run(
             meta = found.get(edition.isbn13 or "")
             if meta is not None:
                 result.found += 1
-                _apply(ctx, library_id, edition, meta, fetch_cover, result)
+                try:
+                    _apply(ctx, library_id, edition, meta, fetch_cover, result)
+                except InvalidInput as exc:
+                    # faulty data of one book must not stop the others
+                    _skip(ctx, edition, exc, result)
         if progress:
             progress(min(start + BATCH, total), total)
     if progress:
@@ -92,6 +103,17 @@ def run(
     if result.updated:
         result.group_id = ctx.group_id
     return result
+
+
+def _skip(ctx: Ctx, edition: Edition, exc: InvalidInput, result: Result) -> None:
+    fields = [".".join(map(str, e.get("loc", ()))) for e in exc.details.get("errors", [])]
+    log.warning(
+        "catalogue data not accepted",
+        extra={"edition_id": str(edition.id), "reason": str(exc), "fields": fields},
+    )
+    work = _first_work(ctx, edition)
+    if work is not None and len(result.skipped) < MAX_SKIPPED:
+        result.skipped.append((work.id, work.title))
 
 
 def _apply(

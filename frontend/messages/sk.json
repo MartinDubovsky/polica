@@ -309,6 +309,7 @@
 	"enrich_rules": "Doplní sa obálka, popis, obsah a odkaz, ak ich kniha ešte nemá; nič sa neprepíše. Hodnotenie čitateľov sa obnoví. Celé doplnenie môžeš vrátiť späť.",
 	"enrich_running": "Dopĺňam údaje…",
 	"enrich_settings_hint": "Obálky, hodnotenia čitateľov, anotácie a obsahy kníh z obalkyknih.cz. Kníh s ISBN: {count}.",
+	"enrich_skipped": "Tieto knihy sa nepodarilo doplniť, lebo katalóg má o nich chybné údaje. Ostatné sú hotové a s týmito nemusíš nič robiť:",
 	"enrich_start": "Doplniť",
 	"enrich_text_library": "Všetky knihy s ISBN v tejto knižnici sa dohľadajú na obalkyknih.cz.",
 	"enrich_text_selected": "Vybrané knihy ({count}) sa dohľadajú podľa ISBN.",

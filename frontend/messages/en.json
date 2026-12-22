@@ -309,6 +309,7 @@
 	"enrich_rules": "The cover, description, contents and link are added where a book has none; nothing is overwritten. The readers' rating is refreshed. You can undo the whole run.",
 	"enrich_running": "Filling in…",
 	"enrich_settings_hint": "Covers, readers' ratings, annotations and tables of contents from obalkyknih.cz. Books with an ISBN: {count}.",
+	"enrich_skipped": "These books could not be filled in because the catalogue has faulty data about them. The others are done, and you do not need to do anything about these:",
 	"enrich_start": "Fill in",
 	"enrich_text_library": "All books with an ISBN in this library are looked up on obalkyknih.cz.",
 	"enrich_text_selected": "The selected books ({count}) are looked up by ISBN.",

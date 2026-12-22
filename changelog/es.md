@@ -9,6 +9,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Si la primera portada ofrecida no se puede descargar, al escanear se usa la siguiente.
 
 ### Corregido
+- Un solo libro con datos erróneos en el catálogo ya no detiene el completado desde Obálky knih. Los enlaces con espacios se corrigen y el resultado nombra los libros que no se pudieron completar.
 - Ya se descargan las portadas y los índices de los libros eslovacos de Obálky knih. Sus archivos están en un servidor eslovaco (CVTI SR) que Polica no conocía.
 - Al añadir un libro por su título, Obálky knih aporta también la descripción, el índice y la valoración, no solo la portada, y en todos los resultados.
 - Si no se puede descargar el índice de un libro, ya no se pierden la portada ni los demás datos.

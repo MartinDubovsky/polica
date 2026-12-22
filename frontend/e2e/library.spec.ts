@@ -689,6 +689,7 @@ test('fill in the library from Obálky knih with progress and undo', async ({ pa
 			ratings: 2,
 			descriptions: 1,
 			tocs: 1,
+			skipped: [{ work_id: '00000000-0000-4000-8000-000000000002', title: 'Chybná kniha' }],
 			group_id: '00000000-0000-4000-8000-000000000001'
 		};
 		return route.fulfill({
@@ -712,6 +713,7 @@ test('fill in the library from Obálky knih with progress and undo', async ({ pa
 	await dialog.getByRole('button', { name: 'Doplniť', exact: true }).click();
 	await expect(dialog.getByText('Nájdené na Obálkach knih')).toBeVisible();
 	await expect(dialog.getByText('Nové obálky')).toBeVisible();
+	await expect(dialog.getByRole('link', { name: 'Chybná kniha' })).toBeVisible();
 	expect(body).toEqual({ work_ids: null });
 
 	await dialog.getByRole('button', { name: 'Vrátiť späť' }).click();

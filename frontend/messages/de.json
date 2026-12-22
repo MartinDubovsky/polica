@@ -309,6 +309,7 @@
 	"enrich_rules": "Umschlag, Beschreibung, Inhaltsverzeichnis und Link werden ergänzt, wo sie fehlen; nichts wird überschrieben. Die Leserbewertung wird aktualisiert. Du kannst alles rückgängig machen.",
 	"enrich_running": "Wird ergänzt…",
 	"enrich_settings_hint": "Umschläge, Leserbewertungen, Annotationen und Inhaltsverzeichnisse von obalkyknih.cz. Bücher mit ISBN: {count}.",
+	"enrich_skipped": "Diese Bücher konnten nicht ergänzt werden, weil der Katalog fehlerhafte Angaben zu ihnen hat. Die übrigen sind fertig, und bei diesen musst du nichts tun:",
 	"enrich_start": "Ergänzen",
 	"enrich_text_library": "Alle Bücher mit ISBN in dieser Bibliothek werden auf obalkyknih.cz gesucht.",
 	"enrich_text_selected": "Die ausgewählten Bücher ({count}) werden per ISBN gesucht.",

@@ -101,6 +101,7 @@ def _html_text(value: Any) -> str | None:
 def _clean_text(value: str | None) -> str | None:
     if not value:
         return None
+    value = value.replace("\ufeff", "")  # byte order mark of scanned contents
     lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in value.splitlines()]
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
     return text[:20000] or None

@@ -181,6 +181,11 @@ class EnrichIn(BaseModel):
     work_ids: Annotated[list[uuid.UUID], Field(max_length=50_000)] | None = None
 
 
+class SkippedBook(BaseModel):
+    work_id: uuid.UUID
+    title: str
+
+
 class EnrichOut(BaseModel):
     checked: int
     found: int
@@ -189,6 +194,7 @@ class EnrichOut(BaseModel):
     ratings: int
     descriptions: int
     tocs: int
+    skipped: list[SkippedBook]  # the catalogue has faulty data about them
     group_id: uuid.UUID | None
 
 
@@ -244,6 +250,7 @@ def enrich_run(
             ratings=r.ratings,
             descriptions=r.descriptions,
             tocs=r.tocs,
+            skipped=[SkippedBook(work_id=i, title=t) for i, t in r.skipped],
             group_id=r.group_id,
         )
 
