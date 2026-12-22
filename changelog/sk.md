@@ -70,6 +70,9 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Priečinok na serveri: súbory, ktoré doň skopíruješ (aj export z Calibre alebo audiokniha rozdelená na CD), sa samy presunú do knižnice.
 - Súbory na disku majú čitateľné priečinky podľa autora a názvu, s obálkou a súborom metadata.json; vzor názvov sa dá zmeniť v nastaveniach knižnice.
 - Súbory na stránke knihy: stiahnutie, pridanie ďalšieho formátu a kôš. Natrvalo ich vie vymazať len vlastník alebo správca.
+- Čítačka kníh priamo v Polici: EPUB aj PDF otvoríš tlačidlom **Čítať** na stránke knihy. Listuješ ťuknutím, potiahnutím alebo šípkami, v knihe hľadáš, prechádzaš obsahom a nastavíš si papier (biely, sépia, tmavý, čierny), veľkosť písma, písmo, riadkovanie a okraje.
+- Polica si pamätá, kde si skončil, pre každého zvlášť a na všetkých zariadeniach. Rozčítané knihy nájdeš aj hore na stránke Čítanie. Keď začneš čítať knihu, ktorú ešte nemáš medzi čítaniami, sama ju zapíše ako rozčítanú (dá sa vrátiť späť) a na konci ponúkne dočítanie s hodnotením.
+- V čítačke si označíš text štyrmi farbami, pripíšeš k nemu vlastnú poznámku a pridáš záložky. Zvýraznenia sú medzi poznámkami ku knihe a odkaz „Otvoriť v knihe“ ťa vráti na presné miesto.
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.
@@ -78,6 +81,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Detail knihy hneď ukáže, kde kniha stojí, komu je požičaná a kto ju číta alebo čítal.
 - Knižnica sa prepína v menu účtu vpravo hore; na mobile má hľadanie celý riadok.
 - Úplný export knižnice vie zahrnúť aj e-knihy a audioknihy.
+- Pole „Témy“ v úprave knihy sa volá „Žánre a témy“, aby bolo jasné, že sem patrí žáner.
 
 - Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
 - Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.

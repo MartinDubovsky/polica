@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Highlighter from '@lucide/svelte/icons/highlighter';
 	import Lock from '@lucide/svelte/icons/lock';
 	import Pencil from '@lucide/svelte/icons/pencil';
@@ -6,6 +7,7 @@
 	import StickyNote from '@lucide/svelte/icons/sticky-note';
 	import Trash from '@lucide/svelte/icons/trash';
 	import type { Snippet } from 'svelte';
+	import { readUrl } from '#lib/files.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { kindLabel, type Attachment, type Note } from '#lib/notes.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -35,6 +37,9 @@
 	);
 	// personal notes are their owner's; shared ones need an editor
 	const editable = $derived(Boolean(note.personal) || canEdit());
+	const anchor = $derived(
+		note.anchor as { file_id: string; locator: string; color: string } | null
+	);
 	const attachments = $derived((note.attachments ?? []) as Attachment[]);
 </script>
 
@@ -55,11 +60,20 @@
 					</blockquote>
 				{:else if note.kind === 'highlight'}
 					<p class="text-body-lg whitespace-pre-line text-on-surface">
-						<mark class="rounded-sm bg-accent/45 px-0.5 text-on-surface">{note.text}</mark>
+						<mark
+							class="rounded-sm px-0.5 text-on-surface"
+							style:background="color-mix(in srgb, var(--c-mark-{anchor?.color ?? 'yellow'}) 45%,
+							transparent)"
+						>
+							{note.text}
+						</mark>
 					</p>
 				{:else}
 					<p class="text-body-md whitespace-pre-line text-on-surface">{note.text}</p>
 				{/if}
+			{/if}
+			{#if note.comment}
+				<p class="mt-1.5 text-body-md whitespace-pre-line text-on-surface">{note.comment}</p>
 			{/if}
 			{#if attachments.length}
 				<div class="mt-2 flex flex-wrap gap-2">
@@ -72,6 +86,14 @@
 				class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-body-sm text-on-surface-variant"
 			>
 				{#if note.page}<span>{m.note_page_short({ page: note.page })}</span>{/if}
+				{#if anchor}
+					<a
+						class="inline-flex items-center gap-1 text-primary-deep hover:underline"
+						href={readUrl(libraryId, anchor.file_id, anchor.locator)}
+					>
+						<BookOpen size={13} aria-hidden="true" />{m.reader_open_mark()}
+					</a>
+				{/if}
 				{#if personName}<span>{personName}</span>{/if}
 				{#if note.personal}
 					<span class="inline-flex items-center gap-1">

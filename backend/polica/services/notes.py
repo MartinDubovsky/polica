@@ -13,7 +13,7 @@ from sqlalchemy.orm import Mapper
 from polica import ocr
 from polica.config import Settings
 from polica.media import open_image
-from polica.models import EditionWork, Media, Note, Work
+from polica.models import EditionWork, Item, ItemFile, Media, Note, Work
 from polica.services import catalog, entities, libraries
 from polica.services.context import Ctx, Role
 from polica.services.entities import EntitySpec, Reference, apply_personal, count_where
@@ -53,6 +53,16 @@ class Attachment(_In):
         return self
 
 
+class Anchor(_In):
+    """The place of a highlight in an ebook: an EPUB CFI, or ``page:<n>:`` with the
+    marked areas of a PDF page."""
+
+    file_id: uuid.UUID
+    locator: Annotated[str, StringConstraints(min_length=1, max_length=4000)]
+    fraction: Fraction = 0.0
+    color: Literal["yellow", "blue", "green", "violet"] = "yellow"
+
+
 Attachments = Annotated[list[Attachment], Field(max_length=MAX_ATTACHMENTS)]
 Tags = Annotated[list[Tag], Field(max_length=MAX_TAGS)]
 
@@ -63,8 +73,10 @@ class NoteUpdate(_In):
     person_id: uuid.UUID | None = None
     kind: Kind | None = None
     text: Text | None = None
+    comment: Text | None = None
     page: Page | None = None
     attachments: Attachments | None = None
+    anchor: Anchor | None = None
     tags: Tags | None = None
     personal: bool | None = None
 
@@ -113,6 +125,16 @@ def _validate(ctx: Ctx, library_id: uuid.UUID, data: dict[str, Any], obj: Any) -
                 }
             )
         data["attachments"] = cleaned
+    if data.get("anchor") is not None:
+        file = ctx.db.get(ItemFile, uuid.UUID(str(data["anchor"]["file_id"])))
+        in_work = file is not None and ctx.db.scalar(
+            select(EditionWork.edition_id)
+            .join(Item, Item.edition_id == EditionWork.edition_id)
+            .where(Item.id == file.item_id, EditionWork.work_id == work_id)
+        )
+        if file is None or file.library_id != library_id or not in_work:
+            raise InvalidInput("referenced record not found", field="anchor", entity="file")
+        data["anchor"] = {**data["anchor"], "file_id": str(file.id)}
     if data.get("tags") is not None:
         data["tags"] = list(dict.fromkeys(data["tags"]))
     text = data.get("text", obj.text if obj else "")
@@ -145,7 +167,9 @@ NOTE: EntitySpec = entities.register(
 @event.listens_for(Note, "before_insert")
 @event.listens_for(Note, "before_update")
 def _search_key(_mapper: Mapper[Note], _conn: Any, note: Note) -> None:
-    note.search_key = fold(" ".join([note.text or "", note.page or "", *(note.tags or [])]))
+    note.search_key = fold(
+        " ".join([note.text or "", note.comment or "", note.page or "", *(note.tags or [])])
+    )
 
 
 # Notes go to the trash with their work; a person named on notes cannot be deleted.
@@ -282,6 +306,8 @@ def export_markdown(
             prefix = KIND_PREFIX.get(note.kind, "")
             body = (note.text or "").strip().splitlines() or [""]
             lines += [f"{prefix}{line}".rstrip() for line in body]
+            if note.comment:
+                lines += ["", *note.comment.strip().splitlines()]
             meta = [labels.get(note.kind, note.kind)]
             if note.page:
                 meta.append(f"{labels['page']} {note.page}")

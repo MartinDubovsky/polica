@@ -146,6 +146,9 @@ Princípy:
 | 2026-12-22 | **Súbory (M10)**: istá zhoda (ISBN, alebo rovnaký názov a autor) sa pridá sama, ostatné čaká „na kontrolu“; automatika sa dá v knižnici vypnúť. Jeden import je jedna vratná operácia v histórii. Nahráva sa po 8 MB častiach (Cloudflare povolí najviac 100 MB na požiadavku) a po výpadku pokračuje. Cesta k súboru sa neukladá do histórie, súbory sa po zmene názvu či autora samy premenujú; cudzie súbory v priečinku ostávajú nedotknuté |
 | 2026-12-22 | **Drop-in patrí jednej knižnici**, ktorú vyberie správca servera (predvolene jeho najstaršia); ostatné knižnice nahrávajú v aplikácii. Prvá knižnica má súbory priamo v `/library`, ďalšie vo vlastnom priečinku |
 | 2026-12-22 | **Čítanie súborov**: EPUB, MP3 a M4B číta vlastný kód nad štandardnou knižnicou (mutagen je GPL), PDF knižnica pypdfium2 (Apache/BSD) v oddelenom procese s limitom pamäte a času. Súbory s DRM a podozrivé archívy sa odmietnu |
+| 2026-12-22 | Čítačka: EPUB kreslí **foliate-js** (MIT), PDF **pdf.js** (Apache 2.0). Vlastné zalamovanie EPUB a kreslenie PDF by bolo na mesiace práce. Obe knižnice sa načítajú až pri otvorení knihy. Skripty v knihe blokuje CSP a kapitoly sa ešte čistia; pre knihu CSP povoľuje len `blob:` rámce, štýly a písma. WebAssembly ostáva zakázaný, pdf.js používa náhradu v JavaScripte. |
+| 2026-12-22 | Miesto v knihe patrí používateľovi a súboru, nie knižnici: ukladá sa bez histórie a bez verzie, percentá sa premietajú do otvoreného čítania. Prvý skutočný pokrok (1 %) zapíše nové čítanie, ak kniha žiadne nemá; zahodené čítanie sa znova nezapíše. |
+| 2026-12-22 | Zvýraznenie v čítačke je bežná poznámka druhu `highlight` s miestom v súbore a farbou; predvolene súkromná. Záložky sú osobné a mimo histórie. |
 
 ## 3. Architektúra a technológie
 

@@ -33,10 +33,12 @@ from polica.models.proposals import (
     OAuthCode,
     OAuthRequest,
 )
+from polica.models.reader import Bookmark, ReadingPosition
 from polica.models.reading import CalendarFeed, Loan, Reading, ReadingParticipant
 
 __all__ = [
     "Bookcase",
+    "Bookmark",
     "CalendarFeed",
     "Change",
     "ChangeSet",
@@ -66,6 +68,7 @@ __all__ = [
     "Person",
     "Reading",
     "ReadingParticipant",
+    "ReadingPosition",
     "Room",
     "SavedView",
     "Series",

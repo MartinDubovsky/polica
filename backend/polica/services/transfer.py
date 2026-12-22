@@ -41,7 +41,7 @@ from polica.config import Settings
 from polica.db import utcnow
 from polica.files.probe import FileProblem, detect
 from polica.models import Edition, Item, Library, Media, Person, Work
-from polica.services import entities, files, libraries
+from polica.services import entities, files, libraries, reader
 from polica.services.context import Ctx, Role
 from polica.services.entities import EntitySpec
 from polica.services.errors import InvalidInput
@@ -156,6 +156,8 @@ def export_library(
             if path.is_file():
                 data["file"].append({"id": str(obj.id), **files.FILE.snapshot(ctx, obj)})
                 stored.append((f"files/{obj.id}.{obj.format}", path))
+        exported = {uuid.UUID(row["id"]) for row in data["file"]}
+        data["progress"] = reader.export_rows(ctx, library_id, exported)
 
     library_media = {
         str(m.id): m for m in ctx.db.scalars(select(Media).where(Media.library_id == library_id))
@@ -342,6 +344,14 @@ def import_library(
 
         counts: dict[str, int] = {}
         for entity in ORDER:
+            if entity == "note" and "data/file.json" in zf.namelist():
+                # highlights point into files, so these come first
+                taken, missed = _import_files(ctx, settings, lib.id, zf, ids)
+                counts["file"] = taken
+                skipped_count += len(missed)
+                skipped_records += missed[: 50 - len(skipped_records)]
+                if "data/progress.json" in zf.namelist():
+                    reader.import_rows(ctx, lib.id, _json(zf, "data/progress.json"), ids)
             if entity not in tables:
                 continue
             rows = tables[entity]
@@ -363,6 +373,9 @@ def import_library(
                     for k, v in row.items()
                     if k not in ("id", "exporter") and k not in DROP_FIELDS.get(entity, ())
                 }
+                anchor = fields.get("anchor")
+                if isinstance(anchor, dict) and anchor.get("file_id") not in ids:
+                    fields["anchor"] = None  # the file was not exported
                 fields = _remap(fields, ids)
                 # a reference to something that was not exported (or an image that
                 # could not be read) is dropped rather than failing the import
@@ -382,11 +395,6 @@ def import_library(
                 new_ids.add(str(obj.id))
                 done += 1
             counts[entity] = done
-        if "data/file.json" in zf.namelist():
-            taken, missed = _import_files(ctx, settings, lib.id, zf, ids)
-            counts["file"] = taken
-            skipped_count += len(missed)
-            skipped_records += missed[: 50 - len(skipped_records)]
     return Imported(
         library=lib,
         counts=counts,
@@ -434,6 +442,7 @@ def _import_files(
         item = ctx.db.get(Item, file.item_id)
         edition = ctx.db.get(Edition, item.edition_id) if item else None
         assert edition is not None
+        ids[old] = str(file.id)
         works.setdefault(edition.works[0].work_id, {})[file.id] = staged
     for work_id, new in works.items():
         work = ctx.db.get(Work, work_id)

@@ -8,9 +8,12 @@
  * the Tailwind names (bg-surface, text-on-surface-variant, …), never raw colours.
  */
 
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, [data-theme='black'], [data-theme='black'] *));
 
-:root {
+/* sepia and black are papers of the reader; they start from the light and dark theme */
+:root,
+[data-theme='light'],
+[data-theme='sepia'] {
 	/* height of the sticky top bar; sticky table headers sit right below it */
 	--header-h: 3.5rem;
 	--c-background: #f6f9fc;
@@ -46,6 +49,12 @@
 	--c-petal: #8fb3e0;
 	--c-petal-soft: #c9dcf2;
 	--c-shadow: 44 58 82;
+	/* colours of a highlighter, drawn half transparent over the text */
+	--mark-blend: multiply;
+	--c-mark-yellow: #f5d13a;
+	--c-mark-blue: #6fb1f2;
+	--c-mark-green: #7fd08a;
+	--c-mark-violet: #b89bf0;
 	/* chart series in a fixed order (validated for colour-blind readers) */
 	--c-chart-1: #257de0;
 	--c-chart-2: #f47230;
@@ -59,7 +68,9 @@
 	color-scheme: light;
 }
 
-[data-theme='dark'] {
+[data-theme='dark'],
+[data-theme='black'] {
+	--mark-blend: normal;
 	--c-background: #111824;
 	--c-on-background: #ebf2fa;
 	--c-surface: #182232;
@@ -104,6 +115,32 @@
 	color-scheme: dark;
 }
 
+[data-theme='sepia'] {
+	--c-background: #f1e6cf;
+	--c-on-background: #45351f;
+	--c-surface: #f8f0de;
+	--c-on-surface: #45351f;
+	--c-surface-container: #ebdcbd;
+	--c-surface-container-low: #f3e8d1;
+	--c-on-surface-variant: #6a5738;
+	--c-primary-deep: #6d5024;
+	--c-primary-tint: #ecdcb8;
+	--c-on-primary-tint: #503a17;
+	--c-secondary: #e3cf9f;
+	--c-on-secondary: #45351f;
+	--c-outline: #ab9468;
+	--c-outline-variant: #e0cfab;
+	--c-shadow: 69 53 31;
+}
+
+[data-theme='black'] {
+	--c-background: #000000;
+	--c-surface: #000000;
+	--c-on-surface: #c9d3df;
+	--c-surface-container: #18202c;
+	--c-surface-container-low: #0d131c;
+}
+
 @theme inline {
 	--color-background: var(--c-background);
 	--color-on-background: var(--c-on-background);
@@ -137,6 +174,10 @@
 	--color-on-violet-container: var(--c-on-violet-container);
 	--color-petal: var(--c-petal);
 	--color-petal-soft: var(--c-petal-soft);
+	--color-mark-yellow: var(--c-mark-yellow);
+	--color-mark-blue: var(--c-mark-blue);
+	--color-mark-green: var(--c-mark-green);
+	--color-mark-violet: var(--c-mark-violet);
 	--color-chart-1: var(--c-chart-1);
 	--color-chart-2: var(--c-chart-2);
 	--color-chart-3: var(--c-chart-3);
@@ -242,6 +283,9 @@
 	html {
 		/* the scrollbar never changes the width of the page when it appears */
 		scrollbar-gutter: stable;
+		&:has(.reader) {
+			scrollbar-gutter: auto;
+		}
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
 		/* no double-tap zoom; the app does not zoom on phones (see app.html) */
@@ -357,6 +401,35 @@
 
 @utility menu-item {
 	@apply flex cursor-pointer items-center gap-2 rounded-inset px-3 py-2 text-body-md text-on-surface outline-none data-disabled:cursor-default data-disabled:opacity-50 data-highlighted:bg-surface-container-low;
+}
+
+/* A PDF in the reader: pdf.js draws into .pdf-scroll, marks lie over the page. */
+.pdf-scroll {
+	position: absolute;
+	inset: 0;
+	overflow: auto;
+	background: var(--c-surface-container-low);
+}
+.pdf-scroll .pdfViewer .page {
+	margin-bottom: 8px;
+}
+.pdf-marks {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	mix-blend-mode: var(--mark-blend);
+	z-index: 1;
+}
+.pdf-marks > div {
+	position: absolute;
+	opacity: 0.45;
+}
+[data-theme='dark'] .pdf-scroll canvas,
+[data-theme='black'] .pdf-scroll canvas {
+	filter: invert(0.88) hue-rotate(180deg);
+}
+[data-theme='sepia'] .pdf-scroll canvas {
+	filter: sepia(0.45) brightness(0.96);
 }
 
 /* Page changes (AppShell): the old page fades out, the new one rises in. */

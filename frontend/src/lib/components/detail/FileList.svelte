@@ -1,7 +1,8 @@
 <script lang="ts">
+	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Download from '@lucide/svelte/icons/download';
 	import Trash from '@lucide/svelte/icons/trash';
-	import { duration, fileUrl, isAudio, type BookFile } from '#lib/files.ts';
+	import { duration, fileUrl, isAudio, readUrl, type BookFile } from '#lib/files.ts';
 	import { formatBytes } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -36,6 +37,16 @@
 						: formatBytes(f.size_bytes)}
 				</span>
 				<span class="flex shrink-0">
+					{#if !isAudio(f)}
+						<a
+							class="btn-icon text-primary-deep"
+							href={readUrl(libraryId, f.id)}
+							aria-label="{m.reader_read()}: {f.title ?? f.original_name ?? ''}"
+							title={m.reader_read()}
+						>
+							<BookOpen size={18} />
+						</a>
+					{/if}
 					<a
 						class="btn-icon"
 						href={fileUrl(libraryId, f.id)}

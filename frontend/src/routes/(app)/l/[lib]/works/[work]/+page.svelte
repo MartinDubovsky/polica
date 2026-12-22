@@ -69,7 +69,7 @@
 		ownershipLabel,
 		workRoleLabel
 	} from '#lib/i18n.ts';
-	import { duration } from '#lib/files.ts';
+	import { duration, isAudio, readUrl } from '#lib/files.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { changeListWorks, getLists, type WorkList } from '#lib/lists.ts';
 	import Modal from '#lib/components/Modal.svelte';
@@ -403,6 +403,22 @@
 	}
 	const copies = $derived(d.items.length);
 
+	// ---- reading in the app: the file opened last, else the EPUB before the PDF
+	const placeOf = (id: string) => d.positions.find((p) => p.file_id === id);
+	const progressOf = (id: string) => {
+		const p = placeOf(id);
+		return p ? `${Math.round(p.fraction * 100)} %` : null;
+	};
+	const ebook = $derived(
+		d.files
+			.filter((f) => !isAudio(f))
+			.sort(
+				(a, b) =>
+					(placeOf(b.id)?.updated_at ?? '').localeCompare(placeOf(a.id)?.updated_at ?? '') ||
+					(a.format ?? '').localeCompare(b.format ?? '')
+			)[0]
+	);
+
 	// ---- previous / next book in the list the book was opened from
 	let around = $state<Neighbours | null>(null);
 	const bookHref = (id: string) =>
@@ -706,6 +722,14 @@
 			</div>
 
 			<div class="chip-row mt-3">
+				{#if ebook}
+					<a class="btn-primary shrink-0 rounded-full px-5" href={readUrl(lib.id, ebook.id)}>
+						<BookOpen size={18} aria-hidden="true" />
+						{progressOf(ebook.id)
+							? m.reader_continue({ percent: progressOf(ebook.id)! })
+							: m.reader_read()}
+					</a>
+				{/if}
 				{#if me}
 					<button
 						class="chip min-h-10 px-4"

@@ -16,7 +16,7 @@ self-hosted home library manager. Read this file fully before any change.
   the print view, automatic backups, notifications and email, full library
   export/import and CSV import. M9 (polish towards 1.0) is in progress: wide
   layouts, multi-select, table columns, covers from photos, barcode scanning
-  on iPhone. Milestones M10 (files), M11 (reader) and M12 (player) are done before
+  on iPhone. Milestones M10 (files, done), M11 (reader, done) and M12 (player) come before
   the rest of M9 (owner's decision). The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
@@ -164,6 +164,7 @@ backend/            Python package `polica` (FastAPI)
     oauth.py        OAuth clients, consent, grants and tokens for MCP
     photos.py       shelf photos: upload, straighten, shelf strips, bookcase view
     notes.py        notes, quotes, highlights (personal or shared), Markdown export
+    reader.py       place in a file (per user, no history), bookmarks, progress mirrored into readings
     notifications.py what needs a user's attention; the daily email digest (mail_texts.py)
     stats.py        statistics of the library and of its readers (same filter tree)
     export.py       rows for the CSV export and the print view of filtered works
@@ -191,6 +192,8 @@ docs/design/        design system and screen mock-ups from Google Stitch
 frontend/           SvelteKit SPA (adapter-static), served by the backend
   src/lib/          API client, state, i18n helpers, components (`#lib/...`)
     barcode.ts      ISBN barcode reader (native BarcodeDetector or ZXing in JS)
+  src/lib/reader/   reading in the app: `Engine` (engine.ts) over foliate-js (EPUB) and pdf.js (PDF), looks
+  src/routes/read/  the full-screen reader, outside the app shell
   src/routes/       pages; `(app)/l/[lib]/...` are the library screens
   messages/         translations sk/en/de/es (Paraglide)
   e2e/              Playwright tests against the real backend

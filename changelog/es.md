@@ -70,6 +70,9 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Una carpeta en el servidor: los archivos que copies en ella (también una exportación de Calibre o un audiolibro repartido en CD) pasan solos a la biblioteca.
 - Los archivos se guardan en carpetas legibles por autor y título, con la portada y un archivo metadata.json; la plantilla de nombres se puede cambiar en los ajustes de la biblioteca.
 - Archivos en la página del libro: descargar, añadir otro formato y papelera. Solo el propietario o un gestor puede eliminarlos definitivamente.
+- Lee los libros en la propia Polica: abre un EPUB o un PDF con **Leer** en la página del libro. Pasa página tocando, deslizando o con las flechas, busca en el libro, muévete por el índice y elige el papel (blanco, sepia, oscuro, negro), el tamaño, la letra, el interlineado y los márgenes.
+- Polica recuerda dónde te quedaste, para cada persona y en todos los dispositivos. Los libros empezados están también arriba en la página Lectura. Cuando empiezas un libro sin lecturas, se registra como empezado (se puede deshacer) y al final te ofrece terminarlo con una valoración.
+- En el lector puedes subrayar en cuatro colores, añadir tu comentario y poner marcadores. Los subrayados están entre las notas del libro y «Abrir en el libro» te devuelve al lugar exacto.
 
 ### Mejorado
 - La página del libro tiene pestañas: Resumen, Lecturas, Notas y Ediciones y ejemplares (la pestaña queda en la dirección). Con las flechas o las teclas ← → pasas al libro anterior y al siguiente en el orden en que lo abriste desde la biblioteca, y el resumen muestra más libros de la serie y del autor.
@@ -78,6 +81,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - La página del libro muestra enseguida dónde está, a quién se ha prestado y quién lo lee o lo ha leído.
 - La biblioteca se cambia en el menú de la cuenta, arriba a la derecha; en el móvil la búsqueda ocupa toda la fila.
 - La exportación completa de la biblioteca puede incluir libros electrónicos y audiolibros.
+- El campo «Temas» al editar un libro se llama ahora «Géneros y temas», para que quede claro que ahí va el género.
 
 - En monitores grandes, la biblioteca, las listas, los deseos, los préstamos y las notas ocupan todo el ancho; en pantallas muy anchas las notas de un libro tienen su propia columna.
 - Las páginas ya no saltan al cargar: el número de libros y los filtros tienen su sitio reservado, unos marcadores muestran dónde aparecerán los libros y la barra de desplazamiento no cambia el ancho.

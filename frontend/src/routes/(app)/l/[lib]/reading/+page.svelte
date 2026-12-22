@@ -11,6 +11,7 @@
 	import CalendarFeed from '#lib/components/CalendarFeed.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import FilterRows from '#lib/components/FilterRows.svelte';
+	import InProgress from '#lib/components/InProgress.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -228,6 +229,7 @@
 		</button>
 		<CalendarFeed libraryId={lib.id} />
 	</PageHead>
+	<InProgress libraryId={lib.id} books={data.books} />
 
 	<div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 md:mb-3">
 		<Segmented

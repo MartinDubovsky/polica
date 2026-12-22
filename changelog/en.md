@@ -70,6 +70,9 @@ Versions are named by their release date (YYYY.MM.DD).
 - A folder on the server: files you copy there (also a Calibre export or an audiobook split into CDs) move into the library by themselves.
 - Files on the disk have readable folders by author and title, with the cover and a metadata.json file; the naming template can be changed in the library settings.
 - Files on the page of a book: download, add another format, trash. Only the owner or a manager can delete them for good.
+- Read books right in Polica: open an EPUB or a PDF with **Read** on the book page. Turn pages by tapping, swiping or with the arrow keys, search the book, move through its contents and choose the paper (white, sepia, dark, black), text size, font, line spacing and margins.
+- Polica remembers where you stopped, for each person and across devices. Books in progress are also at the top of the Reading page. When you start a book you have no reading of, it is recorded as being read (you can undo it), and at the end you are offered to finish it with a rating.
+- In the reader you can highlight text in four colours, add your own comment and set bookmarks. Highlights are among the notes of the book, and “Open in the book” takes you back to the exact place.
 
 ### Improved
 - The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.
@@ -78,6 +81,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - The book page shows at once where the book stands, who has borrowed it and who is reading or has read it.
 - Switch libraries in the account menu at the top right; search gets the full row on a phone.
 - The full library export can include ebooks and audiobooks.
+- The “Subjects” field when editing a book is now called “Genres and subjects”, so it is clear that the genre goes there.
 
 - On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
 - Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.

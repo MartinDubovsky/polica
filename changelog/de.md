@@ -70,6 +70,9 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Ein Ordner auf dem Server: Dateien, die du hineinkopierst (auch ein Calibre-Export oder ein Hörbuch auf mehreren CDs), wandern von selbst in die Bibliothek.
 - Dateien liegen in lesbaren Ordnern nach Autor und Titel, mit Cover und einer metadata.json; die Namensvorlage lässt sich in den Bibliothekseinstellungen ändern.
 - Dateien auf der Buchseite: herunterladen, weiteres Format hinzufügen, Papierkorb. Endgültig löschen können nur Besitzer und Verwalter.
+- Bücher direkt in Polica lesen: Ein EPUB oder PDF öffnest du mit **Lesen** auf der Buchseite. Du blätterst durch Tippen, Wischen oder mit den Pfeiltasten, suchst im Buch, springst über das Inhaltsverzeichnis und wählst Papier (weiß, sepia, dunkel, schwarz), Schriftgröße, Schrift, Zeilenabstand und Ränder.
+- Polica merkt sich, wo du aufgehört hast, für jede Person und auf allen Geräten. Angefangene Bücher stehen auch oben auf der Seite Lesen. Beginnst du ein Buch, zu dem es noch keinen Eintrag gibt, wird es als angefangen eingetragen (lässt sich rückgängig machen), und am Ende kannst du es mit einer Bewertung abschließen.
+- Im Leser kannst du Text in vier Farben markieren, eine eigene Notiz dazu schreiben und Lesezeichen setzen. Markierungen stehen bei den Notizen zum Buch, und „Im Buch öffnen“ führt zur genauen Stelle zurück.
 
 ### Verbessert
 - Die Buchseite hat Reiter: Übersicht, Lesungen, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
@@ -78,6 +81,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Die Buchseite zeigt sofort, wo das Buch steht, an wen es verliehen ist und wer es liest oder gelesen hat.
 - Die Bibliothek wechselst du im Kontomenü oben rechts; die Suche hat auf dem Handy die ganze Zeile.
 - Der vollständige Export der Bibliothek kann auch E-Books und Hörbücher enthalten.
+- Das Feld „Themen“ beim Bearbeiten eines Buchs heißt jetzt „Genres und Themen“, damit klar ist, dass das Genre dorthin gehört.
 
 - Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
 - Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.

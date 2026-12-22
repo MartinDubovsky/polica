@@ -52,6 +52,7 @@
 
 	let kind = $state<NoteKind>('quote');
 	let text = $state('');
+	let comment = $state('');
 	let page = $state('');
 	let personId = $state('');
 	let editionId = $state('');
@@ -74,6 +75,7 @@
 		const n = note;
 		kind = (n?.kind as NoteKind) ?? 'quote';
 		text = n?.text ?? '';
+		comment = n?.comment ?? '';
 		page = n?.page ?? '';
 		personId = n?.person_id ?? (n ? '' : (defaultPerson ?? ''));
 		editionId = n?.edition_id ?? '';
@@ -129,6 +131,7 @@
 		const body = {
 			kind,
 			text: text.trim(),
+			comment: kind === 'note' ? null : comment.trim() || null,
 			page: page.trim() || null,
 			person_id: personId || null,
 			edition_id: editionId || null,
@@ -264,6 +267,12 @@
 				maxlength="20000"
 				bind:value={text}></textarea>
 		</label>
+		{#if kind !== 'note'}
+			<label class="flex flex-col gap-1.5">
+				<span class="text-label-lg">{m.reader_comment()}</span>
+				<textarea class="input min-h-16" maxlength="20000" bind:value={comment}></textarea>
+			</label>
+		{/if}
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<label class="flex flex-col gap-1.5">

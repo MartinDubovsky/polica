@@ -7,5 +7,6 @@ playwright-report/
 src/lib/paraglide/
 src/lib/api/openapi.json
 src/lib/api/schema.d.ts
+static/pdfjs/
 project.inlang/cache/
 project.inlang/.gitignore

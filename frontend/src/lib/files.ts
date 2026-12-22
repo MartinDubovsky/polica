@@ -13,6 +13,10 @@ const KNOWN = /\.(epub|pdf|mp3|m4b|m4a)$/i;
 export const fileUrl = (libraryId: string, id: string) =>
 	`/api/v1/libraries/${libraryId}/files/${id}/content`;
 
+/** The page that reads or plays a file. */
+export const readUrl = (libraryId: string, id: string, at?: string) =>
+	`/read/${libraryId}/${id}${at ? `?at=${encodeURIComponent(at)}` : ''}`;
+
 export const isAudio = (f: { format?: string | null }) => f.format === 'mp3' || f.format === 'm4b';
 
 /** 3:05, 1:02:09 */

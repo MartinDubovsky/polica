@@ -141,3 +141,26 @@ def test_edition_columns_down_keep_items(tmp_path: Path) -> None:
     c = sqlite3.connect(s.database_path)
     assert c.execute("SELECT community_rating FROM editions").fetchone()[0] is None
     c.close()
+
+
+def test_note_anchors_down_keep_notes(tmp_path: Path) -> None:
+    s = _settings(tmp_path)
+    migrate.upgrade(s)
+    lib, work, note = (uuid.uuid4().hex for _ in range(3))
+    c = sqlite3.connect(s.database_path)
+    _insert(c, "libraries", id=lib, name="Knižnica")
+    _insert(c, "works", id=work, library_id=lib, title="Kniha", title_key="kniha", version=1)
+    _insert(
+        c, "notes", id=note, library_id=lib, work_id=work, text="Veta", version=1,
+        comment="Moje", anchor='{"locator": "x"}',
+    )  # fmt: skip
+    c.commit()
+    c.close()
+    migrate.downgrade(s, "ec43ec17c230")
+    c = sqlite3.connect(s.database_path)
+    assert c.execute("SELECT text FROM notes").fetchall() == [("Veta",)]
+    c.close()
+    migrate.upgrade(s)
+    c = sqlite3.connect(s.database_path)
+    assert c.execute("SELECT text, anchor FROM notes").fetchall() == [("Veta", None)]
+    c.close()

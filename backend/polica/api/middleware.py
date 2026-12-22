@@ -17,18 +17,20 @@ log = logging.getLogger("polica.request")
 
 # Svelte transitions set inline styles, hence 'unsafe-inline' for styles only.
 # Scripts are strictly same-origin. blob: is needed for camera snapshots and
-# previews.
+# previews, and by the reader: a chapter of an ebook is a blob: page in a sandboxed
+# frame, with its styles, fonts and images as blobs. Such a page inherits this
+# policy, so scripts in a book never run and nothing is loaded from elsewhere.
 CSP = "; ".join(
     [
         "default-src 'self'",
         "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' blob:",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",
-        "font-src 'self'",
+        "font-src 'self' data: blob:",
         "connect-src 'self'",
         "worker-src 'self' blob:",
-        "frame-src 'self'",
+        "frame-src 'self' blob:",
         "frame-ancestors 'none'",
         "base-uri 'self'",
         "form-action 'self'",

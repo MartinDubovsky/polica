@@ -3,7 +3,7 @@
 import json
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -22,6 +22,7 @@ from polica.services import (
     libraries,
     notes,
     organize,
+    reader,
     reading,
 )
 from polica.services.catalog import Audience, Format
@@ -100,6 +101,14 @@ class ListRef(_Out):
     personal: bool
 
 
+class FilePosition(_Out):
+    """How far the signed-in user is in a file."""
+
+    file_id: uuid.UUID
+    fraction: float
+    updated_at: datetime
+
+
 class WorkDetail(BaseModel):
     work: WorkOut  # type: ignore[valid-type]
     series: SeriesOut | None  # type: ignore[valid-type]
@@ -112,6 +121,7 @@ class WorkDetail(BaseModel):
     loans: list[LoanOut]  # type: ignore[valid-type]
     notes: list[NoteOut]  # type: ignore[valid-type]
     files: list[FileOut]  # type: ignore[valid-type]
+    positions: list[FilePosition]
 
 
 class ShelfNode(_Out):
@@ -418,6 +428,10 @@ def work_detail(library_id: uuid.UUID, work_id: uuid.UUID, ctx: CtxDep) -> Any:
         files=[
             to_out(FileOut, files.FILE, ctx, f)
             for f in files.files_of_work(ctx, library_id, work_id)
+        ],
+        positions=[
+            FilePosition.model_validate(p)
+            for p in reader.positions_of_work(ctx, library_id, work_id)
         ],
     )
 
