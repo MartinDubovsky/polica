@@ -18,6 +18,7 @@ from polica.api.deps import CtxDep
 from polica.services import (  # noqa: F401 (specs)
     catalog,
     entities,
+    files,
     libraries,
     notes,
     organize,
@@ -43,7 +44,10 @@ COLLECTIONS = {
     "loan": "loans",
     "shelf_photo": "shelf-photos",
     "note": "notes",
+    "file": "files",
 }
+# Created only by the app itself (a file needs its contents first).
+NOT_CREATED = {"file"}
 
 
 class Meta(BaseModel):
@@ -112,11 +116,13 @@ def build_router(spec: EntitySpec, collection: str) -> APIRouter:
         obj = entities.load(ctx, spec, library_id, entity_id, include_deleted=True)
         return to_out(Out, spec, ctx, obj)
 
-    @router.post("", response_model=Out, status_code=201, name=f"create_{spec.name}")
-    def create(library_id: uuid.UUID, body: Create, ctx: CtxDep) -> Any:  # type: ignore[valid-type]
-        data = body.model_dump(exclude_unset=True)  # type: ignore[attr-defined]
-        obj = entities.create(ctx, spec, library_id, data)
-        return to_out(Out, spec, ctx, obj)
+    if spec.name not in NOT_CREATED:
+
+        @router.post("", response_model=Out, status_code=201, name=f"create_{spec.name}")
+        def create(library_id: uuid.UUID, body: Create, ctx: CtxDep) -> Any:  # type: ignore[valid-type]
+            data = body.model_dump(exclude_unset=True)  # type: ignore[attr-defined]
+            obj = entities.create(ctx, spec, library_id, data)
+            return to_out(Out, spec, ctx, obj)
 
     @router.patch("/{entity_id}", response_model=Out, name=f"update_{spec.name}")
     def update(library_id: uuid.UUID, entity_id: uuid.UUID, body: Patch, ctx: CtxDep) -> Any:

@@ -25,6 +25,7 @@ from polica.api import (
     entities,
     errors,
     export,
+    files,
     libraries,
     middleware,
     notes,
@@ -41,6 +42,7 @@ from polica.api.deps import AppState
 from polica.api.errors import error_body
 from polica.config import Settings, get_settings
 from polica.db import Database
+from polica.filejobs import FileWorker
 from polica.logging_setup import setup_logging
 from polica.metadata.service import MetadataService
 from polica.secret_box import SecretBox
@@ -81,6 +83,8 @@ def create_app(
         make_metadata=make_metadata,
     )
 
+    state.files = FileWorker(settings, database, lambda: state.metadata)
+
     mcp_sessions: list[AbstractAsyncContextManager[None]] = []
 
     @asynccontextmanager
@@ -90,6 +94,8 @@ def create_app(
             for running in mcp_sessions:
                 await stack.enter_async_context(running)
             tasks: list[asyncio.Task[None]] = []
+            assert state.files is not None
+            tasks.append(asyncio.create_task(state.files.loop(), name="files"))
             if settings.backup_enabled:
                 on_failure = functools.partial(jobs.backup_failed, settings, state.database)
                 tasks.append(
@@ -133,6 +139,7 @@ def create_app(
     api.include_router(reading.router)
     api.include_router(photos.router)  # before the generic /shelf-photos routes
     api.include_router(notes.router)  # before the generic /notes routes
+    api.include_router(files.router)  # before the generic /files routes
     api.include_router(proposals.router)
     api.include_router(stats.router)
     api.include_router(export.router)

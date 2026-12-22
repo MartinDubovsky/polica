@@ -13,7 +13,17 @@ from polica.api.deps import CtxDep
 from polica.api.entities import out_model, to_out
 from polica.models import Creator, Series
 from polica.services import browse as svc
-from polica.services import bulk, catalog, export, filters, libraries, notes, organize, reading
+from polica.services import (
+    bulk,
+    catalog,
+    export,
+    files,
+    filters,
+    libraries,
+    notes,
+    organize,
+    reading,
+)
 from polica.services.catalog import Audience, Format
 from polica.services.context import Role
 from polica.services.errors import InvalidInput
@@ -25,6 +35,7 @@ WorkOut = out_model(catalog.WORK)
 ReadingOut = out_model(reading.READING)
 LoanOut = out_model(reading.LOAN)
 NoteOut = out_model(notes.NOTE)
+FileOut = out_model(files.FILE)
 EditionOut = out_model(catalog.EDITION)
 ItemOut = out_model(catalog.ITEM)
 CreatorOut = out_model(catalog.CREATOR)
@@ -100,6 +111,7 @@ class WorkDetail(BaseModel):
     readings: list[ReadingOut]  # type: ignore[valid-type]
     loans: list[LoanOut]  # type: ignore[valid-type]
     notes: list[NoteOut]  # type: ignore[valid-type]
+    files: list[FileOut]  # type: ignore[valid-type]
 
 
 class ShelfNode(_Out):
@@ -402,6 +414,10 @@ def work_detail(library_id: uuid.UUID, work_id: uuid.UUID, ctx: CtxDep) -> Any:
         notes=[
             to_out(NoteOut, notes.NOTE, ctx, n)
             for n in notes.list_notes(ctx, library_id, work_id=work_id, limit=500).notes
+        ],
+        files=[
+            to_out(FileOut, files.FILE, ctx, f)
+            for f in files.files_of_work(ctx, library_id, work_id)
         ],
     )
 

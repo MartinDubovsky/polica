@@ -31,13 +31,16 @@ csv_imports = APIRouter(prefix="/libraries/{library_id}/import/csv", tags=["expo
     response_class=FileResponse,
     responses={200: {"content": {"application/zip": {}}}},
 )
-def export_library(library_id: uuid.UUID, ctx: CtxDep, state: State) -> FileResponse:
-    """Everything in the library the caller can see, with images, as one ZIP."""
+def export_library(
+    library_id: uuid.UUID, ctx: CtxDep, state: State, files: bool = False
+) -> FileResponse:
+    """Everything in the library the caller can see, with images, as one ZIP;
+    ``files`` adds the ebook and audiobook files (the ZIP can be very large)."""
     fd, name = tempfile.mkstemp(dir=state.settings.data_dir, prefix=".export-", suffix=".zip")
     path = Path(name)
     try:
         with os.fdopen(fd, "wb") as f:
-            transfer.export_library(ctx, state.settings, library_id, f)
+            transfer.export_library(ctx, state.settings, library_id, f, include_files=files)
     except BaseException:
         path.unlink(missing_ok=True)
         raise

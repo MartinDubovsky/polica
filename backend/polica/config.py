@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     # Import of a library export (an upload through Cloudflare is limited to 100 MB)
     import_max_mb: int = Field(default=2048, ge=1, le=65536)
 
+    # Ebook and audiobook files: the largest upload, and how often /dropin is checked
+    file_max_mb: int = Field(default=4096, ge=1, le=65536)
+    dropin_enabled: bool = True
+    dropin_seconds: int = Field(default=30, ge=5, le=3600)
+
     # Time zone for schedules (IANA name, e.g. Europe/Bratislava)
     timezone: str = "UTC"
 

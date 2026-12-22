@@ -18,6 +18,7 @@ from polica.models.catalog import (
     WorkContributor,
     WorkSubject,
 )
+from polica.models.files import FileImport, FileSettings, ItemFile
 from polica.models.history import HistoryEntry
 from polica.models.instance import InstanceSetting
 from polica.models.library import Library, Membership, Person
@@ -43,10 +44,13 @@ __all__ = [
     "Edition",
     "EditionContributor",
     "EditionWork",
+    "FileImport",
+    "FileSettings",
     "HistoryEntry",
     "InstanceSetting",
     "Invite",
     "Item",
+    "ItemFile",
     "Library",
     "ListEntry",
     "Loan",

@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from polica.config import Settings
 from polica.db import Database
+from polica.filejobs import FileWorker
 from polica.metadata.service import MetadataService
 from polica.models import User, UserSession
 from polica.secret_box import SecretBox
@@ -35,6 +36,7 @@ class AppState:
     box: SecretBox | None = None
     # builds the catalogue service from the settings in force (environment + UI)
     make_metadata: Callable[[Settings], MetadataService] | None = None
+    files: FileWorker | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
     def reload_metadata(self, db: Session) -> None:

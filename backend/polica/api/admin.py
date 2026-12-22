@@ -1,5 +1,7 @@
 """Instance administration: backups, email, integrations. Only the instance administrator."""
 
+import os
+import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -8,11 +10,11 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from polica import backups, mailer
+from polica import backups, filejobs, mailer
 from polica.api.deps import CtxDep, RequiredAuth, State
 from polica.db import utcnow
 from polica.secret_box import SecretBox
-from polica.services import integrations, mail_texts
+from polica.services import integrations, libraries, mail_texts
 from polica.services.errors import Conflict, Forbidden, NotFound
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -261,3 +263,65 @@ def check_integration(
     effective = integrations.effective(state.settings, ctx.db, _box(state))
     result = integrations.check(ctx, provider, effective, state.metadata.http)
     return IntegrationCheckOut(ok=result.ok, found=result.found, error=result.error)
+
+
+# ---------------------------------------------------------------- drop-in folder
+
+
+class DropinLibraryOut(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class DropinOut(BaseModel):
+    enabled: bool
+    directory: str
+    available: bool
+    """The folder exists (is mounted)."""
+    writable: bool
+    library_available: bool
+    checked_at: datetime | None
+    waiting: int
+    """Files still being copied."""
+    skipped: list[str]
+    """Files of formats that are not supported; they stay where they are."""
+    library_id: uuid.UUID | None
+    libraries: list[DropinLibraryOut]
+    """Libraries the administrator can choose from (those they are a member of)."""
+
+
+class DropinIn(BaseModel):
+    library_id: uuid.UUID
+
+
+def _dropin(ctx: CtxDep, state: State) -> DropinOut:
+    status = state.files.status if state.files else filejobs.DropinStatus()
+    target = filejobs.dropin_library(ctx.db)
+    root = state.settings.library_dir
+    return DropinOut(
+        enabled=state.settings.dropin_enabled,
+        directory=str(state.settings.dropin_dir),
+        available=state.settings.dropin_dir.is_dir(),
+        writable=os.access(state.settings.dropin_dir, os.W_OK),
+        library_available=root.is_dir() and os.access(root, os.W_OK),
+        checked_at=status.checked_at,
+        waiting=status.waiting,
+        skipped=status.skipped,
+        library_id=target.id if target else None,
+        libraries=[
+            DropinLibraryOut(id=lib.id, name=lib.name)
+            for lib, _ in libraries.list_my_libraries(ctx)
+        ],
+    )
+
+
+@router.get("/dropin", response_model=DropinOut)
+def dropin(_: Admin, ctx: CtxDep, state: State) -> DropinOut:
+    return _dropin(ctx, state)
+
+
+@router.put("/dropin", response_model=DropinOut)
+def set_dropin(body: DropinIn, _: Admin, ctx: CtxDep, state: State) -> DropinOut:
+    """Which library files from the drop-in folder go to."""
+    filejobs.set_dropin_library(ctx, body.library_id)
+    return _dropin(ctx, state)

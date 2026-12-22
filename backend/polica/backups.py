@@ -51,7 +51,18 @@ _ZIP_NAME = re.compile(r"^polica-(\d{8}T\d{6}Z)-(auto|manual)\.zip$")
 _DB_NAME = re.compile(r"^polica-(pre-migration)-(\d{8}T\d{6}Z)\.db$")
 _STAMP = "%Y%m%dT%H%M%SZ"
 # Already compressed: storing them again with deflate only costs time.
-_STORED_SUFFIXES = {".webp", ".jpg", ".jpeg", ".png", ".gif", ".epub", ".mp3", ".m4a", ".m4b"}
+_STORED_SUFFIXES = {
+    ".webp",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".gif",
+    ".epub",
+    ".pdf",
+    ".mp3",
+    ".m4a",
+    ".m4b",
+}
 
 _lock = threading.Lock()
 
@@ -172,7 +183,12 @@ def _create(settings: Settings, kind: Literal["auto", "manual"]) -> Backup:
             source.backup(copy)
         files = list(_files(settings.media_dir, "media"))
         if settings.backup_include_library:
-            files += list(_files(settings.library_dir, "library"))
+            # not the files still waiting to be taken in
+            files += [
+                (path, name)
+                for path, name in _files(settings.library_dir, "library")
+                if not name.startswith("library/.")
+            ]
         manifest = {
             "format": FORMAT,
             "app": "polica",

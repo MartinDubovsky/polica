@@ -7,6 +7,7 @@ The export is a ZIP that stays readable without Polica:
     data/media.json      images: id, kind, original source
     csv/<entity>.csv     the same records as tables (nested values as JSON)
     media/<id>.webp      the images
+    files/<id>.<format>  ebook and audiobook files, only when asked for
 
 Exported are the shared records and the exporter's own personal ones (lists,
 views, notes); other members' personal records, history, proposals, members
@@ -22,8 +23,10 @@ extraction to disk.
 """
 
 import csv
+import hashlib
 import io
 import json
+import shutil
 import uuid
 import zipfile
 from collections.abc import Callable, Iterator
@@ -36,8 +39,9 @@ from sqlalchemy import select
 from polica import media as media_store
 from polica.config import Settings
 from polica.db import utcnow
-from polica.models import Library, Media, Person
-from polica.services import entities, libraries
+from polica.files.probe import FileProblem, detect
+from polica.models import Edition, Item, Library, Media, Person, Work
+from polica.services import entities, files, libraries
 from polica.services.context import Ctx, Role
 from polica.services.entities import EntitySpec
 from polica.services.errors import InvalidInput
@@ -122,7 +126,14 @@ def _csv(rows: list[dict[str, Any]]) -> bytes:
     return ("﻿" + out.getvalue()).encode("utf-8")
 
 
-def export_library(ctx: Ctx, settings: Settings, library_id: uuid.UUID, target: IO[bytes]) -> None:
+def export_library(
+    ctx: Ctx,
+    settings: Settings,
+    library_id: uuid.UUID,
+    target: IO[bytes],
+    *,
+    include_files: bool = False,
+) -> None:
     """Write the export ZIP of a library to ``target``."""
     ctx.require(library_id, Role.viewer)
     lib = ctx.db.get(Library, library_id)
@@ -137,6 +148,14 @@ def export_library(ctx: Ctx, settings: Settings, library_id: uuid.UUID, target: 
                 row["exporter"] = True
             rows.append(row)
         data[name] = rows
+    stored: list[tuple[str, Path]] = []
+    if include_files:
+        data["file"] = []
+        for obj in _records(ctx, files.FILE, library_id):
+            path = files.stored_path(settings, obj)
+            if path.is_file():
+                data["file"].append({"id": str(obj.id), **files.FILE.snapshot(ctx, obj)})
+                stored.append((f"files/{obj.id}.{obj.format}", path))
 
     library_media = {
         str(m.id): m for m in ctx.db.scalars(select(Media).where(Media.library_id == library_id))
@@ -166,6 +185,8 @@ def export_library(ctx: Ctx, settings: Settings, library_id: uuid.UUID, target: 
             path = media_store.media_path(settings, library_media[media_id], "full")
             if path.is_file():
                 zf.write(path, f"media/{media_id}.webp", zipfile.ZIP_STORED)
+        for arcname, path in stored:
+            zf.write(path, arcname, zipfile.ZIP_STORED)
 
 
 # --- import --------------------------------------------------------------------------
@@ -361,6 +382,11 @@ def import_library(
                 new_ids.add(str(obj.id))
                 done += 1
             counts[entity] = done
+        if "data/file.json" in zf.namelist():
+            taken, missed = _import_files(ctx, settings, lib.id, zf, ids)
+            counts["file"] = taken
+            skipped_count += len(missed)
+            skipped_records += missed[: 50 - len(skipped_records)]
     return Imported(
         library=lib,
         counts=counts,
@@ -368,6 +394,69 @@ def import_library(
         skipped=skipped_records,
         skipped_count=skipped_count,
     )
+
+
+def _import_files(
+    ctx: Ctx, settings: Settings, library_id: uuid.UUID, zf: zipfile.ZipFile, ids: dict[str, str]
+) -> tuple[int, list[str]]:
+    """Ebook and audiobook files of an export: unpacked one by one under names of our
+    own, checked against their size and hash, then put into the library."""
+    rows = _json(zf, "data/file.json")
+    if not isinstance(rows, list):
+        raise InvalidInput("the file is not a Polica export", code="import_invalid")
+    root = files.library_root(settings)
+    folder = root / files.INCOMING / str(library_id)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def clean() -> None:
+        shutil.rmtree(folder, ignore_errors=True)
+
+    files.after_commit(ctx.db, clean)
+    files.after_rollback(ctx.db, clean)
+    works: dict[uuid.UUID, dict[uuid.UUID, Path]] = {}
+    missed: list[str] = []
+    for row in rows:
+        if not isinstance(row, dict) or not _is_uuid(row.get("id")):
+            raise InvalidInput("the file is not a Polica export", code="import_invalid")
+        old = row["id"]
+        fields = {k: v for k, v in row.items() if k != "id"}
+        fields["item_id"] = ids.get(str(row.get("item_id")))
+        staged = folder / old
+        try:
+            _unpack(zf, f"files/{old}.{row.get('format')}", staged, row)
+            if detect(staged) != row.get("format"):
+                raise InvalidInput("unexpected format")
+            with ctx.db.begin_nested():
+                file = entities.create(ctx, files.FILE, library_id, fields)
+        except (InvalidInput, FileProblem) as e:
+            missed.append(f"file {old}: {e}")
+            continue
+        item = ctx.db.get(Item, file.item_id)
+        edition = ctx.db.get(Edition, item.edition_id) if item else None
+        assert edition is not None
+        works.setdefault(edition.works[0].work_id, {})[file.id] = staged
+    for work_id, new in works.items():
+        work = ctx.db.get(Work, work_id)
+        assert work is not None
+        files.place(ctx, settings, work, new)
+    return sum(len(w) for w in works.values()), missed
+
+
+def _unpack(zf: zipfile.ZipFile, name: str, target: Path, row: dict[str, Any]) -> None:
+    size = row.get("size_bytes")
+    info = zf.NameToInfo.get(name)
+    if info is None or not isinstance(size, int) or info.file_size != size:
+        raise InvalidInput("missing or incomplete file")
+    digest, written = hashlib.sha256(), 0
+    with zf.open(info) as source, target.open("wb") as out:
+        while chunk := source.read(1 << 20):
+            written += len(chunk)
+            if written > size:
+                raise InvalidInput("a file in the export is too large")
+            digest.update(chunk)
+            out.write(chunk)
+    if digest.hexdigest() != row.get("sha256"):
+        raise InvalidInput("damaged file")
 
 
 def write_export(ctx: Ctx, settings: Settings, library_id: uuid.UUID, path: Path) -> None:

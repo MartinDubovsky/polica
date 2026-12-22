@@ -14,7 +14,7 @@ path has to remember to update it.
 import re
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from sqlalchemy import Select, Uuid, column, event, func, select, table, text
@@ -160,6 +160,9 @@ def rebuild(db: Session) -> None:
 
 # ---------------------------------------------------------------- change tracking
 
+# Called before a commit with the works it changes (e.g. to update their folders).
+changed_hooks: list[Callable[[Session, set[uuid.UUID]], None]] = []
+
 
 def _affected(db: Session, marks: dict[str, set[uuid.UUID]]) -> set[uuid.UUID]:
     works = set(marks["work"])
@@ -226,7 +229,10 @@ def _before_commit(session: Session) -> None:
     session.flush()
     marks = session.info.pop(_INFO_KEY, None)
     if marks and any(marks.values()):
-        reindex(session, _affected(session, marks))
+        works = _affected(session, marks)
+        reindex(session, works)
+        for hook in changed_hooks:
+            hook(session, works)
 
 
 def _after_rollback(session: Session, previous: SessionTransaction) -> None:
