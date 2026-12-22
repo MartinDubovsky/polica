@@ -5,6 +5,7 @@ Versions are named by their release date (YYYY.MM.DD).
 ## 2026.12.22.1
 
 ### Improved
+- Books without a cover: tap the empty cover on the book page to add a picture from the camera, the gallery or your files. On a computer it opens the file picker.
 - Books unknown to Google Books and Open Library are now filled in from Obálky knih when you scan them: title, authors, publisher, year and page count, not only the cover.
 - Fast adding by scanning: once a code is read, the book with its cover and basic details takes the place of the camera. “Add and scan next” saves it and the camera continues without a wait. The chosen shelf stays for the next books.
 - When the first cover offered cannot be downloaded, scanning uses the next one.

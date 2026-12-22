@@ -5,6 +5,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 ## 2026.12.22.1
 
 ### Vylepšené
+- Kniha bez obálky: ťuknutím na prázdnu obálku na stránke knihy pridáš fotku z fotoaparátu, z galérie alebo zo súborov. Na počítači sa otvorí výber súboru.
 - Knihy, ktoré nepozná Google Books ani Open Library, sa po naskenovaní vyplnia z Obálok knih: názov, autori, vydavateľ, rok a počet strán, nielen obálka.
 - Rýchle pridávanie skenovaním: po načítaní kódu kameru hneď vystrieda kniha s obálkou a základnými údajmi. Tlačidlo „Pridať a skenovať ďalšiu“ ju uloží a kamera pokračuje bez čakania. Zvolená polica zostane aj pre ďalšie knihy.
 - Keď sa prvá ponúknutá obálka nedá stiahnuť, pri skenovaní sa použije ďalšia.

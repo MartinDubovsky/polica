@@ -48,6 +48,7 @@
 	import { api, client } from '#lib/api/client.ts';
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Cover from '#lib/components/Cover.svelte';
+	import CoverAdd from '#lib/components/CoverAdd.svelte';
 	import MoreMenu from '#lib/components/MoreMenu.svelte';
 	import FileList from '#lib/components/detail/FileList.svelte';
 	import FileDrop from '#lib/components/FileDrop.svelte';
@@ -90,6 +91,10 @@
 	const authors = $derived((w.contributors ?? []).filter((c) => c.role === 'author'));
 	const others = $derived((w.contributors ?? []).filter((c) => c.role !== 'author'));
 	const cover = $derived(d.editions.find((e) => e.cover_id)?.cover_id ?? null);
+	// a new cover goes to the edition you own a copy of
+	const coverEdition = $derived(
+		d.editions.find((e) => d.items.some((i) => i.edition_id === e.id)) ?? d.editions[0]
+	);
 	const shelfPath = (id: string | null | undefined) => {
 		const s = d.shelves.find((x) => x.shelf_id === id);
 		return s ? `${s.room} › ${s.bookcase} › ${s.shelf}` : null;
@@ -636,7 +641,18 @@
 		class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[13.75rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] md:gap-x-8"
 	>
 		<div class="md:row-span-2">
-			<Cover libraryId={lib.id} coverId={cover} title={w.title ?? ''} size="full" />
+			{#if !cover && canEdit() && coverEdition}
+				{#key w.id}
+					<CoverAdd
+						libraryId={lib.id}
+						edition={coverEdition}
+						title={w.title ?? ''}
+						onsaved={reload}
+					/>
+				{/key}
+			{:else}
+				<Cover libraryId={lib.id} coverId={cover} title={w.title ?? ''} size="full" />
+			{/if}
 		</div>
 
 		<div class="min-w-0">

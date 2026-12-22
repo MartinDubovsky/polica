@@ -525,6 +525,47 @@ function ean13(code: string): string {
 	return bits + '101';
 }
 
+test('a book without a cover: a click on the empty cover adds one', async ({ page }, info) => {
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	const res = await page.request.post(`/api/v1/libraries/${lib}/books`, {
+		headers: { 'X-CSRF-Token': await csrf(page) },
+		data: {
+			work: { title: `Bez obálky ${info.project.name}` },
+			edition: { format: 'print_book' }
+		}
+	});
+	const { work_id } = (await res.json()) as { work_id: string };
+	await page.goto(`/l/${lib}/works/${work_id}`);
+	const image = await page.screenshot({ clip: { x: 0, y: 0, width: 200, height: 300 } });
+	const add = page.getByRole('button', { name: 'Pridať obálku' });
+
+	let choosing = page.waitForEvent('filechooser');
+	await add.click();
+	if (info.project.name === 'mobile') {
+		await expect(page.getByRole('menuitem')).toHaveText([
+			'Odfotiť',
+			'Vybrať z galérie',
+			'Vybrať zo súborov'
+		]);
+		await page.getByRole('menuitem', { name: 'Vybrať zo súborov' }).click();
+	}
+	// something else than an image is refused
+	await (
+		await choosing
+	).setFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('text') });
+	await expect(page.getByText('Toto nie je obrázok.')).toBeVisible();
+
+	choosing = page.waitForEvent('filechooser');
+	await add.click();
+	if (info.project.name === 'mobile')
+		await page.getByRole('menuitem', { name: 'Vybrať z galérie' }).click();
+	await (await choosing).setFiles({ name: 'cover.png', mimeType: 'image/png', buffer: image });
+	await page.getByRole('dialog').getByRole('button', { name: 'Použiť obálku' }).click();
+	await expect(page.locator('main img[src*="/media/"]').first()).toBeVisible();
+	await expect(add).toHaveCount(0);
+});
+
 test('scan books one after another: the camera gives way to the book just read', async ({
 	page
 }) => {

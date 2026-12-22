@@ -5,6 +5,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 ## 2026.12.22.1
 
 ### Mejorado
+- Libros sin portada: toca la portada vacía en la página del libro para añadir una imagen de la cámara, de la galería o de tus archivos. En el ordenador se abre el selector de archivos.
 - Los libros que no conocen ni Google Books ni Open Library se completan ahora desde Obálky knih al escanearlos: título, autores, editorial, año y número de páginas, no solo la portada.
 - Añadir rápido escaneando: al leer un código, el libro con su portada y los datos básicos ocupa el lugar de la cámara. «Añadir y escanear otro» lo guarda y la cámara sigue sin esperas. El estante elegido se conserva para los siguientes libros.
 - Si la primera portada ofrecida no se puede descargar, al escanear se usa la siguiente.
