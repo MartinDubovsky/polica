@@ -18,6 +18,7 @@
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import HandHelping from '@lucide/svelte/icons/hand-helping';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
@@ -47,6 +48,8 @@
 	import Confirm from '#lib/components/Confirm.svelte';
 	import Cover from '#lib/components/Cover.svelte';
 	import MoreMenu from '#lib/components/MoreMenu.svelte';
+	import FileList from '#lib/components/detail/FileList.svelte';
+	import FileDrop from '#lib/components/FileDrop.svelte';
 	import EditionEdit from '#lib/components/detail/EditionEdit.svelte';
 	import ItemEdit from '#lib/components/detail/ItemEdit.svelte';
 	import NotesSection from '#lib/components/detail/NotesSection.svelte';
@@ -66,6 +69,7 @@
 		ownershipLabel,
 		workRoleLabel
 	} from '#lib/i18n.ts';
+	import { duration } from '#lib/files.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { changeListWorks, getLists, type WorkList } from '#lib/lists.ts';
 	import Modal from '#lib/components/Modal.svelte';
@@ -89,6 +93,8 @@
 	};
 	const bookcaseOf = (id: string | null | undefined) =>
 		d.shelves.find((x) => x.shelf_id === id)?.bookcase_id;
+	const filesOf = (itemId: string) => d.files.filter((f) => f.item_id === itemId);
+	let addFile = $state(false);
 	const itemsOf = (editionId: string) => d.items.filter((i) => i.edition_id === editionId);
 
 	const reload = () => {
@@ -119,10 +125,12 @@
 	async function remove(
 		path:
 			| '/api/v1/libraries/{library_id}/editions/{entity_id}'
-			| '/api/v1/libraries/{library_id}/items/{entity_id}',
+			| '/api/v1/libraries/{library_id}/items/{entity_id}'
+			| '/api/v1/libraries/{library_id}/files/{entity_id}',
 		restorePath:
 			| '/api/v1/libraries/{library_id}/editions/{entity_id}/restore'
-			| '/api/v1/libraries/{library_id}/items/{entity_id}/restore',
+			| '/api/v1/libraries/{library_id}/items/{entity_id}/restore'
+			| '/api/v1/libraries/{library_id}/files/{entity_id}/restore',
 		id: string,
 		version: number
 	) {
@@ -516,9 +524,6 @@
 		}, 150);
 		return () => clearTimeout(timer);
 	});
-
-	const duration = (s: number | null | undefined) =>
-		s ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : null;
 </script>
 
 <svelte:head><title>{w.title} · Polica</title></svelte:head>
@@ -897,6 +902,9 @@
 							<!-- the tab names the section -->
 							<h2 id="editions-h" class="sr-only">{m.editions_and_copies()}</h2>
 							{#if canEdit()}
+								<button class="btn-ghost" onclick={() => (addFile = true)}>
+									<CloudUpload size={16} aria-hidden="true" />{m.file_add()}
+								</button>
 								<button
 									class="btn-ghost"
 									onclick={() => (editionDialog = { open: true, edition: null })}
@@ -1085,6 +1093,19 @@
 														</button>
 													</span>
 												{/if}
+												{#if filesOf(it.id).length}
+													<FileList
+														libraryId={lib.id}
+														files={filesOf(it.id)}
+														onremove={(f) =>
+															remove(
+																'/api/v1/libraries/{library_id}/files/{entity_id}',
+																'/api/v1/libraries/{library_id}/files/{entity_id}/restore',
+																f.id,
+																f.version
+															)}
+													/>
+												{/if}
 											</li>
 										{:else}
 											<li class="py-2.5 text-body-md text-on-surface-variant">{m.no_copies()}</li>
@@ -1112,6 +1133,9 @@
 </div>
 
 {#if canEdit()}
+	<Modal bind:open={addFile} title={m.file_add()}>
+		<FileDrop libraryId={lib.id} workId={w.id} onstart={() => goto(`/l/${lib.id}/files`)} />
+	</Modal>
 	<WorkEdit bind:open={editWork} libraryId={lib.id} detail={d} onsaved={reload} />
 	<EditionEdit
 		bind:open={editionDialog.open}

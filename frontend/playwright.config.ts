@@ -28,7 +28,7 @@ export default defineConfig({
 		{ name: 'mobile', use: { ...devices['Pixel 7'] } }
 	],
 	webServer: {
-		command: `rm -rf ${DATA} && mkdir -p ${DATA} && cd ../backend && uv run uvicorn polica.app:create_app --factory --host 127.0.0.1 --port ${PORT}`,
+		command: `rm -rf ${DATA} && mkdir -p ${DATA}/library ${DATA}/dropin && cd ../backend && uv run uvicorn polica.app:create_app --factory --host 127.0.0.1 --port ${PORT}`,
 		url: `http://127.0.0.1:${PORT}/api/v1/health`,
 		reuseExistingServer: false,
 		timeout: 60_000,

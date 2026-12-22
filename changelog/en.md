@@ -65,6 +65,11 @@ Versions are named by their release date (YYYY.MM.DD).
 - When a new version of Polica is on the server, the app tells you and reloads with one tap.
 - Obálky knih: readers' rating (separate from the household's ratings, also as a table column and sort), the annotation as the book's description, the table of contents (searchable text and PDF) and links to the book's page on Obálky knih and in other catalogues (e.g. Databáze knih). "Fill in from Obálky knih" on a book, for selected books and in the settings for the whole library finds missing covers and details with a progress bar; nothing is overwritten and it can be undone.
 - Server administration → Integrations: the instance administrator turns Obálky knih, Google Books and Open Library on, enters the Google Books key and the contact for Open Library right in the app and tests the connection. The key is stored encrypted and never shown in full again; settings given on the server take precedence. Changes apply at once, without a restart.
+- Ebooks and audiobooks: upload an EPUB, PDF, MP3 or M4B and Polica reads the title, author, cover and chapters, completes the details from the catalogues and adds the book to the library.
+- The Files page: upload progress, and files where the book is uncertain, that are damaged or that you already have.
+- A folder on the server: files you copy there (also a Calibre export or an audiobook split into CDs) move into the library by themselves.
+- Files on the disk have readable folders by author and title, with the cover and a metadata.json file; the naming template can be changed in the library settings.
+- Files on the page of a book: download, add another format, trash. Only the owner or a manager can delete them for good.
 
 ### Improved
 - The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.
@@ -72,6 +77,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - The “Add” button on a phone offers every way: scan the barcode, type a title or ISBN, photograph the cover, photograph a whole shelf or fill in by hand.
 - The book page shows at once where the book stands, who has borrowed it and who is reading or has read it.
 - Switch libraries in the account menu at the top right; search gets the full row on a phone.
+- The full library export can include ebooks and audiobooks.
 
 - On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
 - Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.

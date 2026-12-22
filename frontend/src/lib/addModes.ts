@@ -1,11 +1,12 @@
 import Camera from '@lucide/svelte/icons/camera';
+import CloudUpload from '@lucide/svelte/icons/cloud-upload';
 import Library from '@lucide/svelte/icons/library-big';
 import PenLine from '@lucide/svelte/icons/pen-line';
 import ScanBarcode from '@lucide/svelte/icons/scan-barcode';
 import Search from '@lucide/svelte/icons/search';
 import { m } from '#lib/paraglide/messages.js';
 
-export type AddMode = 'scan' | 'cover' | 'search' | 'shelf' | 'manual';
+export type AddMode = 'scan' | 'cover' | 'search' | 'shelf' | 'file' | 'manual';
 
 /** Ways of adding books, the quickest first (the add sheet and the tabs of the add page). */
 export const addModes: {
@@ -44,6 +45,13 @@ export const addModes: {
 		title: m.add_opt_shelf,
 		text: m.add_opt_shelf_text,
 		icon: Library
+	},
+	{
+		mode: 'file',
+		label: m.add_mode_file,
+		title: m.add_opt_file,
+		text: m.add_opt_file_text,
+		icon: CloudUpload
 	},
 	{
 		mode: 'manual',

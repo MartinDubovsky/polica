@@ -65,6 +65,11 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Cuando hay una nueva versión de Polica en el servidor, la aplicación te avisa y se recarga con un toque.
 - Obálky knih: valoración de lectores (separada de las valoraciones del hogar, también como columna de la tabla y orden), la sinopsis como descripción del libro, el índice (texto en el que se puede buscar y PDF) y enlaces a la página del libro en Obálky knih y en otros catálogos (p. ej., Databáze knih). «Completar desde Obálky knih» en un libro, para los libros seleccionados y en los ajustes para toda la biblioteca añade portadas y datos que faltan con una barra de progreso; no sobrescribe nada y se puede deshacer.
 - Administración del servidor → Integraciones: el administrador de la instancia activa Obálky knih, Google Books y Open Library, introduce la clave de Google Books y el contacto para Open Library en la propia aplicación y prueba la conexión. La clave se guarda cifrada y nunca se vuelve a mostrar completa; los ajustes del servidor tienen prioridad. Los cambios se aplican al momento, sin reiniciar.
+- Libros electrónicos y audiolibros: sube un EPUB, PDF, MP3 o M4B y Polica lee el título, el autor, la portada y los capítulos, completa los datos con los catálogos y añade el libro a la biblioteca.
+- La página Archivos: progreso de las subidas y archivos cuyo libro no está claro, dañados o que ya tienes.
+- Una carpeta en el servidor: los archivos que copies en ella (también una exportación de Calibre o un audiolibro repartido en CD) pasan solos a la biblioteca.
+- Los archivos se guardan en carpetas legibles por autor y título, con la portada y un archivo metadata.json; la plantilla de nombres se puede cambiar en los ajustes de la biblioteca.
+- Archivos en la página del libro: descargar, añadir otro formato y papelera. Solo el propietario o un gestor puede eliminarlos definitivamente.
 
 ### Mejorado
 - La página del libro tiene pestañas: Resumen, Lecturas, Notas y Ediciones y ejemplares (la pestaña queda en la dirección). Con las flechas o las teclas ← → pasas al libro anterior y al siguiente en el orden en que lo abriste desde la biblioteca, y el resumen muestra más libros de la serie y del autor.
@@ -72,6 +77,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - El botón «Añadir» del móvil ofrece todas las formas: escanear el código de barras, escribir el título o el ISBN, fotografiar la portada, fotografiar un estante entero o rellenar a mano.
 - La página del libro muestra enseguida dónde está, a quién se ha prestado y quién lo lee o lo ha leído.
 - La biblioteca se cambia en el menú de la cuenta, arriba a la derecha; en el móvil la búsqueda ocupa toda la fila.
+- La exportación completa de la biblioteca puede incluir libros electrónicos y audiolibros.
 
 - En monitores grandes, la biblioteca, las listas, los deseos, los préstamos y las notas ocupan todo el ancho; en pantallas muy anchas las notas de un libro tienen su propia columna.
 - Las páginas ya no saltan al cargar: el número de libros y los filtros tienen su sitio reservado, unos marcadores muestran dónde aparecerán los libros y la barra de desplazamiento no cambia el ancho.

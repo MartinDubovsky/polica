@@ -11,6 +11,7 @@
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
+	import DropinPanel from '#lib/components/DropinPanel.svelte';
 	import Integrations from '#lib/components/Integrations.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
 	import { errorMessage, formatBytes, formatDateTime } from '#lib/i18n.ts';
@@ -295,6 +296,7 @@
 	{/if}
 
 	{#if isAdmin}
+		<DropinPanel />
 		<Integrations />
 	{/if}
 

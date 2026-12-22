@@ -4,6 +4,7 @@
 	import ChartColumn from '@lucide/svelte/icons/chart-column';
 	import Check from '@lucide/svelte/icons/check';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
+	import Files from '@lucide/svelte/icons/files';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import HandHelping from '@lucide/svelte/icons/hand-helping';
 	import Inbox from '@lucide/svelte/icons/inbox';
@@ -60,33 +61,50 @@
 		show?: boolean;
 		exact?: boolean;
 		badge?: number;
+		badgeLabel?: string;
 	};
 
 	// the last used library stays at hand on pages outside it (account, server)
 	const lib = $derived(current.library);
 	const base = $derived(lib ? `/l/${lib.id}` : '');
 
-	// Proposals waiting for approval; refreshed when moving around the app.
+	// Proposals and files waiting for a decision; refreshed when moving around the app.
 	$effect(() => {
 		void page.url.pathname;
 		void lib?.id;
 		void refreshPending();
 	});
-	const waiting = $derived(pending.proposals);
+	const waiting = $derived(pending.proposals + pending.files);
 	// What people do every day comes first; upkeep goes to the bottom of the rail.
 	const daily: NavItem[] = $derived([
 		{ href: base, label: m.nav_library(), icon: LibraryBig, exact: true },
 		{ href: `${base}/reading`, label: m.nav_reading(), icon: CalendarDays },
 		{ href: `${base}/wishes`, label: m.nav_wishes(), icon: Bookmark }
 	]);
-	const more: NavItem[] = $derived([
-		{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon },
-		{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping },
-		{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon },
-		{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote },
-		{ href: `${base}/stats`, label: m.nav_stats(), icon: ChartColumn },
-		{ href: `${base}/proposals`, label: m.nav_proposals(), icon: Inbox, badge: waiting }
-	]);
+	const more: NavItem[] = $derived(
+		[
+			{ href: `${base}/map`, label: m.nav_map(), icon: MapIcon },
+			{ href: `${base}/loans`, label: m.nav_loans(), icon: HandHelping },
+			{ href: `${base}/lists`, label: m.nav_lists(), icon: ListIcon },
+			{ href: `${base}/notes`, label: m.nav_notes(), icon: Quote },
+			{ href: `${base}/stats`, label: m.nav_stats(), icon: ChartColumn },
+			{
+				href: `${base}/files`,
+				label: m.nav_files(),
+				icon: Files,
+				show: canEdit(),
+				badge: pending.files,
+				badgeLabel: m.files_waiting({ count: pending.files })
+			},
+			{
+				href: `${base}/proposals`,
+				label: m.nav_proposals(),
+				icon: Inbox,
+				badge: pending.proposals,
+				badgeLabel: m.proposals_waiting({ count: pending.proposals })
+			}
+		].filter((i) => i.show !== false)
+	);
 	const upkeep: NavItem[] = $derived(
 		[
 			{ href: `${base}/history`, label: m.nav_history(), icon: ClockFading },
@@ -135,16 +153,16 @@
 	>
 		<Icon size={20} aria-hidden="true" />
 		{item.label}
-		{#if item.badge}{@render badge(item.badge, 'ml-auto')}{/if}
+		{#if item.badge}{@render badge(item, 'ml-auto')}{/if}
 	</a>
 {/snippet}
 
-{#snippet badge(count: number, cls: string)}
+{#snippet badge(item: NavItem, cls: string)}
 	<span
 		class="rounded-full bg-accent px-2 text-label-sm text-on-accent {cls}"
-		aria-label={m.proposals_waiting({ count })}
+		aria-label={item.badgeLabel}
 	>
-		{count}
+		{item.badge}
 	</span>
 {/snippet}
 
@@ -338,7 +356,7 @@
 					>
 						<Icon size={24} class="text-primary-deep" aria-hidden="true" />
 						{item.label}
-						{#if item.badge}{@render badge(item.badge, 'absolute top-1.5 right-1.5')}{/if}
+						{#if item.badge}{@render badge(item, 'absolute top-1.5 right-1.5')}{/if}
 					</a>
 				</li>
 			{/each}

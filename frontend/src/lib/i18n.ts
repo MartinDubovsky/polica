@@ -118,6 +118,7 @@ export const entityLabel = (t: string): string =>
 		shelf: m.entity_shelf(),
 		reading: m.entity_reading(),
 		loan: m.entity_loan(),
+		file: m.entity_file(),
 		list: m.entity_list(),
 		view: m.entity_view(),
 		shelf_photo: m.entity_shelf_photo(),
@@ -316,6 +317,20 @@ export function errorMessage(e: unknown): string {
 			return m.error_in_use();
 		case 'invalid_isbn':
 			return m.error_invalid_isbn();
+		case 'library_dir_unavailable':
+			return m.files_unavailable();
+		case 'file_too_large':
+			return m.file_reason_too_large();
+		case 'unsupported_format':
+			return m.file_reason_unsupported_format();
+		case 'no_space':
+			return m.file_reason_no_space();
+		case 'file_missing':
+			return m.file_reason_file_missing();
+		case 'not_waiting':
+			return m.error_not_waiting();
+		case 'invalid_template':
+			return m.error_template({ field: '{title}' });
 		case 'obalky_knih_disabled':
 			return m.error_obalky_disabled();
 		case 'set_on_server':

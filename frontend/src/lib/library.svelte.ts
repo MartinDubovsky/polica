@@ -11,22 +11,28 @@ export const current = $state<{ library: Library | null; libraries: Library[] }>
 	libraries: []
 });
 
-/** Proposals waiting for approval in the current library (badge in the navigation). */
-export const pending = $state({ proposals: 0 });
+/** What waits in the current library (badges in the navigation): proposals for approval,
+ * files for a decision. */
+export const pending = $state({ proposals: 0, files: 0 });
 
 export async function refreshPending(): Promise<void> {
 	const id = current.library?.id;
 	if (!id) return;
-	try {
-		const r = await api(
-			client.GET('/api/v1/libraries/{library_id}/proposals/count', {
-				params: { path: { library_id: id } }
-			})
-		);
-		pending.proposals = r.pending;
-	} catch {
-		pending.proposals = 0;
-	}
+	const params = { path: { library_id: id } };
+	const [proposals, files] = await Promise.all([
+		api(client.GET('/api/v1/libraries/{library_id}/proposals/count', { params })).then(
+			(r) => r.pending,
+			() => 0
+		),
+		canEdit()
+			? api(client.GET('/api/v1/libraries/{library_id}/file-imports/waiting', { params })).then(
+					(r) => r.waiting,
+					() => 0
+				)
+			: 0
+	]);
+	pending.proposals = proposals;
+	pending.files = files;
 }
 
 export const canEdit = () => atLeast(current.library?.role, 'editor');

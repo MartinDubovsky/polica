@@ -65,6 +65,11 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Keď je na serveri nová verzia Polica, aplikácia to oznámi a jedným ťuknutím sa obnoví.
 - Obálky knih: hodnotenie čitateľov (oddelene od hodnotenia domácnosti, aj ako stĺpec tabuľky a triedenie), anotácia ako popis knihy, obsah knihy (text, v ktorom sa dá hľadať, a PDF) a odkazy na stránku knihy na Obálkach knih aj v ďalších katalógoch (napr. Databáze knih). Tlačidlo „Doplniť z Obálok knih“ pri knihe, pri vybraných knihách a v nastaveniach pre celú knižnicu dohľadá chýbajúce obálky a údaje s ukazovateľom priebehu; nič neprepíše a dá sa vrátiť späť.
 - Správa servera → Integrácie: správca inštancie zapne Obálky knih, Google Books a Open Library, zadá kľúč Google Books a kontakt pre Open Library priamo v aplikácii a vyskúša spojenie. Kľúč sa uloží zašifrovaný a už sa nezobrazí celý; nastavenia zadané na serveri majú prednosť. Zmena platí hneď, bez reštartu.
+- E-knihy a audioknihy: nahraj EPUB, PDF, MP3 alebo M4B a Polica si prečíta názov, autora, obálku aj kapitoly, údaje doplní z katalógov a knihu pridá do knižnice.
+- Stránka Súbory: priebeh nahrávania a súbory, pri ktorých nie je isté, ku ktorej knihe patria, sú poškodené alebo ich už máš.
+- Priečinok na serveri: súbory, ktoré doň skopíruješ (aj export z Calibre alebo audiokniha rozdelená na CD), sa samy presunú do knižnice.
+- Súbory na disku majú čitateľné priečinky podľa autora a názvu, s obálkou a súborom metadata.json; vzor názvov sa dá zmeniť v nastaveniach knižnice.
+- Súbory na stránke knihy: stiahnutie, pridanie ďalšieho formátu a kôš. Natrvalo ich vie vymazať len vlastník alebo správca.
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.
@@ -72,6 +77,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Tlačidlo „Pridať“ na mobile ponúkne všetky spôsoby: naskenovať čiarový kód, zadať názov alebo ISBN, odfotiť obálku, odfotiť celú policu alebo vyplniť ručne.
 - Detail knihy hneď ukáže, kde kniha stojí, komu je požičaná a kto ju číta alebo čítal.
 - Knižnica sa prepína v menu účtu vpravo hore; na mobile má hľadanie celý riadok.
+- Úplný export knižnice vie zahrnúť aj e-knihy a audioknihy.
 
 - Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
 - Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.

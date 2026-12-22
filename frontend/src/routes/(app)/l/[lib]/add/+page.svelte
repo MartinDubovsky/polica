@@ -13,6 +13,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import BookForm from '#lib/components/BookForm.svelte';
 	import CoverInput from '#lib/components/CoverInput.svelte';
+	import FileDrop from '#lib/components/FileDrop.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import IsbnScanner from '#lib/components/IsbnScanner.svelte';
 	import MoreMenu from '#lib/components/MoreMenu.svelte';
@@ -373,6 +374,8 @@
 				<input id="meta-q" class="input" placeholder={m.add_opt_search()} bind:value={q} />
 				<button class="btn-primary" type="submit">{m.search()}</button>
 			</form>
+		{:else if mode === 'file'}
+			<FileDrop libraryId={lib.id} onstart={() => goto(`/l/${lib.id}/files`)} />
 		{:else if mode === 'shelf'}
 			<p class="mb-3 max-w-prose text-body-md text-on-surface-variant">{m.add_opt_shelf_text()}</p>
 			{#if tree && cases.length === 0}

@@ -1,14 +1,22 @@
 <script lang="ts">
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Trash from '@lucide/svelte/icons/trash';
 	import { untrack } from 'svelte';
 	import { api, client } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import Confirm from '#lib/components/Confirm.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { entityLabel, errorMessage, formatDateTime, formatLabel } from '#lib/i18n.ts';
+	import {
+		entityLabel,
+		errorMessage,
+		formatBytes,
+		formatDateTime,
+		formatLabel
+	} from '#lib/i18n.ts';
 	import { formatDay } from '#lib/dates.ts';
-	import { canEdit } from '#lib/library.svelte.ts';
+	import { canEdit, canManage } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
@@ -28,7 +36,8 @@
 		['bookcase', 'bookcases'],
 		['shelf', 'shelves'],
 		['reading', 'readings'],
-		['loan', 'loans']
+		['loan', 'loans'],
+		['file', 'files']
 	] as const;
 	type Kind = (typeof KINDS)[number][0];
 
@@ -46,6 +55,8 @@
 		item_id?: string;
 		started_on?: string | null;
 		lent_on?: string;
+		original_name?: string | null;
+		size_bytes?: number;
 	};
 	let rows = $state<Record<string, Row[]> | null>(null);
 	let error = $state('');
@@ -96,6 +107,8 @@
 			reading: readings,
 			loan: loans
 		};
+		// Files too, unless they can be deleted for good: they are what takes the space.
+		if (!canManage()) shown.file = rows.file!.filter((f) => !itemIds.has(f.item_id ?? ''));
 		return KINDS.map(([kind, coll]) => ({ kind, coll, rows: shown[kind]! })).filter(
 			(g) => g.rows.length
 		);
@@ -110,8 +123,29 @@
 		if (kind === 'reading')
 			return r.started_on ? formatDay(r.started_on, 'day') : entityLabel('reading');
 		if (kind === 'loan') return [formatDay(r.lent_on!, 'day'), r.note].filter(Boolean).join(' · ');
+		if (kind === 'file')
+			return [r.original_name ?? r.title, formatBytes(r.size_bytes ?? 0)]
+				.filter(Boolean)
+				.join(' · ');
 		return r.title ?? r.name ?? '';
 	};
+
+	let purging = $state<Row | null>(null);
+	let purgeOpen = $state(false);
+	async function purge() {
+		if (!purging) return;
+		try {
+			await api(
+				client.DELETE('/api/v1/libraries/{library_id}/files/{file_id}/purge', {
+					params: { path: { library_id: lib.id, file_id: purging.id } }
+				})
+			);
+			toast(m.file_purged());
+			await load();
+		} catch (e) {
+			toast(errorMessage(e), { tone: 'error' });
+		}
+	}
 
 	// Undoing the deletion brings back everything removed in the same step (e.g. a book with
 	// its editions and copies); a plain restore is the fallback.
@@ -182,6 +216,19 @@
 									{m.deleted_at({ date: formatDateTime(r.deleted_at!) })}
 								</div>
 							</div>
+							{#if g.kind === 'file' && canManage()}
+								<button
+									class="btn-icon"
+									aria-label={m.file_purge()}
+									title={m.file_purge()}
+									onclick={() => {
+										purging = r;
+										purgeOpen = true;
+									}}
+								>
+									<Trash size={16} />
+								</button>
+							{/if}
 							{#if canEdit()}
 								<button
 									class="btn-outline min-h-9 px-3"
@@ -198,3 +245,12 @@
 		{/each}
 	{/if}
 </div>
+
+<Confirm
+	bind:open={purgeOpen}
+	title={m.file_purge()}
+	text={m.file_purge_text({ name: purging?.original_name ?? '' })}
+	confirmLabel={m.file_purge()}
+	danger
+	onconfirm={purge}
+/>

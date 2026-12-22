@@ -134,3 +134,26 @@ export async function streamed<T>(
 	}
 	throw new ApiError(0, 'network', 'network error');
 }
+
+/** Send raw bytes (a part of a file being uploaded). */
+export async function putBytes<T>(url: string, body: Blob, signal?: AbortSignal): Promise<T> {
+	let response: Response;
+	try {
+		response = await fetch(url, {
+			method: 'PUT',
+			body,
+			signal,
+			credentials: 'same-origin',
+			headers: {
+				'content-type': 'application/octet-stream',
+				...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+			}
+		});
+	} catch {
+		throw new ApiError(0, 'network', 'network error');
+	}
+	const body_ = await response.json().catch(() => ({}));
+	return api<T>(
+		Promise.resolve(response.ok ? { data: body_, response } : { error: body_, response })
+	);
+}

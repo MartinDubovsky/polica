@@ -16,7 +16,8 @@ self-hosted home library manager. Read this file fully before any change.
   the print view, automatic backups, notifications and email, full library
   export/import and CSV import. M9 (polish towards 1.0) is in progress: wide
   layouts, multi-select, table columns, covers from photos, barcode scanning
-  on iPhone. The plan lives in
+  on iPhone. Milestones M10 (files), M11 (reader) and M12 (player) are done before
+  the rest of M9 (owner's decision). The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
@@ -169,12 +170,16 @@ backend/            Python package `polica` (FastAPI)
     transfer.py     full library export (ZIP) and its import as a new library
     csv_import.py   generic CSV import of books: preview, mapping, dry run, import
     enrich.py       fill in editions from Obálky knih (covers, ratings, annotation, contents); never overwrites
+    files.py        ebook/audiobook files: layout on disk, metadata.json, renaming, purge
+    file_imports.py the import queue: staging, reading, matching, accepting files
     integrations.py catalogue settings set by the instance admin in the UI (env wins; secrets encrypted)
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
   polica/secret_box.py AES-GCM for secrets stored in the DB; key file <data>/config/secret.key
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler
   polica/mailer.py  SMTP from the environment (stdlib smtplib); polica/jobs.py daily digest loop
+  polica/files/     reading EPUB, PDF (separate limited process), MP3 and M4B; safe names
+  polica/filejobs.py worker: import queue, drop-in folder, moving files after renames
   polica/ocr.py     Tesseract subprocess (fixed args, stdin/stdout, allow-listed languages)
   polica/models/    SQLAlchemy models
   polica/metadata/  external book data providers + allow-listed HTTP client

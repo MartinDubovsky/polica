@@ -142,6 +142,10 @@ Princípy:
 | 2026-12-17 | **Návrh: kníhkupectvá a čítačka PocketBook** (len návrh, oddiel 18.1): kníhkupectvá cez odkazy na vyhľadávanie podľa ISBN (bez sťahovania stránok) a neskôr cez oficiálne partnerské XML feedy, nákupy do knižnice cez Clauda (MCP návrhy z potvrdení objednávok) alebo všeobecný CSV import; na čítačku cez katalóg OPDS s tokenom a „Poslať na čítačku“ e-mailom (Send-to-PocketBook, funguje aj pre Kindle), spätne pozícia cez synchronizačný server kompatibilný s KOReaderom. Zamietnuté: scraping obchodov, ukladanie hesiel k obchodom a k PocketBook Cloud, neoficiálne API | Pohodlný presun kníh na čítačku a prepojenie s obchodmi bez krehkých a právne neistých riešení |
 | 2026-12-17 | **Okamžité listovanie knihami**: prehliadač drží v pamäti okno 60 id zoznamu (posúva sa vopred) a načíta vopred detail troch kníh v smere listovania a jednej za sebou (aj s obálkou); detail z pamäte sa ukáže bez požiadavky, platí 60 s, úprava knihy ho zahodí a pri odchode z detailu sa zahodí celá pamäť. Koreňové rozloženie po prihlásení nesleduje adresu (inak by každý prechod znova načítal knižnice), prelínanie obsahu je len medzi rôznymi obrazovkami | Šípky prepínajú knihy okamžite aj cez Cloudflare tunel |
 | 2026-12-22 | **Rozloženie obrazoviek**: v spodnej lište je „Pridať“ (skenovanie, názov/ISBN, obálka, celá polica, ručne) namiesto „Skenovať“; prepínač knižnice je v menu účtu; jednoriadkové hlavičky, menu „…“ a filtre v paneli na mobile | Miesto patrí tomu, čo sa používa denne; knižnica sa mení zriedka a skenovanie je len jeden zo spôsobov pridania |
+| 2026-12-22 | **M10 – M12 pred zvyškom M9** (rozhodnutie vlastníka). Vydanie 1.0 (prístupnosť, kontrola prekladov, bezpečnostný audit, dokumentácia) nasleduje po nich |
+| 2026-12-22 | **Súbory (M10)**: istá zhoda (ISBN, alebo rovnaký názov a autor) sa pridá sama, ostatné čaká „na kontrolu“; automatika sa dá v knižnici vypnúť. Jeden import je jedna vratná operácia v histórii. Nahráva sa po 8 MB častiach (Cloudflare povolí najviac 100 MB na požiadavku) a po výpadku pokračuje. Cesta k súboru sa neukladá do histórie, súbory sa po zmene názvu či autora samy premenujú; cudzie súbory v priečinku ostávajú nedotknuté |
+| 2026-12-22 | **Drop-in patrí jednej knižnici**, ktorú vyberie správca servera (predvolene jeho najstaršia); ostatné knižnice nahrávajú v aplikácii. Prvá knižnica má súbory priamo v `/library`, ďalšie vo vlastnom priečinku |
+| 2026-12-22 | **Čítanie súborov**: EPUB, MP3 a M4B číta vlastný kód nad štandardnou knižnicou (mutagen je GPL), PDF knižnica pypdfium2 (Apache/BSD) v oddelenom procese s limitom pamäte a času. Súbory s DRM a podozrivé archívy sa odmietnu |
 
 ## 3. Architektúra a technológie
 
@@ -616,6 +620,8 @@ Adresáre mimo kontajnera (Docker volumes / bind mounts):
       metadata.json
 ```
 
+- Rozpracované súbory čakajú v `/library/.incoming/` (na tom istom disku, takže
+  presun je okamžitý); nedokončené sa po čase upracú.
 - `metadata.json` obsahuje údaje o diele a vydaní, aby zostali čitateľné aj
   bez aplikácie.
 - Názvy súborov sa čistia (nepovolené znaky, dĺžka), kolízie sa riešia

@@ -12,6 +12,7 @@
 	import PageHead from '#lib/components/PageHead.svelte';
 	import Alert from '#lib/components/Alert.svelte';
 	import Confirm from '#lib/components/Confirm.svelte';
+	import FileSettings from '#lib/components/FileSettings.svelte';
 	import EnrichDialog from '#lib/components/EnrichDialog.svelte';
 	import Modal from '#lib/components/Modal.svelte';
 	import { atLeast, errorMessage, formatDate, ROLES, roleHelp, roleLabel } from '#lib/i18n.ts';
@@ -283,6 +284,7 @@
 	const contacts = $derived(people.filter((p) => p.kind !== 'household'));
 
 	// ---------------------------------------------------------------- delete
+	let withFiles = $state(false);
 	let deleteOpen = $state(false);
 	async function deleteLibrary() {
 		const ok = await run(
@@ -454,19 +456,25 @@
 		{/if}
 	</section>
 
+	{#if canEdit()}<FileSettings libraryId={lib.id} />{/if}
+
 	<section class="card p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.transfer_title()}</h2>
 		<div class="flex flex-col gap-5">
 			<div class="flex flex-col items-start gap-2">
 				<a
 					class="btn-outline"
-					href="/api/v1/libraries/{lib.id}/export/library.zip"
+					href="/api/v1/libraries/{lib.id}/export/library.zip{withFiles ? '?files=true' : ''}"
 					download
 					data-sveltekit-reload
 				>
 					<Download size={16} aria-hidden="true" />{m.transfer_export()}
 				</a>
 				<p class="text-body-sm text-on-surface-variant">{m.transfer_export_hint()}</p>
+				<label class="flex min-h-9 items-center gap-2 text-body-md">
+					<input type="checkbox" class="size-4 accent-primary-deep" bind:checked={withFiles} />
+					{m.transfer_with_files()}
+				</label>
 			</div>
 			{#if canEdit()}
 				<div class="flex flex-col items-start gap-2">

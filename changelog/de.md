@@ -65,6 +65,11 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Wenn auf dem Server eine neue Version von Polica läuft, zeigt die App das an und lädt mit einem Tippen neu.
 - Obálky knih: Leserbewertung (getrennt von den Bewertungen des Haushalts, auch als Tabellenspalte und Sortierung), die Annotation als Beschreibung des Buchs, das Inhaltsverzeichnis (durchsuchbarer Text und PDF) und Links zur Seite des Buchs auf Obálky knih und in anderen Katalogen (z. B. Databáze knih). „Aus Obálky knih ergänzen“ beim Buch, für ausgewählte Bücher und in den Einstellungen für die ganze Bibliothek ergänzt fehlende Umschläge und Angaben mit Fortschrittsanzeige; nichts wird überschrieben und alles lässt sich rückgängig machen.
 - Serververwaltung → Integrationen: Der Instanz-Administrator schaltet Obálky knih, Google Books und Open Library ein, gibt den Google-Books-Schlüssel und den Kontakt für Open Library direkt in der App ein und testet die Verbindung. Der Schlüssel wird verschlüsselt gespeichert und nie wieder vollständig angezeigt; auf dem Server gesetzte Einstellungen haben Vorrang. Änderungen gelten sofort, ohne Neustart.
+- E-Books und Hörbücher: Lade EPUB, PDF, MP3 oder M4B hoch, und Polica liest Titel, Autor, Cover und Kapitel aus, ergänzt die Angaben aus den Katalogen und nimmt das Buch in die Bibliothek auf.
+- Die Seite „Dateien“: Fortschritt beim Hochladen und Dateien, bei denen das Buch unklar ist, die beschädigt sind oder die du schon hast.
+- Ein Ordner auf dem Server: Dateien, die du hineinkopierst (auch ein Calibre-Export oder ein Hörbuch auf mehreren CDs), wandern von selbst in die Bibliothek.
+- Dateien liegen in lesbaren Ordnern nach Autor und Titel, mit Cover und einer metadata.json; die Namensvorlage lässt sich in den Bibliothekseinstellungen ändern.
+- Dateien auf der Buchseite: herunterladen, weiteres Format hinzufügen, Papierkorb. Endgültig löschen können nur Besitzer und Verwalter.
 
 ### Verbessert
 - Die Buchseite hat Reiter: Übersicht, Lesungen, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
@@ -72,6 +77,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Die Schaltfläche „Hinzufügen“ auf dem Handy bietet alle Wege: Barcode scannen, Titel oder ISBN eingeben, Cover fotografieren, ein ganzes Regalbrett fotografieren oder von Hand ausfüllen.
 - Die Buchseite zeigt sofort, wo das Buch steht, an wen es verliehen ist und wer es liest oder gelesen hat.
 - Die Bibliothek wechselst du im Kontomenü oben rechts; die Suche hat auf dem Handy die ganze Zeile.
+- Der vollständige Export der Bibliothek kann auch E-Books und Hörbücher enthalten.
 
 - Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
 - Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.
