@@ -18,13 +18,13 @@ log = logging.getLogger(__name__)
 
 # Field priority: first provider with a value wins.
 FIELD_PRIORITY: dict[str, tuple[str, ...]] = {
-    "title": ("google_books", "open_library"),
+    "title": ("google_books", "open_library", "obalky_knih"),
     "subtitle": ("google_books", "open_library"),
-    "authors": ("google_books", "open_library"),
-    "publisher": ("google_books", "open_library"),
-    "published_year": ("google_books", "open_library"),
+    "authors": ("google_books", "open_library", "obalky_knih"),
+    "publisher": ("google_books", "open_library", "obalky_knih"),
+    "published_year": ("google_books", "open_library", "obalky_knih"),
     "language": ("google_books", "open_library"),
-    "page_count": ("google_books", "open_library"),
+    "page_count": ("google_books", "open_library", "obalky_knih"),
     # Obálky knih: annotations written by Czech and Slovak libraries
     "description": ("obalky_knih", "google_books", "open_library"),
     "community_rating": ("obalky_knih",),
@@ -119,6 +119,9 @@ class MetadataService:
                 continue
             result.cover_urls = [*rec.cover_urls, *result.cover_urls]
             result.description = rec.description or result.description
+            result.publisher = result.publisher or rec.publisher
+            result.published_year = result.published_year or rec.published_year
+            result.page_count = result.page_count or rec.page_count
             result.community_rating = rec.community_rating
             result.community_rating_count = rec.community_rating_count
             result.toc_text, result.toc_url = rec.toc_text, rec.toc_url
@@ -161,6 +164,10 @@ def merge(results: list[BookMetadata]) -> BookMetadata:
             if value:
                 setattr(merged, field, value)
                 break
+    # a subtitle only fits the title it was written for
+    obalky = by_source.get("obalky_knih")
+    if obalky and not merged.subtitle and fold(obalky.title or "") == fold(merged.title or ""):
+        merged.subtitle = obalky.subtitle
     # Google has the more reliable genre; topics of the others only add to it
     subjects = [
         s for name in SUBJECT_SOURCES if name in by_source for s in by_source[name].subjects

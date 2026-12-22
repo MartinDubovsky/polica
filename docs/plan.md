@@ -156,6 +156,7 @@ Princípy:
 | 2026-12-22 | Povolený server **obalky.cvtisr.sk** (CVTI SR, slovenský partner Obálok knih): súbory slovenských kníh sú na ňom. Hľadanie podľa názvu preberá z Obálok knih všetky údaje, nielen obálku. | Bez neho slovenské knihy nemali obálku ani naskenovaný obsah |
 | 2026-12-22 | **Skenovanie za sebou**: po načítaní kódu kameru vystrieda karta knihy (obálka, základné údaje, polica) s tlačidlami „Zrušiť“ a „Pridať a skenovať ďalšiu“; celý formulár je pod „Upraviť údaje“. Kamera beží skrytá ďalej, zvolená polica ostáva. | Rýchle pridávanie mnohých kníh; opätovné spúšťanie kamery je na telefóne pomalé a môže znova pýtať povolenie |
 | 2026-12-22 | **Vývojový obraz `:dev`**: vzniká z každého pushu do `main` bez čakania na testy v CI; vydania (`latest`, dátum) idú ďalej cez tag | Čakanie na CI a vydanie (spolu asi 7 minút) zdržovalo skúšanie zmien |
+| 2026-12-22 | **Základné údaje z Obálok knih**: názov, autori, vydavateľ, rok a počet strán z `bib_*` a z citácie ČSN ISO 690 (`metadata/citation.py`), až keď ich nemá Google Books ani Open Library. | Časť slovenských kníh inde nie je, pridala sa len obálka bez názvu |
 
 ## 3. Architektúra a technológie
 
@@ -587,8 +588,8 @@ zvýrazneným chrbtom. Na mobile priamo z detailu a z výsledku skenovania.
 
 - **Poskytovatelia** (rozhranie pre doplnenie ďalších): Google Books (API kľúč
   v nastaveniach), Open Library (identifikácia aplikácie v User-Agent
-  s kontaktom z nastavení), Obálky knih (len obálky podľa ISBN; predvolene
-  vypnuté, fungujú len s IP adresou registrovanou v Obálkach knih).
+  s kontaktom z nastavení), Obálky knih (len podľa ISBN: obálky, hodnotenia,
+  anotácie, obsahy a základné údaje o vydaní; predvolene vypnuté, fungujú len s IP adresou registrovanou v Obálkach knih).
 - **Podľa ISBN**: všetci poskytovatelia paralelne, výsledky sa zlúčia (pravidlá
   priority po poliach; obálka v najlepšej kvalite).
 - **Podľa názvu/autora**: kandidáti z Google Books a Open Library, používateľ

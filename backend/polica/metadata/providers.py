@@ -2,7 +2,7 @@
 
 * Google Books – best free coverage incl. Slovak/Czech; small cover thumbnails.
 * Open Library – open data, covers; strong for English books.
-* Obálky knih – covers for Czech and Slovak books; only for registered libraries.
+* Obálky knih – covers and records of Czech and Slovak books; only for registered libraries.
 
 Each provider returns ``BookMetadata`` or an empty list; network errors are
 raised as ``UpstreamError`` and handled by the caller.
@@ -15,6 +15,7 @@ from html.parser import HTMLParser
 from typing import Any, Protocol
 
 from polica import isbn as isbnlib
+from polica.metadata.citation import bibliography
 from polica.metadata.http import SafeHttp
 from polica.metadata.model import MARC_TO_ISO, BookMetadata, parse_year
 from polica.services.errors import ServiceError
@@ -267,8 +268,8 @@ class OpenLibrary:
 
 
 class ObalkyKnih:
-    """Covers, readers' ratings, annotations and tables of contents of Czech and
-    Slovak books (by ISBN only; off by default).
+    """Covers, readers' ratings, annotations, tables of contents and basic
+    bibliographic data of Czech and Slovak books (by ISBN only; off by default).
 
     Obálky knih serves its API and its files only to registered libraries (by IP
     address or catalogue URL); everyone else gets 404. Enable it only with a
@@ -309,7 +310,8 @@ class ObalkyKnih:
                     # the cover and the rest are still good
                     log.warning("table of contents not available", extra={"provider": self.name})
             if (
-                meta.cover_urls
+                meta.title
+                or meta.cover_urls
                 or meta.community_rating is not None
                 or meta.description
                 or (meta.toc_text or meta.toc_url)
@@ -328,10 +330,17 @@ class ObalkyKnih:
         if isinstance(annotation, dict):
             annotation = annotation.get("html") or annotation.get("text")
         toc_url = _str(rec.get("toc_pdf_url"))
+        bib = bibliography(rec)
         return BookMetadata(
             source="obalky_knih",
             isbn13=norm[0],
             isbn10=norm[1],
+            title=bib.title,
+            subtitle=bib.subtitle,
+            authors=bib.authors,
+            publisher=bib.publisher,
+            published_year=bib.published_year,
+            page_count=bib.page_count,
             cover_urls=covers,
             description=_html_text(annotation),
             community_rating=rating,

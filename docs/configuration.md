@@ -32,7 +32,7 @@ locked there.
 | `POLICA_GOOGLE_BOOKS_API_KEY` | – | Without a key the shared free quota runs out quickly |
 | `POLICA_OPEN_LIBRARY_ENABLED` | `true` | |
 | `POLICA_METADATA_CONTACT` | – | An email or address sent to Open Library, which asks for one |
-| `POLICA_OBALKY_KNIH_ENABLED` | `false` | Czech and Slovak covers and ratings; answers only libraries registered by IP address at obalkyknih.cz |
+| `POLICA_OBALKY_KNIH_ENABLED` | `false` | Czech and Slovak books: covers, ratings, annotations and basic details; answers only libraries registered by IP address at obalkyknih.cz |
 | `POLICA_HTTP_TIMEOUT_SECONDS` | `10` | |
 
 ## Files
