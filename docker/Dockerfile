@@ -38,7 +38,6 @@ RUN npm run api:types && npm run build
 
 # --- Runtime -----------------------------------------------------------------
 FROM ${PYTHON_IMAGE} AS runtime
-ARG POLICA_VERSION=dev
 
 # No shell access is needed at runtime, but keep the base image tools for
 # debugging with `docker exec`. The app runs as an unprivileged user; with
@@ -74,6 +73,8 @@ COPY backend/polica ./polica
 COPY changelog ./changelog
 COPY --from=frontend /src/frontend/build ./static
 
+# Declared late: every version would otherwise rebuild the layers above.
+ARG POLICA_VERSION=dev
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

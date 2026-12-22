@@ -242,6 +242,10 @@ on top for a Cloudflare Tunnel. A new or changed setting also goes into `docs/co
 Releasing: update the four changelogs, then create a tag `YYYY.MM.DD` on `main`; the
 `Release` workflow builds, scans and pushes the image to ghcr.io.
 
+Every push to `main` also publishes `ghcr.io/martindubovsky/polica:dev` in about a minute
+(`dev-image.yml`), without waiting for CI: for trying changes out, never for other users.
+Run the checks locally before the push, as always.
+
 Website: `python3 website/build.py` writes `_site/`; texts are in `website/texts/<lang>.json`
 (all four languages), pictures come from `npm run screenshots`. A push to `main` publishes it.
 
