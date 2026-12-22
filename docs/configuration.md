@@ -90,5 +90,6 @@ Optional: invitations, a daily summary and failed backups.
 
 ## Outgoing connections
 
-Polica contacts only the book catalogues you leave on (Google Books, Open Library, Obálky
-knih) and your mail server. It sends no telemetry and does not look for updates.
+Polica contacts only the book catalogues you leave on (Google Books, Open Library, and
+Obálky knih with its Slovak file server obalky.cvtisr.sk) and your mail server. It sends no
+telemetry and does not look for updates.

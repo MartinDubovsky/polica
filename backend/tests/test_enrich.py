@@ -252,3 +252,57 @@ def test_fill_in_access_and_disabled(
     r = admin.post(_url(library, "enrich/obalky-knih"), json={})
     assert r.status_code == 409
     assert r.json()["error"]["code"] == "obalky_knih_disabled"
+
+
+def _slovak(upstream: FakeUpstream, **extra: Any) -> None:
+    """A Slovak book: its files are kept by the Slovak partner, CVTI SR."""
+    record = _record(ISBN_A, 1, **extra) | {
+        "cover_medium_url": "https://obalky.cvtisr.sk/file/cover/1/medium",
+        "toc_pdf_url": "https://obalky.cvtisr.sk/file/toc/1/pdf",
+    }
+    upstream.json("cache.obalkyknih.cz/api/books", [record])
+    upstream.add(
+        "obalky.cvtisr.sk/file/cover",
+        lambda r: httpx.Response(200, content=_jpeg(), headers={"content-type": "image/jpeg"}),
+    )
+
+
+def test_files_of_slovak_books_come_from_the_slovak_server(
+    admin: Client, library: str, upstream: FakeUpstream
+) -> None:
+    _slovak(upstream, toc_full_text="1. Úvod\r\n2. Záver")
+    work = _add(admin, library, ISBN_A, "Kniha")["work_id"]
+    out = admin.post(_url(library, "enrich/obalky-knih"), json={"work_ids": [work]}).json()
+    assert (out["found"], out["covers"], out["tocs"]) == (1, 1, 1)
+
+
+def test_title_search_brings_text_and_rating_too(
+    admin: Client, library: str, upstream: FakeUpstream
+) -> None:
+    _slovak(
+        upstream,
+        toc_full_text="1. Úvod\r\n2. Záver",
+        annotation={"html": "<p>Anotácia.</p>"},
+        rating_count=2,
+        rating_sum=160,
+    )
+    ids = [{"type": "ISBN_13", "identifier": ISBN_A}]
+    upstream.json(
+        "www.googleapis.com/books/v1/volumes",
+        {"items": [{"id": "g1", "volumeInfo": {"title": "Kniha", "industryIdentifiers": ids}}]},
+    )
+    [hit] = admin.get(_url(library, "metadata/search?q=kniha")).json()
+    assert hit["cover_urls"][0].startswith("https://obalky.cvtisr.sk/file/cover/1/medium")
+    assert (hit["description"], hit["toc_text"]) == ("Anotácia.", "1. Úvod\n2. Záver")
+    assert (hit["community_rating"], hit["community_rating_count"]) == (4.0, 2)
+    assert f"https://www.obalkyknih.cz/view?isbn={ISBN_A}" in hit["links"]
+
+
+def test_missing_contents_do_not_cost_the_cover(
+    admin: Client, library: str, upstream: FakeUpstream
+) -> None:
+    _slovak(upstream, toc_text_url="https://obalky.cvtisr.sk/file/toc/1/text")
+    upstream.add("obalky.cvtisr.sk/file/toc", lambda r: httpx.Response(500))
+    meta = admin.get(_url(library, f"metadata/isbn/{ISBN_A}")).json()
+    assert meta["toc_text"] is None
+    assert meta["cover_urls"][0].startswith("https://obalky.cvtisr.sk/")

@@ -9,6 +9,7 @@ raised as ``UpstreamError`` and handled by the caller.
 """
 
 import json
+import logging
 import re
 from html.parser import HTMLParser
 from typing import Any, Protocol
@@ -16,6 +17,9 @@ from typing import Any, Protocol
 from polica import isbn as isbnlib
 from polica.metadata.http import SafeHttp
 from polica.metadata.model import MARC_TO_ISO, BookMetadata, parse_year
+from polica.services.errors import ServiceError
+
+log = logging.getLogger(__name__)
 
 
 def _with_keywords(url: str) -> str:
@@ -298,7 +302,11 @@ class ObalkyKnih:
                 continue
             meta = self._parse(rec, norm)
             if toc and not meta.toc_text and (url := _str(rec.get("toc_text_url"))):
-                meta.toc_text = _clean_text(self.http.get_text(_with_keywords(url)))
+                try:
+                    meta.toc_text = _clean_text(self.http.get_text(_with_keywords(url)))
+                except ServiceError:
+                    # the cover and the rest are still good
+                    log.warning("table of contents not available", extra={"provider": self.name})
             if (
                 meta.cover_urls
                 or meta.community_rating is not None
@@ -331,10 +339,6 @@ class ObalkyKnih:
             toc_url=_with_keywords(toc_url) if toc_url else None,
             links=_obalky_links(rec),
         )
-
-    def covers(self, isbns: list[str]) -> dict[str, list[str]]:
-        """Cover URLs by ISBN-13, for up to MAX_BATCH books in one request."""
-        return {i: m.cover_urls for i, m in self.records(isbns).items() if m.cover_urls}
 
     def by_isbn(self, isbn13: str) -> BookMetadata | None:
         return self.records([isbn13], toc=True).get(isbn13)

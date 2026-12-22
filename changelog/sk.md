@@ -2,6 +2,13 @@
 
 Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
+## 2026.12.22.1
+
+### Opravené
+- Obálky a obsahy slovenských kníh z Obálok knih sa už sťahujú. Ich súbory sú na slovenskom serveri (CVTI SR), ktorý Polica nepoznala.
+- Pri pridaní knihy podľa názvu sa z Obálok knih doplní aj anotácia, obsah a hodnotenie, nielen obálka, a to pri všetkých výsledkoch.
+- Keď sa nedá stiahnuť obsah knihy, obálka a ostatné údaje sa už nestratia.
+
 ## 2026.12.22
 
 ### Nové

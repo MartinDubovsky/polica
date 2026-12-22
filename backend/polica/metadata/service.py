@@ -91,23 +91,38 @@ class MetadataService:
                 item.genres, item.subjects = genres.sort_out(item.subjects)
                 out.append(item)
         out = out[: limit * 2]
-        self._add_obalky_covers(out)
+        self._add_obalky(out)
         return out
 
-    def _add_obalky_covers(self, results: list[BookMetadata]) -> None:
-        """Obálky knih cannot search by title: ask for the covers of results with an ISBN."""
+    def _add_obalky(self, results: list[BookMetadata]) -> None:
+        """Obálky knih cannot search by title: ask about the results with an ISBN."""
         obalky = next((p for p in self.providers if isinstance(p, ObalkyKnih)), None)
         isbns = list(dict.fromkeys(r.isbn13 for r in results if r.isbn13))
         if obalky is None or not isbns:
             return
-        try:
-            covers = obalky.covers(isbns)
-        except ServiceError:
-            log.warning("metadata provider failed", extra={"provider": obalky.name})
-            return
+        batches = [
+            isbns[i : i + ObalkyKnih.MAX_BATCH] for i in range(0, len(isbns), ObalkyKnih.MAX_BATCH)
+        ]
+
+        def ask(batch: list[str]) -> dict[str, BookMetadata]:
+            try:
+                return obalky.records(batch)
+            except ServiceError:
+                log.warning("metadata provider failed", extra={"provider": obalky.name})
+                return {}
+
+        with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+            found = {isbn: rec for part in pool.map(ask, batches) for isbn, rec in part.items()}
         for result in results:
-            if result.isbn13 in covers:
-                result.cover_urls = [*covers[result.isbn13], *result.cover_urls]
+            rec = found.get(result.isbn13 or "")
+            if rec is None:
+                continue
+            result.cover_urls = [*rec.cover_urls, *result.cover_urls]
+            result.description = rec.description or result.description
+            result.community_rating = rec.community_rating
+            result.community_rating_count = rec.community_rating_count
+            result.toc_text, result.toc_url = rec.toc_text, rec.toc_url
+            result.links = [*result.links, *(u for u in rec.links if u not in result.links)]
 
     def _run[T](
         self, fn: Callable[[Provider], T | None], providers: list[Provider] | None = None

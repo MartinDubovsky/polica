@@ -24,6 +24,7 @@ ALLOWED_HOSTS: tuple[str, ...] = (
     ".archive.org",  # Open Library covers redirect to archive.org storage
     "obalkyknih.cz",
     ".obalkyknih.cz",
+    "obalky.cvtisr.sk",  # the Slovak partner of Obálky knih keeps the files of Slovak books
 )
 
 MAX_JSON_BYTES = 5 * 1024 * 1024
@@ -69,6 +70,7 @@ class SafeHttp:
     ) -> httpx.Response:
         for _ in range(MAX_REDIRECTS + 1):
             if not host_allowed(url):
+                log.warning("host not allowed", extra={"host": urlsplit(url).hostname})
                 raise InvalidInput("host not allowed", code="host_not_allowed")
             try:
                 with self._client.stream("GET", url, params=params) as resp:

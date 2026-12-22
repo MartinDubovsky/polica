@@ -44,6 +44,8 @@ def test_uuid7_monotonic() -> None:
         ("https://covers.openlibrary.org/b/id/1-L.jpg", True),
         ("https://ia800.us.archive.org/x.jpg", True),
         ("https://cache.obalkyknih.cz/api/books", True),
+        ("https://obalky.cvtisr.sk/file/cover/1/medium", True),
+        ("https://www.cvtisr.sk/", False),
         ("http://www.googleapis.com/books", False),
         ("https://evil-googleapis.com/", False),
         ("https://googleapis.com.evil.org/", False),
