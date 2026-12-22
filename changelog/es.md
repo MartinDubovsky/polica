@@ -95,6 +95,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - La importación de libros desde CSV y la de una biblioteca completa muestran su progreso y ya no se interrumpen por tiempo de espera con archivos grandes (también detrás de Cloudflare Tunnel).
 - Importación más rápida de muchos libros: el índice de búsqueda se actualiza una vez al final en lugar de después de cada libro.
 - La aplicación funciona con las últimas versiones de Python (3.15), Debian (13) y de las bibliotecas que usa.
+- Accesibilidad: todas las pantallas superan una comprobación automática según WCAG 2.2 AA, en claro y en oscuro, y lo principal se maneja con el teclado. Los lomos finos del dibujo de la estantería son algo más anchos para acertar con el dedo.
 
 ### Corregido
 - Abrir un libro y pasar con las flechas vuelve a ser rápido: cambiar de libro ya no recarga toda la biblioteca los libros alrededor del abierto se cargan por adelantado y el contenido ya no se funde entre libros, así que las flechas cambian al instante.

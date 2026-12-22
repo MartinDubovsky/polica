@@ -1,0 +1,131 @@
+{
+  "title": "Polica – domáca knižnica",
+  "heading": "Všetky knihy v dome. A kde stoja.",
+  "lead": "Polica je domáca knižnica na tvojom vlastnom serveri. Eviduje tlačené knihy, e-knihy aj audioknihy, kto ich čítal a komu sú požičané.",
+  "cta": {
+    "install": "Nainštalovať",
+    "source": "Zdrojový kód"
+  },
+  "languages": "Jazyk",
+  "contents": "Čo Polica vie",
+  "spines": {
+    "add": "Pridať",
+    "map": "Nájsť",
+    "reading": "Čítanie",
+    "ebooks": "E-knihy",
+    "stats": "Štatistiky",
+    "claude": "Claude",
+    "yours": "Tvoje dáta",
+    "install": "Inštalácia"
+  },
+  "alt": {
+    "library": "Knižnica ako stena obálok s filtrami podľa formátu, autora, žánru a miestnosti",
+    "phone-library": "Knižnica v telefóne",
+    "bookcase": "Schéma regála s chrbtami kníh na troch policiach",
+    "reading": "Knihy dočítané v jednotlivých mesiacoch roka",
+    "phone-reader": "E-kniha otvorená v telefóne",
+    "stats": "Štatistiky podľa formátu, jazyka, žánru a autora",
+    "proposal": "Knihy, ktoré navrhol Claude, čakajú na schválenie alebo zamietnutie",
+    "book": "Stránka knihy: kde stojí, kto ju čítal, jej žánre a ďalšie knihy autora"
+  },
+  "add": {
+    "title": "Naskenuj, odfoť alebo napíš",
+    "text": "Namier telefón na čiarový kód a názov, autor, obálka aj žánre sa doplnia samy. Kniha nemá kód? Stačí fotka obálky.",
+    "points": [
+      "Údaje z Google Books a Open Library, voliteľne aj z Obálok kníh",
+      "„Už to máme?“ zistíš v kníhkupectve skôr, než ju kúpiš druhýkrát",
+      "Import z tabuľky alebo s pomocou Clauda z fotky celej police"
+    ]
+  },
+  "map": {
+    "title": "Nájdi policu, nielen knihu",
+    "text": "Miestnosti a regály nakreslíš raz. Odvtedy každá kniha pozná svoje miesto a „Kde je?“ ju na polici rozsvieti.",
+    "points": [
+      "Fotky skutočných políc, vyrovnané a označené",
+      "Hľadanie bez ohľadu na diakritiku v názvoch, autoroch aj poznámkach",
+      "Filtre, ktoré sa dajú spájať a uložiť, a spoločné zoznamy"
+    ]
+  },
+  "reading": {
+    "title": "Pamätaj si, kto čo čítal",
+    "text": "Zapisuj čítania všetkých doma, aj detí, ktorým čítaš nahlas. Dátum môže byť aj „niekedy v roku 2009“.",
+    "points": [
+      "Kalendár, rok v obálkach a časová os",
+      "Výpožičky oboma smermi s pripomienkami",
+      "Citáty a poznámky, aj z fotky strany",
+      "Odber kalendára pre Google, Apple alebo Outlook"
+    ]
+  },
+  "ebooks": {
+    "title": "Čítaj a počúvaj na jednom mieste",
+    "text": "Nahraj EPUB, PDF, MP3 alebo M4B a otvor ho v prehliadači. Polica si pamätá, kde si skončil(a), na každom zariadení.",
+    "points": [
+      "Zvýraznenia sa stanú poznámkami ku knihe",
+      "Audioknihy s kapitolami, rýchlosťou a časovačom spánku",
+      "Súbory môžeš hodiť aj do priečinka na serveri",
+      "Na disku ostávajú v čitateľných priečinkoch podľa autora a názvu"
+    ]
+  },
+  "stats": {
+    "title": "Zisti, čo je na policiach",
+    "text": "Žánre, jazyky, desaťročia, strany, najčítanejší autori. Zúžiš to rovnakými filtrami ako knižnicu.",
+    "points": [
+      "Export do tabuľky alebo tlač katalógu s obálkami",
+      "Celá knižnica v jednom ZIP súbore, ktorý otvoríš aj bez Police"
+    ]
+  },
+  "claude": {
+    "title": "Claude navrhuje, ty rozhoduješ",
+    "text": "Pripoj ku knižnici Clauda. Rozpozná knihy na fotke police, uprace údaje alebo odpovie, čo máš od daného autora.",
+    "points": [
+      "Každá zmena je návrh s dôvodom a nič sa nestane, kým ho neschváliš",
+      "Schvaľuj hromadne podľa istoty a čokoľvek neskôr vráť späť",
+      "Úplne nepovinné"
+    ]
+  },
+  "yours": {
+    "title": "Tvoja, a tak to aj ostane",
+    "text": "Polica beží v jednom kontajneri na tvojom počítači. Žiadna telemetria, žiadny cloudový účet, žiadne predplatné.",
+    "points": [
+      "Denné zálohy aj s overením, že sa dajú obnoviť",
+      "Knižnica pre každú domácnosť, s rolami pre rodinu aj hostí",
+      "Slovenčina, angličtina, nemčina a španielčina, svetlý aj tmavý vzhľad",
+      "Otvorený kód pod licenciou MIT"
+    ]
+  },
+  "install": {
+    "title": "Inštalácia",
+    "text": "Potrebuješ 64-bitový linuxový stroj s procesorom Intel alebo AMD, Docker a Docker Compose. Stačí malý domáci server.",
+    "get": {
+      "title": "Stiahni compose súbor",
+      "text": "Databáza, súbory a zálohy budú v priečinkoch vedľa neho. Ak tvoj používateľ nemá id 1000, uprav v súbore „user“."
+    },
+    "start": {
+      "title": "Spusti Policu",
+      "text": "Počúva na porte 8080."
+    },
+    "account": {
+      "title": "Vytvor si účet",
+      "text": "V logu je odkaz s jednorazovým kódom. Otvor ho a si správca."
+    },
+    "https": {
+      "title": "Z telefónu a internetu",
+      "text": "Skenovanie kódov a Claude potrebujú HTTPS. Daj Policu za svoj reverzný proxy alebo Cloudflare Tunnel, príklady sú v návode na inštaláciu."
+    },
+    "update": {
+      "title": "Aktualizácia",
+      "text": "Databáza sa pri štarte sama zazálohuje a aktualizuje."
+    }
+  },
+  "docs": {
+    "title": "Dokumentácia (anglicky)",
+    "installation": "Inštalácia",
+    "configuration": "Nastavenia",
+    "guide": "Používateľská príručka",
+    "claude": "Pripojenie Clauda",
+    "backup": "Zálohovanie a obnova"
+  },
+  "footer": "Urobené pre domáce knižnice.",
+  "changelog": "Čo je nové",
+  "license": "Licencia MIT"
+}

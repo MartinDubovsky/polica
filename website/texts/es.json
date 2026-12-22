@@ -1,0 +1,131 @@
+{
+  "title": "Polica: tu biblioteca en casa",
+  "heading": "Todos los libros de casa, y dónde están.",
+  "lead": "Polica es una biblioteca doméstica en tu propio servidor. Lleva la cuenta de tus libros impresos, electrónicos y audiolibros, de quién los ha leído y de quién los tiene prestados.",
+  "cta": {
+    "install": "Instalar",
+    "source": "Ver el código"
+  },
+  "languages": "Idioma",
+  "contents": "Qué hace Polica",
+  "spines": {
+    "add": "Añadir",
+    "map": "Encontrar",
+    "reading": "Lectura",
+    "ebooks": "Libros digitales",
+    "stats": "Estadísticas",
+    "claude": "Claude",
+    "yours": "Tus datos",
+    "install": "Instalación"
+  },
+  "alt": {
+    "library": "La biblioteca como una pared de portadas, con filtros por formato, autor, género y habitación",
+    "phone-library": "La biblioteca en el móvil",
+    "bookcase": "Dibujo de una estantería con los lomos de los libros en tres estantes",
+    "reading": "Los libros terminados en cada mes de un año",
+    "phone-reader": "Un libro electrónico abierto en el móvil",
+    "stats": "Estadísticas por formato, idioma, género y autor",
+    "proposal": "Libros propuestos por Claude, a la espera de aprobación o rechazo",
+    "book": "La página de un libro: dónde está, quién lo ha leído, sus géneros y otros libros del autor"
+  },
+  "add": {
+    "title": "Escanéalo, fotografíalo o escríbelo",
+    "text": "Apunta con el móvil al código de barras y el título, el autor, la portada y los géneros se rellenan solos. ¿No tiene código? Basta una foto de la portada.",
+    "points": [
+      "Datos de Google Books y Open Library y, si quieres, del servicio checo y eslovaco Obálky knih",
+      "«¿Ya lo tenemos?», resuelto en la librería antes de comprarlo dos veces",
+      "Importación desde una hoja de cálculo o, con Claude, desde la foto de un estante entero"
+    ]
+  },
+  "map": {
+    "title": "Encuentra el estante, no solo el libro",
+    "text": "Dibuja tus habitaciones y estanterías una vez. Desde entonces cada libro sabe su sitio y «¿Dónde está?» lo ilumina en el estante.",
+    "points": [
+      "Fotos de tus estanterías reales, enderezadas y marcadas",
+      "Búsqueda en títulos, autores y notas sin fijarse en las tildes",
+      "Filtros que se combinan y se guardan, y listas compartidas"
+    ]
+  },
+  "reading": {
+    "title": "Recuerda quién leyó qué",
+    "text": "Anota las lecturas de toda la casa, también las de los niños a quienes lees. La fecha puede ser tan vaga como «algún día de 2009».",
+    "points": [
+      "Un calendario, un año en portadas y una cronología",
+      "Préstamos en ambos sentidos, con recordatorios",
+      "Citas y notas, también desde la foto de una página",
+      "Suscripción de calendario para Google, Apple u Outlook"
+    ]
+  },
+  "ebooks": {
+    "title": "Lee y escucha en el mismo sitio",
+    "text": "Sube un EPUB, PDF, MP3 o M4B y ábrelo en el navegador. Polica recuerda dónde lo dejaste, en cualquier dispositivo.",
+    "points": [
+      "Los subrayados se convierten en notas del libro",
+      "Audiolibros con capítulos, velocidad y temporizador",
+      "O deja los archivos en una carpeta del servidor",
+      "Los archivos quedan en carpetas legibles por autor y título"
+    ]
+  },
+  "stats": {
+    "title": "Mira lo que suman tus estantes",
+    "text": "Géneros, idiomas, décadas, páginas, los autores más leídos. Acótalo con los mismos filtros que la biblioteca.",
+    "points": [
+      "Exporta a una hoja de cálculo o imprime un catálogo con portadas",
+      "Toda la biblioteca en un ZIP que se abre sin Polica"
+    ]
+  },
+  "claude": {
+    "title": "Claude propone, tú decides",
+    "text": "Conecta Claude a tu biblioteca. Reconoce los libros en la foto de un estante, ordena los datos o te dice qué tienes de un autor.",
+    "points": [
+      "Cada cambio es una propuesta con su motivo, y nada ocurre hasta que la apruebas",
+      "Aprueba en bloque según la confianza y deshaz lo que quieras después",
+      "Totalmente opcional"
+    ]
+  },
+  "yours": {
+    "title": "Tuya, y así seguirá",
+    "text": "Polica funciona en un contenedor en tu propio equipo. Sin telemetría, sin cuenta en la nube y sin suscripción.",
+    "points": [
+      "Copias de seguridad diarias, con comprobación de que se pueden restaurar",
+      "Una biblioteca por hogar, con roles para familia e invitados",
+      "Español, inglés, eslovaco y alemán, en claro y oscuro",
+      "Código abierto con licencia MIT"
+    ]
+  },
+  "install": {
+    "title": "Instalación",
+    "text": "Necesitas un equipo Linux de 64 bits con procesador Intel o AMD, Docker y Docker Compose. Basta un pequeño servidor doméstico.",
+    "get": {
+      "title": "Descarga el archivo compose",
+      "text": "La base de datos, los archivos y las copias quedan en carpetas a su lado. Si tu usuario no tiene el id 1000, cambia «user» en el archivo."
+    },
+    "start": {
+      "title": "Inicia Polica",
+      "text": "Escucha en el puerto 8080."
+    },
+    "account": {
+      "title": "Crea tu cuenta",
+      "text": "El registro muestra un enlace con un código de un solo uso. Ábrelo y serás quien administra."
+    },
+    "https": {
+      "title": "Desde el móvil e internet",
+      "text": "Escanear códigos y usar Claude requiere HTTPS. Pon Polica detrás de tu proxy inverso o de un túnel de Cloudflare; la guía de instalación tiene un ejemplo de cada uno."
+    },
+    "update": {
+      "title": "Actualizar",
+      "text": "La base de datos se copia y se actualiza al iniciar."
+    }
+  },
+  "docs": {
+    "title": "Documentación (en inglés)",
+    "installation": "Instalación",
+    "configuration": "Configuración",
+    "guide": "Guía de uso",
+    "claude": "Conectar Claude",
+    "backup": "Copias y restauración"
+  },
+  "footer": "Polica significa «estante» en eslovaco.",
+  "changelog": "Novedades",
+  "license": "Licencia MIT"
+}

@@ -62,7 +62,7 @@
 	<title>{library ? `${library.name} · ` : ''}{m.export_print()} · Polica</title>
 </svelte:head>
 
-<div class="print-page mx-auto max-w-4xl px-6 py-6 text-on-surface">
+<main class="print-page mx-auto max-w-4xl px-6 py-6 text-on-surface">
 	<div class="no-print mb-6 flex flex-wrap items-center gap-2">
 		<a class="btn-ghost" href="/l/{libraryId}{page.url.search.replace(/[?&]layout=[^&]*/, '')}">
 			<ArrowLeft size={18} aria-hidden="true" />{m.back_to_library()}
@@ -164,7 +164,7 @@
 			</ul>
 		{/if}
 	{/if}
-</div>
+</main>
 
 <style>
 	@media print {

@@ -774,8 +774,8 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 - Backend: pytest (jednotkové + integračné nad reálnou SQLite), testy migrácií,
   testy autorizácie pre každý endpoint a MCP nástroj, testy MCP nástrojov
   cez MCP klienta.
-- Frontend: Vitest (logika), svelte-check, ESLint; **Playwright** E2E na
-  desktopovom aj mobilnom zobrazení.
+- Frontend: svelte-check; **Playwright** E2E na desktopovom aj mobilnom zobrazení,
+  vrátane kontroly prístupnosti (axe) všetkých obrazoviek.
 - Výkonový test s vygenerovanou knižnicou (20 000 exemplárov).
 - Kvalita kódu: ruff, mypy (striktne), prettier.
 - CI na každý push a PR; vydanie len so zelenými testami.
@@ -785,7 +785,8 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 - Jeden Docker obraz (viacfázové zostavenie: frontend v Node → statické súbory;
   runtime Python slim s Tesseractom), platforma
   `linux/amd64`.
-- `docker-compose.yml` ako príklad: služba `polica` + voliteľne `cloudflared`;
+- `docker/compose.example.yml` ako príklad (port 8080) a doplnok
+  `docker/compose.cloudflare.example.yml` s `cloudflared`;
   dátové adresáre ako bind mounts mimo kontajnera; healthcheck.
 - Konfigurácia: premenné prostredia + konfiguračný súbor v `/data/config`;
   systémové nastavenia (SMTP, API kľúče, zálohy) aj v UI pre správcu inštancie.
@@ -793,6 +794,10 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
   Registry (`ghcr.io/martindubovsky/polica`) so značkou verzie a `latest`.
 - Aktualizácia na serveri: `docker compose pull && docker compose up -d`;
   migrácie databázy sa spustia automaticky so zálohou pred migráciou.
+
+- Web: `website/` (statické stránky v 4 jazykoch, `build.py` bez závislostí,
+  snímky z vymyslenej knižnice cez `npm run screenshots`) → GitHub Pages.
+- Dokumentácia pre používateľov: `docs/*.md` po anglicky.
 
 ## 17. Etapy a míľniky
 
@@ -812,7 +817,7 @@ aby sa aplikácia dala používať čo najskôr.
 | **M6 Mapa a fotky** ✅ | Miestnosti/regály/police, narovnanie fotiek, schéma, „Kde je?“, fronta fotiek, návrhy z fotiek s rámčekmi chrbtov |
 | **M7 Poznámky** ✅ | Poznámky, citáty, zvýraznenia, fotky strán, OCR |
 | **M8 Dáta a prehľady** ✅ | Štatistiky, export CSV/PDF, kompletný export/import, CSV import, automatické zálohy, notifikácie, SMTP |
-| **M9 Doladenie** | Dizajn a rozloženie obrazoviek (pred prístupnosťou a prekladmi, lebo menia to, čo sa v nich kontroluje), animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → vydanie 1.0 (rozpracované: rozloženie, výber, stĺpce, obálky z fotky, skenovanie na iPhone, filtre a skratky v návrhoch, výkon) |
+| **M9 Doladenie** ✅ | Dizajn a rozloženie obrazoviek (pred prístupnosťou a prekladmi, lebo menia to, čo sa v nich kontroluje), animácie, výkon, prístupnosť, preklady EN/DE/ES, bezpečnostný audit, dokumentácia → verejné vydanie s webom a dokumentáciou |
 
 ### Etapa 2
 

@@ -95,6 +95,7 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Der CSV-Import von Büchern und der Import einer ganzen Bibliothek zeigen ihren Fortschritt und brechen bei großen Dateien nicht mehr wegen Zeitüberschreitung ab (auch hinter Cloudflare Tunnel).
 - Schnellerer Import vieler Bücher: Der Suchindex wird einmal am Ende statt nach jedem Buch aktualisiert.
 - Die App läuft auf den neuesten Versionen von Python (3.15), Debian (13) und den verwendeten Bibliotheken.
+- Barrierefreiheit: Jede Ansicht besteht eine automatische Prüfung nach WCAG 2.2 AA im hellen und dunklen Aussehen, und das Wichtigste lässt sich mit der Tastatur bedienen. Dünne Buchrücken in der Regalzeichnung sind etwas breiter, damit ein Finger sie trifft.
 
 ### Behoben
 - Ein Buch zu öffnen und mit den Pfeilen zu blättern geht wieder schnell: Der Wechsel zu einem anderen Buch lädt nicht mehr die ganze Bibliothek neu, die Bücher um das geöffnete werden vorab geladen und der Inhalt blendet zwischen Büchern nicht mehr über, sodass die Pfeile sofort umschalten.

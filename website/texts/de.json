@@ -1,0 +1,131 @@
+{
+  "title": "Polica – deine Hausbibliothek",
+  "heading": "Alle Bücher im Haus. Und wo sie stehen.",
+  "lead": "Polica ist eine Hausbibliothek auf deinem eigenen Server. Sie kennt deine gedruckten Bücher, E-Books und Hörbücher und weiß, wer sie gelesen und wer sie ausgeliehen hat.",
+  "cta": {
+    "install": "Installieren",
+    "source": "Quellcode ansehen"
+  },
+  "languages": "Sprache",
+  "contents": "Was Polica kann",
+  "spines": {
+    "add": "Hinzufügen",
+    "map": "Finden",
+    "reading": "Lesen",
+    "ebooks": "E-Books",
+    "stats": "Statistik",
+    "claude": "Claude",
+    "yours": "Deine Daten",
+    "install": "Installation"
+  },
+  "alt": {
+    "library": "Die Bibliothek als Wand aus Umschlägen mit Filtern nach Format, Autor, Genre und Raum",
+    "phone-library": "Die Bibliothek auf dem Handy",
+    "bookcase": "Zeichnung eines Regals mit den Buchrücken auf drei Regalbrettern",
+    "reading": "Die in jedem Monat eines Jahres beendeten Bücher",
+    "phone-reader": "Ein E-Book auf dem Handy",
+    "stats": "Statistik nach Format, Sprache, Genre und Autor",
+    "proposal": "Von Claude vorgeschlagene Bücher, die auf Genehmigung oder Ablehnung warten",
+    "book": "Die Seite eines Buches: wo es steht, wer es gelesen hat, seine Genres und weitere Bücher des Autors"
+  },
+  "add": {
+    "title": "Scannen, fotografieren oder eintippen",
+    "text": "Halte das Handy auf den Strichcode, und Titel, Autor, Umschlag und Genres ergänzen sich von selbst. Kein Strichcode? Ein Foto des Umschlags genügt.",
+    "points": [
+      "Angaben aus Google Books und Open Library, auf Wunsch auch aus dem tschechisch-slowakischen Dienst Obálky knih",
+      "„Haben wir das schon?“ klärst du im Buchladen, bevor du es doppelt kaufst",
+      "Import aus einer Tabelle oder mit Claude vom Foto eines ganzen Regalbretts"
+    ]
+  },
+  "map": {
+    "title": "Finde das Regal, nicht nur das Buch",
+    "text": "Räume und Regale legst du einmal an. Danach kennt jedes Buch seinen Platz, und „Wo ist es?“ hebt es im Regal hervor.",
+    "points": [
+      "Fotos deiner echten Regale, entzerrt und markiert",
+      "Suche in Titeln, Autoren und Notizen, ohne auf Akzente zu achten",
+      "Filter zum Kombinieren und Speichern, gemeinsame Listen"
+    ]
+  },
+  "reading": {
+    "title": "Wer hat was gelesen?",
+    "text": "Halte fest, was alle zu Hause lesen, auch die Kinder, denen du vorliest. Ein Datum darf auch „irgendwann 2009“ sein.",
+    "points": [
+      "Kalender, ein Jahr in Umschlägen und eine Zeitleiste",
+      "Ausleihen in beide Richtungen mit Erinnerungen",
+      "Zitate und Notizen, auch vom Foto einer Seite",
+      "Kalender-Abo für Google, Apple oder Outlook"
+    ]
+  },
+  "ebooks": {
+    "title": "Lesen und Hören am selben Ort",
+    "text": "Lade ein EPUB, PDF, MP3 oder M4B hoch und öffne es im Browser. Polica merkt sich auf jedem Gerät, wo du aufgehört hast.",
+    "points": [
+      "Markierungen werden zu Notizen des Buches",
+      "Hörbücher mit Kapiteln, Tempo und Einschlaftimer",
+      "Oder lege Dateien in einen Ordner auf dem Server",
+      "Dateien bleiben in lesbaren Ordnern nach Autor und Titel"
+    ]
+  },
+  "stats": {
+    "title": "Was in deinen Regalen steckt",
+    "text": "Genres, Sprachen, Jahrzehnte, Seiten, die meistgelesenen Autoren. Eingrenzen kannst du mit denselben Filtern wie in der Bibliothek.",
+    "points": [
+      "Export als Tabelle oder gedruckter Katalog mit Umschlägen",
+      "Die ganze Bibliothek in einem ZIP, das sich ohne Polica öffnen lässt"
+    ]
+  },
+  "claude": {
+    "title": "Claude schlägt vor, du entscheidest",
+    "text": "Verbinde Claude mit deiner Bibliothek. Es erkennt Bücher auf einem Regalfoto, räumt Angaben auf oder sagt dir, was du von einem Autor hast.",
+    "points": [
+      "Jede Änderung ist ein begründeter Vorschlag; ohne deine Genehmigung passiert nichts",
+      "Nach Sicherheit gesammelt genehmigen und später alles rückgängig machen",
+      "Vollkommen freiwillig"
+    ]
+  },
+  "yours": {
+    "title": "Deins, und das bleibt so",
+    "text": "Polica läuft in einem Container auf deinem eigenen Rechner. Ohne Telemetrie, ohne Cloud-Konto, ohne Abo.",
+    "points": [
+      "Tägliche Sicherungen, samt Prüfung der Wiederherstellung",
+      "Eine Bibliothek je Haushalt, mit Rollen für Familie und Gäste",
+      "Deutsch, Englisch, Slowakisch und Spanisch, hell und dunkel",
+      "Open Source unter der MIT-Lizenz"
+    ]
+  },
+  "install": {
+    "title": "Installation",
+    "text": "Du brauchst einen 64-Bit-Linux-Rechner mit Intel- oder AMD-Prozessor, Docker und Docker Compose. Ein kleiner Heimserver genügt.",
+    "get": {
+      "title": "Compose-Datei holen",
+      "text": "Datenbank, Dateien und Sicherungen liegen in Ordnern daneben. Hat dein Benutzer nicht die ID 1000, ändere „user“ in der Datei."
+    },
+    "start": {
+      "title": "Polica starten",
+      "text": "Es lauscht auf Port 8080."
+    },
+    "account": {
+      "title": "Konto anlegen",
+      "text": "Im Log steht ein Link mit einem einmaligen Code. Öffne ihn, und du bist Administrator."
+    },
+    "https": {
+      "title": "Vom Handy und aus dem Internet",
+      "text": "Das Scannen und Claude brauchen HTTPS. Stelle Polica hinter deinen Reverse Proxy oder einen Cloudflare Tunnel; Beispiele stehen in der Installationsanleitung."
+    },
+    "update": {
+      "title": "Aktualisieren",
+      "text": "Die Datenbank wird beim Start gesichert und aktualisiert."
+    }
+  },
+  "docs": {
+    "title": "Dokumentation (Englisch)",
+    "installation": "Installation",
+    "configuration": "Konfiguration",
+    "guide": "Benutzerhandbuch",
+    "claude": "Claude verbinden",
+    "backup": "Sichern und wiederherstellen"
+  },
+  "footer": "Polica ist slowakisch und heißt „Regalbrett“.",
+  "changelog": "Neuigkeiten",
+  "license": "MIT-Lizenz"
+}

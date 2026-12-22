@@ -76,7 +76,7 @@
 	];
 	const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 	const spineWidth = (pages: number | null) =>
-		pages ? Math.round(Math.min(52, Math.max(16, pages / 9))) : 26;
+		pages ? Math.round(Math.min(52, Math.max(24, pages / 9))) : 26;
 	const spineHeight = (title: string) => 112 + (hash(title) % 5) * 8;
 	const workHref = (workId: string | null) => (workId ? `/l/${lib.id}/works/${workId}` : null);
 

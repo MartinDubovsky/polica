@@ -141,7 +141,13 @@
 						? 'border-error'
 						: 'border-outline-variant'}"
 				>
-					<a href="/l/{lib.id}/works/{r.work.id}" class="w-12 shrink-0">
+					<!-- the title next to it is the same link -->
+					<a
+						href="/l/{lib.id}/works/{r.work.id}"
+						class="w-12 shrink-0"
+						tabindex="-1"
+						aria-hidden="true"
+					>
 						<Cover libraryId={lib.id} coverId={r.work.cover_id} title={r.work.title} size="200" />
 					</a>
 					<div class="min-w-0 flex-1">

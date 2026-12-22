@@ -154,7 +154,7 @@
 			? 'bg-primary-tint text-on-primary-tint'
 			: 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'}"
 	>
-		<Icon size={20} aria-hidden="true" />
+		<Icon size={20} class="shrink-0" aria-hidden="true" />
 		{item.label}
 		{#if item.badge}{@render badge(item, 'ml-auto')}{/if}
 	</a>

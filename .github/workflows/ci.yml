@@ -86,11 +86,20 @@ jobs:
       - run: npm run build
       - run: npm audit --audit-level=moderate
       - name: End-to-end tests
-        env:
-          POLICA_E2E_DIR: ${{ runner.temp }}/polica-e2e
+        # side by side, each with a server and data of its own
         run: |
           npx playwright install --with-deps chromium
-          npm run test:e2e
+          run() {
+            POLICA_E2E_PORT=$2 POLICA_E2E_DIR="$RUNNER_TEMP/e2e-$1" \
+              npx playwright test --project "$1" --output "$RUNNER_TEMP/results-$1"
+          }
+          run desktop 8123 > "$RUNNER_TEMP/desktop.log" 2>&1 & desktop=$!
+          run mobile 8124 > "$RUNNER_TEMP/mobile.log" 2>&1 & mobile=$!
+          failed=0
+          wait $desktop || failed=1
+          wait $mobile || failed=1
+          cat "$RUNNER_TEMP/desktop.log" "$RUNNER_TEMP/mobile.log"
+          exit $failed
 
   security:
     # One job for both checks: every job is billed in whole minutes.

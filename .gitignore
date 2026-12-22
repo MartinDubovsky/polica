@@ -34,3 +34,4 @@ dist/
 
 # Local dev data
 .data/
+/_site/

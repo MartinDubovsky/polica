@@ -762,6 +762,7 @@ test('after signing out, going back to a library page asks to sign in again', as
 	await page.getByRole('button', { name: 'Účet' }).click();
 	await page.getByRole('menuitem', { name: 'Odhlásiť sa' }).click();
 	await page.waitForURL(/\/login$/);
+	await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
 	await page.goBack();
 	await expect(page.getByRole('button', { name: 'Prihlásiť sa' })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Účet' })).toHaveCount(0);

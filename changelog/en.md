@@ -95,6 +95,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - CSV book import and full library import show their progress and no longer time out on large files (also behind Cloudflare Tunnel).
 - Faster import of many books: the search index is updated once at the end instead of after every book.
 - The app runs on the latest versions of Python (3.15), Debian (13) and the libraries it uses.
+- Accessibility: every screen passes an automatic WCAG 2.2 AA check in the light and dark look, and the main things work with the keyboard. Thin spines in the bookcase drawing are a little wider, so a finger can hit them.
 
 ### Fixed
 - Opening a book and stepping with the arrows are fast again: moving to another book no longer reloads the whole library, the books around the open one are loaded ahead and the content no longer cross-fades between books, so the arrows switch at once.

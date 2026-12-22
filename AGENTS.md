@@ -14,22 +14,19 @@ self-hosted home library manager. Read this file fully before any change.
   boxes, the photo queue for Claude), the bookcase page, and notes, quotes and
   highlights with page photos and OCR (Tesseract), statistics, CSV export and
   the print view, automatic backups, notifications and email, full library
-  export/import and CSV import. M9 (polish towards 1.0) is in progress: wide
-  layouts, multi-select, table columns, covers from photos, barcode scanning
-  on iPhone. Milestones M10 (files, done), M11 (reader, done) and M12 (player, done) came before
-  the rest of M9 (owner's decision). The plan lives in
+  export/import and CSV import, polish (M9: genres, security and accessibility
+  audits, documentation, website), files (M10), reader (M11) and player (M12).
+  The app is public: MIT licence, image on ghcr.io, website on GitHub Pages. The plan lives in
   [`docs/plan.md`](docs/plan.md) (in Slovak) and is the single source of truth
   for scope, architecture and decisions. Its section 2 is the decision log.
 - When a decision changes, update `docs/plan.md` (including the decision log)
   in the same change. When a convention changes, update this file.
-- Sections marked *TBD (M0)* are filled in once milestone M0 creates the
-  skeleton. Do not invent commands that do not exist yet.
 
 ## Communication
 
 - The owner writes in **Slovak**. Answer in Slovak, plainly and concisely.
 - Code, identifiers, comments, commit messages and technical docs for agents:
-  **English**. User-facing docs (`docs/plan.md`, `CHANGELOG.md`): Slovak.
+  **English**. User documentation (`README.md`, `docs/`): English; `docs/plan.md`: Slovak.
 - UI text is never hard-coded: every string goes through i18n.
   Languages: **sk** (default), **en**, **de**, **es**. Add keys to all four;
   if a translation is unknown, use English and mark it for review.
@@ -44,7 +41,8 @@ reading history per person; loans in both directions; lists, saved views,
 notes/quotes with OCR; statistics; export and backups. Claude accesses the
 data through an MCP server; every MCP write is a **proposal** that a library
 manager approves. Runs in Docker on the owner's x86_64 Linux server behind a
-Cloudflare Tunnel. May be published later, so build it like a public service.
+Cloudflare Tunnel. It is public, so other people run it too: no assumptions about
+one server, and upgrades must keep working from every released version.
 
 ## Glossary (SK ↔ code)
 
@@ -191,6 +189,7 @@ backend/            Python package `polica` (FastAPI)
   polica/migrations Alembic migrations
   tests/            pytest (API-level tests through TestClient)
 changelog/          user-facing changelog in sk/en/de/es
+docs/*.md            user documentation in English (installation, configuration, guide, Claude, backup)
 docs/plan.md        plan and decision log (Slovak)
 docs/design/        design system and screen mock-ups from Google Stitch
 frontend/           SvelteKit SPA (adapter-static), served by the backend
@@ -201,8 +200,10 @@ frontend/           SvelteKit SPA (adapter-static), served by the backend
   src/routes/read/  the full-screen reader, outside the app shell
   src/routes/       pages; `(app)/l/[lib]/...` are the library screens
   messages/         translations sk/en/de/es (Paraglide)
-  e2e/              Playwright tests against the real backend
-docker/             Dockerfile, compose example
+  e2e/              Playwright tests against the real backend; demo.ts seeds an invented library
+                    (a11y.spec.ts runs axe over every screen: add new screens there)
+docker/             Dockerfile, compose examples
+website/            the public website (GitHub Pages): build.py + texts per language, screenshots
 .github/            CI, release workflow, Dependabot
 ```
 
@@ -236,9 +237,13 @@ docker build -f docker/Dockerfile --build-arg POLICA_VERSION=dev -t polica .
 docker run --rm -p 8080:8080 polica
 ```
 
-Deployment example with Cloudflare Tunnel: `docker/compose.example.yml`.
-Releasing: update the four changelogs, then push a tag `YYYY.MM.DD`; the
+Deployment examples: `docker/compose.example.yml`, with `docker/compose.cloudflare.example.yml`
+on top for a Cloudflare Tunnel. A new or changed setting also goes into `docs/configuration.md`.
+Releasing: update the four changelogs, then create a tag `YYYY.MM.DD` on `main`; the
 `Release` workflow builds, scans and pushes the image to ghcr.io.
+
+Website: `python3 website/build.py` writes `_site/`; texts are in `website/texts/<lang>.json`
+(all four languages), pictures come from `npm run screenshots`. A push to `main` publishes it.
 
 Frontend (run in `frontend/`, Node 24+ (the image and CI use Node 26 LTS); the API client is generated from the
 backend, so `uv` is needed too):
@@ -253,7 +258,8 @@ npm run build                # static build into build/ (served via POLICA_STATI
 npm run test:e2e             # Playwright; run `npm run build` first
                              # (POLICA_E2E_CHROMIUM=/path/to/chrome uses another Chromium;
                              # POLICA_E2E_PORT + POLICA_E2E_DIR let `--project desktop` and
-                             # `--project mobile` run side by side)
+                             # `--project mobile` run side by side; never both on one server)
+npm run screenshots          # pictures for the website, in all languages (build first)
 ```
 
 Design conventions: radii are concentric (inner = outer − padding; use the
@@ -270,12 +276,11 @@ via `m.key()` from `#lib/paraglide/messages.js`; colours only via tokens in
 
 - Work on a branch; open a PR only when the owner asks.
 - Before finishing a change: lint, type-check and tests pass; new behaviour has
-  tests; i18n keys exist in all four languages; `CHANGELOG.md` updated for
+  tests; i18n keys exist in all four languages; `changelog/*.md` updated for
   user-visible changes; `docs/plan.md` updated if scope or decisions changed.
 - CI (GitHub Actions): lint, type-check, tests, e2e, dependency audit, secret
   scan, image scan; on release builds and pushes the image to
-  `ghcr.io/martindubovsky/polica`. Actions minutes are limited, so CI runs only
-  for pull requests, pushes to `main` and on demand, not for pushes to work
+  `ghcr.io/martindubovsky/polica`. CI runs only for pull requests, pushes to `main` and on demand, not for pushes to work
   branches: run the backend and frontend checks locally before every push.
-  Keep jobs few (each is billed in whole minutes); Dependabot runs monthly.
+  Dependabot runs monthly.
 - Do not commit generated files, local data, `.env` files or secrets.

@@ -1,0 +1,131 @@
+{
+  "title": "Polica – your home library",
+  "heading": "Every book in the house, and where it stands.",
+  "lead": "Polica is a home library you run on your own server. It keeps track of printed books, ebooks and audiobooks, who has read them and who has borrowed them.",
+  "cta": {
+    "install": "Install it",
+    "source": "See the source"
+  },
+  "languages": "Language",
+  "contents": "What Polica does",
+  "spines": {
+    "add": "Add",
+    "map": "Find",
+    "reading": "Reading",
+    "ebooks": "Ebooks",
+    "stats": "Statistics",
+    "claude": "Claude",
+    "yours": "Your data",
+    "install": "Install"
+  },
+  "alt": {
+    "library": "The library as a wall of covers with filters by format, author, genre and room",
+    "phone-library": "The library on a phone",
+    "bookcase": "A drawing of a bookcase with the spines of its books on three shelves",
+    "reading": "The books finished in each month of a year",
+    "phone-reader": "An ebook open on a phone",
+    "stats": "Statistics by format, language, genre and author",
+    "proposal": "Books proposed by Claude, waiting to be approved or rejected",
+    "book": "The page of a book: where it stands, who has read it, its genres and other books by the author"
+  },
+  "add": {
+    "title": "Scan it, photograph it, or type it",
+    "text": "Point your phone at the barcode and the title, author, cover and genres fill in by themselves. No barcode? A photo of the cover will do.",
+    "points": [
+      "Details from Google Books and Open Library, and optionally the Czech and Slovak Obálky knih",
+      "“Do we have it?” answered in the bookshop, before you buy it twice",
+      "Import from a spreadsheet, or, with Claude, from a photo of a whole shelf"
+    ]
+  },
+  "map": {
+    "title": "Find the shelf, not just the book",
+    "text": "Draw your rooms and bookcases once. From then on every book knows its place, and “Where is it?” lights it up on the shelf.",
+    "points": [
+      "Photos of your real shelves, straightened and marked",
+      "Search that ignores accents, in titles, authors and notes",
+      "Filters you can combine and save, lists you can share"
+    ]
+  },
+  "reading": {
+    "title": "Remember who read what",
+    "text": "Record readings for everyone at home, including children who are read to. Dates can be as vague as “sometime in 2009”.",
+    "points": [
+      "A calendar, a year of covers and a timeline",
+      "Loans in both directions, with reminders",
+      "Quotes and notes, also from a photo of the page",
+      "A calendar feed for Google, Apple or Outlook"
+    ]
+  },
+  "ebooks": {
+    "title": "Read and listen in the same place",
+    "text": "Upload an EPUB, PDF, MP3 or M4B and open it in the browser. Polica remembers where you stopped, on every device.",
+    "points": [
+      "Highlights that become notes of the book",
+      "Audiobooks with chapters, speed and a sleep timer",
+      "Or drop files into a folder on the server",
+      "Files stay in readable folders by author and title"
+    ]
+  },
+  "stats": {
+    "title": "See what your shelves add up to",
+    "text": "Genres, languages, decades, pages, the most read authors. Narrow it down with the same filters as the library.",
+    "points": [
+      "Export to a spreadsheet, or print a catalogue with covers",
+      "The whole library in one ZIP that opens without Polica"
+    ]
+  },
+  "claude": {
+    "title": "Claude suggests, you decide",
+    "text": "Connect Claude to your library. It can recognise the books in a shelf photo, tidy up details or answer what you have by an author.",
+    "points": [
+      "Every change is a proposal with a reason, and nothing happens until you approve it",
+      "Approve in bulk by confidence, undo anything later",
+      "Entirely optional"
+    ]
+  },
+  "yours": {
+    "title": "Yours, and it stays that way",
+    "text": "Polica runs in one container on your own machine. It has no telemetry, no cloud account and no subscription.",
+    "points": [
+      "Daily backups, with a check that they can be restored",
+      "A library for each household, with roles for family and guests",
+      "English, Slovak, German and Spanish, light and dark",
+      "Open source under the MIT licence"
+    ]
+  },
+  "install": {
+    "title": "Install",
+    "text": "You need a 64-bit Intel or AMD Linux machine with Docker and Docker Compose. A small home server is enough.",
+    "get": {
+      "title": "Get the compose file",
+      "text": "It keeps the database, files and backups in directories next to it. If your user id is not 1000, change “user” in the file."
+    },
+    "start": {
+      "title": "Start Polica",
+      "text": "It listens on port 8080."
+    },
+    "account": {
+      "title": "Create your account",
+      "text": "The log shows a link with a one-time code. Open it and you are the administrator."
+    },
+    "https": {
+      "title": "From your phone and the internet",
+      "text": "Barcode scanning and Claude need HTTPS. Put Polica behind your reverse proxy or a Cloudflare Tunnel; the installation guide has an example of each."
+    },
+    "update": {
+      "title": "Updating",
+      "text": "The database is backed up and updated on start."
+    }
+  },
+  "docs": {
+    "title": "Documentation",
+    "installation": "Installation",
+    "configuration": "Configuration",
+    "guide": "User guide",
+    "claude": "Connecting Claude",
+    "backup": "Backup and restore"
+  },
+  "footer": "Polica means “shelf” in Slovak.",
+  "changelog": "What’s new",
+  "license": "MIT licence"
+}

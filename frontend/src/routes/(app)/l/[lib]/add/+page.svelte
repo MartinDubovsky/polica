@@ -344,7 +344,12 @@
 					class="aspect-[2/3] w-16 shrink-0 rounded-sm object-cover shadow-cover animate-fade"
 				/>
 				<div class="flex min-w-0 flex-1 flex-col gap-2">
-					<form class="flex gap-2" role="search" onsubmit={searchMeta}>
+					<form
+						class="flex gap-2"
+						role="search"
+						aria-label={m.add_mode_search()}
+						onsubmit={searchMeta}
+					>
 						<label class="sr-only" for="cover-q">{m.add_mode_search()}</label>
 						<input
 							id="cover-q"
@@ -370,7 +375,12 @@
 				</div>
 			</div>
 		{:else if mode === 'search' && !candidate}
-			<form class="mb-4 flex gap-2" role="search" onsubmit={searchMeta}>
+			<form
+				class="mb-4 flex gap-2"
+				role="search"
+				aria-label={m.add_opt_search()}
+				onsubmit={searchMeta}
+			>
 				<label class="sr-only" for="meta-q">{m.add_opt_search()}</label>
 				<input id="meta-q" class="input" placeholder={m.add_opt_search()} bind:value={q} />
 				<button class="btn-primary" type="submit">{m.search()}</button>
