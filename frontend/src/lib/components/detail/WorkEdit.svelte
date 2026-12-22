@@ -4,10 +4,19 @@
 	import { untrack } from 'svelte';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import { resolveCreator } from '#lib/creators.ts';
-	import { AUDIENCES, audienceLabel, errorMessage, WORK_ROLES, workRoleLabel } from '#lib/i18n.ts';
+	import {
+		AUDIENCES,
+		audienceLabel,
+		errorMessage,
+		type Genre,
+		genreOptions,
+		WORK_ROLES,
+		workRoleLabel
+	} from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import Alert from '../Alert.svelte';
 	import Modal from '../Modal.svelte';
+	import ValuePicker from '../ValuePicker.svelte';
 
 	type Detail = Schemas['WorkDetail'];
 	type WorkRole = (typeof WORK_ROLES)[number];
@@ -28,6 +37,7 @@
 	let year = $state('');
 	let audience = $state('');
 	let description = $state('');
+	let genres = $state<string[]>([]);
 	let subjects = $state('');
 	let seriesId = $state('');
 	let newSeries = $state('');
@@ -49,6 +59,7 @@
 		year = w.first_published_year?.toString() ?? '';
 		audience = w.audience ?? '';
 		description = w.description ?? '';
+		genres = [...(w.genres ?? [])];
 		subjects = (w.subjects ?? []).join(', ');
 		seriesId = w.series_id ?? '';
 		newSeries = '';
@@ -102,6 +113,7 @@
 						first_published_year: year ? Number(year) : null,
 						audience: (audience || null) as Schemas['WorkPatch']['audience'],
 						description: description.trim() || null,
+						genres: genres as Genre[],
 						subjects: subjects
 							.split(',')
 							.map((s) => s.trim())
@@ -202,6 +214,16 @@
 				<option value="">—</option>
 				{#each AUDIENCES as a (a)}<option value={a}>{audienceLabel(a)}</option>{/each}
 			</select>
+		</div>
+		<div>
+			<label class="label" for="w-genres">{m.field_genres()}</label>
+			<ValuePicker
+				id="w-genres"
+				{libraryId}
+				options={genreOptions()}
+				label={m.field_genres()}
+				bind:values={genres}
+			/>
 		</div>
 		<div>
 			<label class="label" for="w-subj">{m.field_subjects()}</label>

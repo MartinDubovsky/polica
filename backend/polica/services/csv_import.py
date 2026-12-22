@@ -22,6 +22,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 
+from polica import genres
 from polica import isbn as isbnlib
 from polica.models import Bookcase, Creator, Edition, Room, Shelf, Work, WorkContributor
 from polica.services import books
@@ -500,7 +501,13 @@ def _payload(
     if values.get("authors"):
         work["authors"] = _split(values["authors"])[:20]
     if values.get("subjects"):
-        work["subjects"] = _split(values["subjects"], ";|,\n")[:50]
+        # the whole cell may be one genre ("Dom, záhrada a hobby") or a list of them
+        names = [values["subjects"].strip()]
+        if genres.find(names[0]) is None:
+            names = _split(values["subjects"], ";|\n")
+            names = [p for n in names for p in ([n] if genres.find(n) else _split(n, ","))]
+        found, topics = genres.sort_out(names)
+        work["genres"], work["subjects"] = found, topics[:50]
     if values.get("series"):
         work["series_name"] = values["series"]
         if values.get("series_position"):

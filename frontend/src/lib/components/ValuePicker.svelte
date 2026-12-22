@@ -1,6 +1,7 @@
 <script lang="ts">
 	import X from '@lucide/svelte/icons/x';
 	import { api, client } from '#lib/api/client.ts';
+	import { genreLabel } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Option = { value: string; label: string; count?: number; detail?: string };
@@ -18,7 +19,7 @@
 		id
 	}: {
 		libraryId: string;
-		facet?: 'creator' | 'series' | 'subject' | 'language';
+		facet?: 'creator' | 'series' | 'genre' | 'subject' | 'language';
 		options?: Option[];
 		values?: string[];
 		label: string;
@@ -33,13 +34,19 @@
 	const uid = $props.id();
 	const listId = `${uid}-list`;
 
+	// the API names genres by code: they are shown in the user's language
+	const named = (o: Option): Option =>
+		facet === 'genre' ? { ...o, label: genreLabel(o.value) } : o;
+
 	const labelOf = (v: string) =>
-		labels[v] ?? options?.find((o) => o.value === v)?.label ?? (facet === 'subject' ? v : '…');
+		(facet === 'genre' ? genreLabel(v) : labels[v]) ??
+		options?.find((o) => o.value === v)?.label ??
+		(facet === 'subject' ? v : '…');
 
 	// labels of values chosen earlier (e.g. from a saved view)
 	$effect(() => {
 		const missing = values.filter((v) => !(v in labels));
-		if (!facet || !missing.length) return;
+		if (!facet || facet === 'genre' || !missing.length) return;
 		void api(
 			client.GET('/api/v1/libraries/{library_id}/facets', {
 				params: { path: { library_id: libraryId }, query: { field: facet, value: missing } }
@@ -69,7 +76,7 @@
 					}
 				})
 			).catch(() => []);
-			suggestions = rows.filter((r) => !values.includes(r.value));
+			suggestions = rows.filter((r) => !values.includes(r.value)).map(named);
 			for (const r of rows) labels[r.value] = r.label;
 			active = 0;
 		}, 150);

@@ -30,6 +30,7 @@
 		fieldLabel,
 		formatDateTime,
 		formatLabel,
+		genreLabel,
 		opLabel,
 		ownershipLabel,
 		workRoleLabel
@@ -88,6 +89,7 @@
 		condition: conditionLabel,
 		ownership: ownershipLabel,
 		audience: audienceLabel,
+		genres: genreLabel,
 		role: workRoleLabel
 	};
 	/** A change's label; new editions and copies are named after the record they belong to. */

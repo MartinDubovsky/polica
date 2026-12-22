@@ -7,6 +7,8 @@
 		errorMessage,
 		FORMATS,
 		formatLabel,
+		type Genre,
+		genreOptions,
 		OWNERSHIP,
 		ownershipLabel
 	} from '#lib/i18n.ts';
@@ -14,6 +16,7 @@
 	import Alert from './Alert.svelte';
 	import CoverInput from './CoverInput.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
+	import ValuePicker from './ValuePicker.svelte';
 
 	type Meta = Schemas['BookMetadata'];
 	type Work = Schemas['WorkOut'];
@@ -45,6 +48,7 @@
 	let seriesName = $state('');
 	let seriesPosition = $state('');
 	let audience = $state('');
+	let genres = $state<string[]>(initial?.genres ?? []);
 	let subjects = $state((initial?.subjects ?? []).slice(0, 8).join(', '));
 	let description = $state(initial?.description ?? '');
 	let format = $state<(typeof FORMATS)[number]>('print_book');
@@ -102,6 +106,7 @@
 							series_name: opt(seriesName),
 							series_position: num(seriesPosition),
 							audience: (opt(audience) as Schemas['NewWork']['audience']) ?? null,
+							genres: genres as Genre[],
 							subjects: list(subjects),
 							description: opt(description),
 							external_links: meta?.links ?? []
@@ -270,6 +275,16 @@
 					<option value="">—</option>
 					{#each AUDIENCES as a (a)}<option value={a}>{audienceLabel(a)}</option>{/each}
 				</select>
+			</div>
+			<div>
+				<label class="label" for="genres">{m.field_genres()}</label>
+				<ValuePicker
+					id="genres"
+					{libraryId}
+					options={genreOptions()}
+					label={m.field_genres()}
+					bind:values={genres}
+				/>
 			</div>
 			<div>
 				<label class="label" for="subjects">{m.field_subjects()}</label>

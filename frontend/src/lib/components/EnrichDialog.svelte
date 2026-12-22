@@ -9,24 +9,26 @@
 	import ProgressBar from './ProgressBar.svelte';
 
 	/**
-	 * Fills in books from Obálky knih: covers, readers' ratings, annotations and
-	 * tables of contents. `workIds` limits it to the chosen books, without them
+	 * Fills in books: from Obálky knih (covers, readers' ratings, annotations and
+	 * tables of contents) or genres (`kind="genres"`). `workIds` limits it to the chosen books, without them
 	 * it runs over the whole library. Nothing the books already have is
 	 * overwritten (only the rating is refreshed) and the run can be undone.
 	 */
 	let {
 		open = $bindable(false),
 		libraryId,
+		kind = 'obalky',
 		workIds = null,
 		ondone
 	}: {
 		open?: boolean;
 		libraryId: string;
+		kind?: 'obalky' | 'genres';
 		workIds?: string[] | null;
 		ondone?: () => void;
 	} = $props();
 
-	type Result = Schemas['EnrichOut'];
+	type Result = Schemas['EnrichOut'] | Schemas['GenresOut'];
 	let running = $state(false);
 	let progress = $state<Progress | null>(null);
 	let result = $state<Result | null>(null);
@@ -49,7 +51,7 @@
 		progress = { done: 0, total: 0 };
 		try {
 			result = await streamed<Result>(
-				`/api/v1/libraries/${libraryId}/enrich/obalky-knih`,
+				`/api/v1/libraries/${libraryId}/enrich/${kind === 'genres' ? 'genres' : 'obalky-knih'}`,
 				{ work_ids: workIds },
 				(p) => (progress = p)
 			);
@@ -78,29 +80,41 @@
 	}
 
 	const lines = $derived(
-		result
-			? [
-					[m.enrich_res_checked(), result.checked],
-					[m.enrich_res_found(), result.found],
-					[m.enrich_res_updated(), result.updated],
-					[m.enrich_res_covers(), result.covers],
-					[m.enrich_res_ratings(), result.ratings],
-					[m.enrich_res_descriptions(), result.descriptions],
-					[m.enrich_res_tocs(), result.tocs]
-				]
-			: []
+		!result
+			? []
+			: 'missing' in result
+				? [
+						[m.genres_res_checked(), result.checked],
+						[m.genres_res_updated(), result.updated],
+						[m.genres_res_missing(), result.missing]
+					]
+				: [
+						[m.enrich_res_checked(), result.checked],
+						[m.enrich_res_found(), result.found],
+						[m.enrich_res_updated(), result.updated],
+						[m.enrich_res_covers(), result.covers],
+						[m.enrich_res_ratings(), result.ratings],
+						[m.enrich_res_descriptions(), result.descriptions],
+						[m.enrich_res_tocs(), result.tocs]
+					]
 	);
 </script>
 
 <Modal
 	bind:open
-	title={m.enrich_obalky()}
-	description={workIds
-		? m.enrich_text_selected({ count: workIds.length })
-		: m.enrich_text_library()}
+	title={kind === 'genres' ? m.genres_fill() : m.enrich_obalky()}
+	description={kind === 'genres'
+		? workIds
+			? m.genres_fill_selected({ count: workIds.length })
+			: m.genres_fill_library()
+		: workIds
+			? m.enrich_text_selected({ count: workIds.length })
+			: m.enrich_text_library()}
 >
 	<div class="flex min-h-16 flex-col gap-4">
-		<p class="text-body-md text-on-surface-variant">{m.enrich_rules()}</p>
+		<p class="text-body-md text-on-surface-variant">
+			{kind === 'genres' ? m.genres_fill_rules() : m.enrich_rules()}
+		</p>
 		{#if progress && !result}
 			<ProgressBar done={progress.done} total={progress.total} label={m.enrich_running()} />
 		{/if}
@@ -112,6 +126,9 @@
 					<dd class="text-right text-on-surface tabular-nums">{formatNumber(n as number)}</dd>
 				{/each}
 			</dl>
+			{#if 'missing' in result && result.missing && !undone}
+				<p class="text-body-sm text-on-surface-variant">{m.genres_claude_tip()}</p>
+			{/if}
 			{#if undone}<p class="text-body-md text-on-surface-variant">{m.undone()}</p>{/if}
 		{/if}
 	</div>

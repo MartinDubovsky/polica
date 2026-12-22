@@ -150,6 +150,9 @@ Princípy:
 | 2026-12-22 | Miesto v knihe patrí používateľovi a súboru, nie knižnici: ukladá sa bez histórie a bez verzie, percentá sa premietajú do otvoreného čítania. Prvý skutočný pokrok (1 %) zapíše nové čítanie, ak kniha žiadne nemá; zahodené čítanie sa znova nezapíše. |
 | 2026-12-22 | Zvýraznenie v čítačke je bežná poznámka druhu `highlight` s miestom v súbore a farbou; predvolene súkromná. Záložky sú osobné a mimo histórie. |
 | 2026-12-22 | Prehrávač je jeden pre celú appku (`<audio>` bez knižnice) a hrá ďalej pri prechode medzi stránkami. Audiokniha z viacerých súborov má jedno miesto (súbor + sekundy), percentá počíta server z dĺžok častí. Na iPhone sú na zamknutej obrazovke skoky namiesto kapitol, lebo oboje naraz nezobrazí. |
+| 2026-12-22 | **Žánre**: pevný zoznam 43 kódov (`genres.py`, preklady v appke), dielo ich má niekoľko (`work_genres`); voľné témy ostávajú v `subjects`. Témy z katalógov sa na žánre prevádzajú pravidlami, pôvodné neznáme texty ostanú témami. Hromadné doplnenie nič neprepisuje a dá sa vrátiť; zvyšok navrhuje Claude (prompt „Assign genres“) | Filter podľa žánru je použiteľný len s jednotným zoznamom; voľné témy z katalógov sú v rôznych jazykoch a podrobnosti |
+| 2026-12-22 | **Bezpečnostný audit pred zverejnením**: jednorazový kód na prvý účet (v logu), limit veľkosti požiadaviek pred ich spracovaním a nahrávanie len po prihlásení, adresa návštevníka z hlavičky proxy len po zapnutí (`POLICA_CLIENT_IP_HEADER`), osobné poznámky sa cez návrhy nedajú čítať ani meniť, rozpočet pamäte pri importe knižnice, OAuth len na `https` alebo vlastný počítač, opakované použitie obnovovacieho tokenu ukončí pripojenie, základné obrazy pripnuté podľa odtlačku, CodeQL | Nálezy auditu; každý má regresný test v `test_security.py` |
+| 2026-12-22 | **Zverejnenie**: licencia MIT, verejný repozitár, obraz na ghcr.io, web a dokumentácia na GitHub Pages (en, sk, de, es) so snímkami z vymyslených údajov. Predvolený port 8080 (`POLICA_PORT`). Cookies len cez HTTPS sa zapnú podľa `POLICA_PUBLIC_URL` | Nech sa Polica šíri a poslúži aj iným |
 
 ## 3. Architektúra a technológie
 
@@ -243,7 +246,7 @@ Mazanie je mäkké (`deleted_at`) → kôš.
 
 - **Dielo** (Work) – text ako taký: názov, pôvodný názov, podtitul, prispievatelia
   (autor, spoluautor, ilustrátor, prekladateľ – s rolou a poradím), séria a číslo
-  dielu, žánre/témy, cieľová skupina (deti, mládež, dospelí), pôvodný jazyk,
+  dielu, žánre (z pevného zoznamu, viac naraz), témy (voľné štítky), cieľová skupina (deti, mládež, dospelí), pôvodný jazyk,
   rok prvého vydania, anotácia, externé odkazy a identifikátory (Open Library,
   Wikidata, ľubovoľné URL).
 - **Vydanie** (Edition) – konkrétne vydanie: druh (tlačená kniha, e-kniha,
@@ -681,9 +684,12 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 
 **Prihlasovanie a relácie**
 - Heslá Argon2id; žiadne predvolené účty ani heslá – prvý účet vznikne pri
-  prvom spustení.
+  prvom spustení s jednorazovým kódom z logu servera.
+- Zabudnuté heslo: `docker compose exec polica python -m polica reset-password <e-mail>`.
 - Relačné cookies `HttpOnly`, `Secure`, `SameSite=Lax`; ochrana CSRF.
-- Obmedzenie pokusov o prihlásenie, dočasné zablokovanie, záznam pokusov.
+- Obmedzenie pokusov o prihlásenie, dočasné zablokovanie, záznam pokusov. Adresa
+  návštevníka sa berie z hlavičky proxy len po zapnutí `POLICA_CLIENT_IP_HEADER`.
+- Pri zmene hesla sa ukončia ostatné prihlásenia, voliteľne aj Claude a kalendáre.
 - Pripravené na passkeys/dvojfaktor a Google OIDC.
 
 **Autorizácia**
@@ -693,6 +699,8 @@ Aplikácia nesmie obsahovať bezpečnostné slabiny ani zadné vrátka. Konkrét
 - MCP tokeny s rozsahom, expiráciou a odvolaním.
 
 **Vstupy a súbory**
+- Veľkosť požiadavky sa kontroluje pred jej spracovaním; veľké nahrávky len po
+  prihlásení (`api/body_limit.py`).
 - Validácia všetkých vstupov (Pydantic), parametrizované dotazy (ORM).
 - Nahrávanie: kontrola typu podľa obsahu, limity veľkosti, obrázky sa
   prekódujú (odstránenie EXIF/GPS), ochrana pred „zip bombami“ v EPUB/ZIP.

@@ -149,7 +149,9 @@ def build_server(state: AppState) -> MCPServer:
                     'Optional filter tree: {"op": "and"|"or", "items": [condition or group]}; '
                     'condition = {"field": name, "values": [...], "negate": false}. Fields: '
                     "q (text), format (print_book, ebook, audiobook, magazine, comic, "
-                    "other_print), audience, language, creator (id), series (id), subject, "
+                    "other_print), audience, language, creator (id), series (id), "
+                    "genre (code, see describe_data_model of a work; no values = has any), "
+                    "subject (free-text topic), "
                     "room/bookcase/shelf (id), unplaced, list (id), year and added "
                     "(range: values [from, to]), ownership, condition, signed, first_edition, "
                     "has_cover, has_copy, wish (read|buy), read_status, reader, read_by, "
@@ -752,6 +754,18 @@ def build_server(state: AppState) -> MCPServer:
             "or editions without ISBN, publisher or page count). Use lookup_book_metadata "
             "to find the data, and only when you are confident propose updates in one "
             "change set, with the source as evidence. Summarise what you proposed."
+        )
+
+    @server.prompt(title="Assign genres")
+    def assign_genres() -> str:
+        """Propose genres for books that have none."""
+        return (
+            "Give genres to the books in my Polica library that have none. Find them with "
+            'search_library and the filter {"field": "genre", "values": [], "negate": true}. '
+            "The allowed genre codes are in describe_data_model of a work. Decide by the "
+            "title, author, description and what you know about the book, use one to three "
+            "genres each, and propose them in change sets of at most 100 books. Leave out "
+            "books you do not know and list them for me at the end."
         )
 
     @server.prompt(title="Process new shelf photos")

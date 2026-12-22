@@ -128,6 +128,7 @@ class PolicaAuthProvider:
         def load(db: Session) -> RefreshToken | None:
             row = oauth.load_refresh(db, str(client.client_id), refresh_token)
             if row is None:
+                oauth.refresh_reused(db, refresh_token)
                 return None
             return RefreshToken(
                 token=refresh_token,

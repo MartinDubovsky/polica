@@ -85,6 +85,106 @@ export const audienceLabel = (a: string): string =>
 		adult: m.audience_adult()
 	})[a] ?? a;
 
+/** The fixed list of genres (same order as in the backend's `genres.py`). */
+export const GENRES = [
+	'fiction',
+	'classics',
+	'crime',
+	'thriller',
+	'fantasy',
+	'scifi',
+	'horror',
+	'romance',
+	'historical',
+	'adventure',
+	'humor',
+	'short_stories',
+	'poetry',
+	'drama',
+	'comics',
+	'fairy_tales',
+	'children',
+	'young_adult',
+	'biography',
+	'true_crime',
+	'history',
+	'politics',
+	'philosophy',
+	'religion',
+	'psychology',
+	'self_help',
+	'parenting',
+	'health',
+	'science',
+	'nature',
+	'technology',
+	'business',
+	'law',
+	'art',
+	'music_film',
+	'cooking',
+	'home_garden',
+	'travel',
+	'sport',
+	'education',
+	'languages',
+	'reference',
+	'essays'
+] as const;
+export type Genre = (typeof GENRES)[number];
+export const genreLabel = (g: string): string =>
+	({
+		fiction: m.genre_fiction(),
+		classics: m.genre_classics(),
+		crime: m.genre_crime(),
+		thriller: m.genre_thriller(),
+		fantasy: m.genre_fantasy(),
+		scifi: m.genre_scifi(),
+		horror: m.genre_horror(),
+		romance: m.genre_romance(),
+		historical: m.genre_historical(),
+		adventure: m.genre_adventure(),
+		humor: m.genre_humor(),
+		short_stories: m.genre_short_stories(),
+		poetry: m.genre_poetry(),
+		drama: m.genre_drama(),
+		comics: m.genre_comics(),
+		fairy_tales: m.genre_fairy_tales(),
+		children: m.genre_children(),
+		young_adult: m.genre_young_adult(),
+		biography: m.genre_biography(),
+		true_crime: m.genre_true_crime(),
+		history: m.genre_history(),
+		politics: m.genre_politics(),
+		philosophy: m.genre_philosophy(),
+		religion: m.genre_religion(),
+		psychology: m.genre_psychology(),
+		self_help: m.genre_self_help(),
+		parenting: m.genre_parenting(),
+		health: m.genre_health(),
+		science: m.genre_science(),
+		nature: m.genre_nature(),
+		technology: m.genre_technology(),
+		business: m.genre_business(),
+		law: m.genre_law(),
+		art: m.genre_art(),
+		music_film: m.genre_music_film(),
+		cooking: m.genre_cooking(),
+		home_garden: m.genre_home_garden(),
+		travel: m.genre_travel(),
+		sport: m.genre_sport(),
+		education: m.genre_education(),
+		languages: m.genre_languages(),
+		reference: m.genre_reference(),
+		essays: m.genre_essays()
+	})[g] ?? g;
+
+/** Genres for a picker, by name in the current language. */
+export const genreOptions = (): { value: string; label: string }[] =>
+	GENRES.map((value) => ({ value, label: genreLabel(value) })).sort((a, b) =>
+		a.label.localeCompare(b.label)
+	);
+
 export const WORK_ROLES = [
 	'author',
 	'illustrator',
@@ -170,6 +270,7 @@ export const fieldLabel = (f: string): string =>
 		description: m.field_description(),
 		note: m.field_note(),
 		language: m.field_language(),
+		genres: m.field_genres(),
 		subjects: m.field_subjects(),
 		audience: m.field_audience(),
 		authors: m.field_authors(),
@@ -288,6 +389,10 @@ export function errorMessage(e: unknown): string {
 			return m.error_network();
 		case 'invalid_credentials':
 			return m.error_invalid_credentials();
+		case 'setup_code_invalid':
+			return m.error_setup_code();
+		case 'import_busy':
+			return m.error_import_busy();
 		case 'rate_limited':
 			return m.error_rate_limited();
 		case 'password_weak':
@@ -354,6 +459,7 @@ export function errorMessage(e: unknown): string {
 		case 'import_version':
 			return m.error_import_version();
 		case 'import_too_large':
+		case 'body_too_large':
 		case 'http_413':
 			return m.error_too_large();
 		case 'csv_invalid':

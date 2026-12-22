@@ -27,6 +27,7 @@ from sqlalchemy import delete as sql_delete
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from polica import genres
 from polica import isbn as isbnlib
 from polica import media as media_store
 from polica.config import Settings
@@ -390,6 +391,9 @@ def analyse(
         found["description"] = found["description"] or book.description
         found["subjects"] = found["subjects"] or book.subjects[:30]
         found["links"] = book.links[:10]
+    found["genres"], found["subjects"] = genres.sort_out(found["subjects"])
+    if not found["genres"] and book is not None:
+        found["genres"] = book.genres
     found["cover"] = _store_cover(folder, before, info.cover, book, fetch_image)
     return Analysis(
         files=[entry for entry, _ in read], found=found, verified=verified, strong=info.strong
@@ -621,6 +625,7 @@ def take_in(ctx: Ctx, settings: Settings, row: FileImport, choice: Choice) -> Fi
                     subtitle=found.get("subtitle"),
                     authors=found.get("authors") or [],
                     description=found.get("description"),
+                    genres=found.get("genres") or [],
                     subjects=found.get("subjects") or [],
                     series_name=found.get("series"),
                     series_position=found.get("series_position"),

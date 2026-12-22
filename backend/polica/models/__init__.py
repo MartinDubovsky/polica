@@ -16,6 +16,7 @@ from polica.models.catalog import (
     Wish,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkSubject,
 )
 from polica.models.files import FileImport, FileSettings, ItemFile
@@ -79,6 +80,7 @@ __all__ = [
     "Wish",
     "Work",
     "WorkContributor",
+    "WorkGenre",
     "WorkList",
     "WorkSubject",
 ]

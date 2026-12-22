@@ -1,6 +1,11 @@
 """Accounts, login and sessions."""
 
+import contextlib
+import re
+import secrets
+import threading
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -18,13 +23,23 @@ from polica.security.crypto import (
     hash_token,
     needs_rehash,
     new_token,
+    tokens_equal,
     verify_password,
 )
 from polica.security.ratelimit import SlidingWindowLimiter
-from polica.services.errors import Conflict, InvalidInput, RateLimited, Unauthorized
+from polica.services import calendar, oauth
+from polica.services.errors import (
+    Conflict,
+    Forbidden,
+    InvalidInput,
+    NotFound,
+    RateLimited,
+    Unauthorized,
+)
 
 SUPPORTED_LOCALES = ("sk", "en", "de", "es")
 SUPPORTED_THEMES = ("system", "light", "dark")
+_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
 _TOUCH_INTERVAL = timedelta(minutes=5)
 
 
@@ -35,6 +50,10 @@ class LoginGuard:
         window = settings.login_lockout_minutes * 60
         self.by_account = SlidingWindowLimiter(settings.login_max_failures, window)
         self.by_ip = SlidingWindowLimiter(settings.login_max_failures * 4, window)
+
+    def check_ip(self, ip: str) -> None:
+        if self.by_ip.is_blocked(ip):
+            raise RateLimited("too many failed logins")
 
     def check(self, email: str, ip: str) -> None:
         if self.by_account.is_blocked(email) or self.by_ip.is_blocked(ip):
@@ -104,6 +123,29 @@ def create_user(
     return user
 
 
+class FirstRun:
+    """The first account becomes the instance administrator, so creating it takes a
+    one-time code from the server log: a fresh instance may already be public."""
+
+    def __init__(self, code: str | None = None) -> None:
+        self.code = code or "-".join(
+            "".join(secrets.choice(_CODE_CHARS) for _ in range(4)) for _ in range(3)
+        )
+        self._lock = threading.Lock()
+
+    @contextlib.contextmanager
+    def claim(self, code: str) -> Iterator[None]:
+        """One at a time: the second of two simultaneous attempts finds an account."""
+        with self._lock:
+            if not tokens_equal(_plain(code), _plain(self.code)):
+                raise Forbidden("wrong setup code", code="setup_code_invalid")
+            yield
+
+
+def _plain(code: str) -> str:
+    return re.sub(r"[^A-Z0-9]", "", code.upper())
+
+
 def setup_first_user(
     db: Session, *, email: str, display_name: str, password: str, locale: str = "sk"
 ) -> User:
@@ -121,6 +163,7 @@ def setup_first_user(
 
 
 def authenticate(db: Session, guard: LoginGuard, *, email: str, password: str, ip: str) -> User:
+    guard.check_ip(ip)
     key = email.strip().lower()
     guard.check(key, ip)
     user = db.scalar(select(User).where(User.email == key))
@@ -201,14 +244,36 @@ def list_sessions(db: Session, user_id: uuid.UUID) -> list[UserSession]:
 
 
 def change_password(
-    db: Session, user: User, *, current: str, new: str, keep_session: uuid.UUID | None
+    db: Session,
+    user: User,
+    *,
+    current: str,
+    new: str,
+    keep_session: uuid.UUID | None,
+    disconnect: bool = False,
 ) -> None:
+    """Ends the other sessions; ``disconnect`` also ends connected apps and feeds."""
     if not verify_password(user.password_hash, current):
         raise Unauthorized("invalid credentials", code="invalid_credentials")
     check_password_policy(new, email=user.email)
     user.password_hash = hash_password(new)
     user.password_changed_at = utcnow()
     end_other_sessions(db, user.id, keep_session)
+    if disconnect:
+        oauth.revoke_all(db, user.id)
+        calendar.revoke_all(db, user.id)
+
+
+def reset_password(db: Session, email: str) -> str:
+    """For whoever runs the server: a new random password; every session ends."""
+    user = db.scalar(select(User).where(User.email == email.strip().lower()))
+    if user is None:
+        raise NotFound("no account with this email")
+    password = secrets.token_urlsafe(12)
+    user.password_hash = hash_password(password)
+    user.password_changed_at = utcnow()
+    end_other_sessions(db, user.id, None)
+    return password
 
 
 def update_profile(

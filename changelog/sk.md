@@ -74,6 +74,8 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Polica si pamätá, kde si skončil, pre každého zvlášť a na všetkých zariadeniach. Rozčítané knihy nájdeš aj hore na stránke Čítanie. Keď začneš čítať knihu, ktorú ešte nemáš medzi čítaniami, sama ju zapíše ako rozčítanú (dá sa vrátiť späť) a na konci ponúkne dočítanie s hodnotením.
 - V čítačke si označíš text štyrmi farbami, pripíšeš k nemu vlastnú poznámku a pridáš záložky. Zvýraznenia sú medzi poznámkami ku knihe a odkaz „Otvoriť v knihe“ ťa vráti na presné miesto.
 - Prehrávač audiokníh: MP3 aj M4B pustíš tlačidlom **Počúvať** na stránke knihy a hrá ďalej, aj keď prechádzaš Policou alebo čítaš. Má kapitoly, skok o 15 sekúnd späť a 30 vpred, rýchlosť 0,75× až 2,5×, časovač vypnutia (aj na konci kapitoly), záložky a ovládanie zo zamknutej obrazovky či slúchadiel. Miesto aj rýchlosť si pamätá pre každého zvlášť.
+- Žánre: kniha má jeden alebo viac žánrov z pevného zoznamu 43 žánrov, v tvojom jazyku. Dá sa podľa nich filtrovať, hromadne ich meniť a vidno ich v štatistikách aj v exporte. Pri pridaní knihy ich Polica zistí z katalógov a v nastaveniach knižnice ich doplní aj starším knihám; zvyšok môže navrhnúť Claude. Témy ostávajú ako voľné štítky.
+- Polica sa dá nainštalovať do telefónu a počítača ako appka s názvom „Polica“ a novou ikonou: knižka so sedmokráskou.
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.
@@ -83,7 +85,6 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Knižnica sa prepína v menu účtu vpravo hore; na mobile má hľadanie celý riadok.
 - Úplný export knižnice vie zahrnúť aj e-knihy a audioknihy.
 - Pole „Témy“ v úprave knihy sa volá „Žánre a témy“, aby bolo jasné, že sem patrí žáner.
-
 - Na veľkých monitoroch knižnica, zoznamy, želania, výpožičky a poznámky vyplnia celú šírku; detail knihy na veľmi širokej obrazovke ukáže poznámky vo vlastnom stĺpci.
 - Stránky pri načítaní neposkakujú: počet kníh a filtre majú vyhradené miesto, kým sa knihy načítajú, vidíš ich obrysy, a posuvník nemení šírku stránky.
 - Plynulé prechody medzi stránkami a jemnejšie animácie (rešpektujú nastavenie „obmedziť pohyb“).
@@ -97,7 +98,6 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
 ### Opravené
 - Otvorenie knihy a listovanie šípkami sú opäť rýchle: prechod na inú knihu už nenačítava znova celú knižnicu knihy okolo otvorenej sa načítajú vopred a medzi knihami sa obsah už neprelína, takže šípky prepínajú okamžite.
-
 - Skenovanie ISBN na iPhone: kód v živom obraze aj na fotke teraz číta nová čítačka Polica, ktorá funguje v každom prehliadači. Pribudlo aj tlačidlo „Odfotiť čiarový kód“ – fotoaparát telefónu zaostrí aj zblízka – a rada, keď sa kód dlhšie nedarí načítať.
 - Vyhľadávanie kníh v Google Books znova funguje. Doteraz každé hľadanie skončilo bez výsledku.
 - Obálky kníh sú predvolene vypnuté, lebo odpovedajú len registrovaným knižniciam. Hľadanie preto zbytočne nečaká. Server s registrovanou IP adresou ich môže zapnúť.
@@ -109,3 +109,5 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Obálky z externých zdrojov sa načítavajú cez server – prehliadač nekontaktuje cudzie servery.
 - Odkaz na odber kalendára sa ukladá len ako odtlačok a prestane fungovať, keď ho zrušíš alebo keď osoba prestane byť členom knižnice.
 - Pripojenie Clauda prebieha cez OAuth s potvrdením v Polica: vyberieš knižnicu a rozsah prístupu (čítanie, navrhovanie). Prístupové údaje sa ukladajú len ako odtlačky, dajú sa kedykoľvek odvolať a prestanú platiť, keď prestaneš byť členom knižnice.
+- Prvý účet sa dá vytvoriť len s jednorazovým kódom z logu servera, takže novú inštaláciu si neprivlastní niekto cudzí. Zabudnuté heslo obnoví správca servera príkazom reset-password.
+- Pri zmene hesla môžeš odpojiť aj Claude a odkazy na kalendár. Osobné poznámky sa nedostanú do návrhov, ktoré vidia ostatní, a kto odíde z knižnice, tomu prestanú platiť aj pozvánky, ktoré vytvoril.

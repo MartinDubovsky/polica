@@ -1,4 +1,4 @@
-"""Fill in books already in the library from Obálky knih.
+"""Fill in books already in the library: details from Obálky knih, and genres.
 
 For every edition with an ISBN: the readers' rating is refreshed; the cover, the
 annotation (as the description), the table of contents and the link to the book
@@ -9,11 +9,14 @@ operation.
 
 import uuid
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
 
+from polica import genres
+from polica.genres import Genre
 from polica.metadata.model import BookMetadata
 from polica.models import Edition, EditionWork, Work
 from polica.services import entities
@@ -23,9 +26,13 @@ from polica.services.context import Ctx, Role
 Records = Callable[[list[str]], dict[str, BookMetadata]]
 """Obálky knih records by ISBN-13 for one batch of ISBNs."""
 CoverFetcher = Callable[[str], uuid.UUID | None]
+Subjects = Callable[[str], list[str]]
+"""Subjects of a book (free text) in the catalogues, by ISBN-13."""
 Progress = Callable[[int, int], None]
 
 BATCH = 10
+GENRE_LOOKUPS = 4  # books looked up at once
+MAX_ISBNS = 3  # editions of one work to ask about
 SOURCE = "obalky_knih"
 MAX_LINKS = 20
 
@@ -134,6 +141,79 @@ def _apply(
     if work_data:
         entities.update(ctx, WORK, library_id, work.id, work_data, expected_version=None)
         result.updated += 1
+
+
+@dataclass
+class GenreResult:
+    checked: int = 0  # works without a genre
+    updated: int = 0
+    missing: int = 0  # still without one
+    group_id: uuid.UUID | None = None
+
+
+def fill_genres(
+    ctx: Ctx,
+    library_id: uuid.UUID,
+    lookup: Subjects,
+    *,
+    work_ids: list[uuid.UUID] | None = None,
+    progress: Progress | None = None,
+) -> GenreResult:
+    """Give a genre to works that have none: from their own topics, or else from
+    what the catalogues say about their ISBNs. Works with a genre are left alone."""
+    ctx.require(library_id, Role.editor)
+    q = select(Work).where(
+        Work.library_id == library_id, Work.deleted_at.is_(None), ~Work.genres.any()
+    )
+    if work_ids is not None:
+        q = q.where(Work.id.in_(work_ids))
+    works = list(ctx.db.scalars(q.order_by(Work.created_at)))
+    result = GenreResult(checked=len(works))
+
+    def catalogues(isbns: list[str]) -> list[Genre]:
+        for isbn in isbns:
+            if found := genres.sort_out(lookup(isbn))[0]:
+                return found
+        return []
+
+    with ThreadPoolExecutor(max_workers=GENRE_LOOKUPS) as pool:
+        for start in range(0, len(works), BATCH):
+            batch = works[start : start + BATCH]
+            isbns = _isbns(ctx, [w.id for w in batch])
+            found = {w.id: genres.sort_out(s.name for s in w.subjects)[0] for w in batch}
+            ask = [w.id for w in batch if not found[w.id] and isbns[w.id]]
+            found |= zip(ask, pool.map(catalogues, [isbns[i] for i in ask]), strict=True)
+            for work in batch:
+                if codes := found[work.id]:
+                    entities.update(
+                        ctx, WORK, library_id, work.id, {"genres": codes}, expected_version=None
+                    )
+                    result.updated += 1
+            if progress:
+                progress(min(start + BATCH, len(works)), len(works))
+    if progress and not works:
+        progress(0, 0)
+    result.missing = result.checked - result.updated
+    if result.updated:
+        result.group_id = ctx.group_id
+    return result
+
+
+def _isbns(ctx: Ctx, work_ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    found: dict[uuid.UUID, list[str]] = {i: [] for i in work_ids}
+    for work_id, isbn in ctx.db.execute(
+        select(EditionWork.work_id, Edition.isbn13)
+        .join(Edition, Edition.id == EditionWork.edition_id)
+        .where(
+            EditionWork.work_id.in_(work_ids),
+            Edition.deleted_at.is_(None),
+            Edition.isbn13.is_not(None),
+        )
+        .order_by(Edition.created_at)
+    ):
+        if isbn and len(found[work_id]) < MAX_ISBNS:
+            found[work_id].append(isbn)
+    return found
 
 
 def _first_work(ctx: Ctx, edition: Edition) -> Work | None:

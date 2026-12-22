@@ -50,6 +50,7 @@ class _Out(BaseModel):
 class WorkDetails(BaseModel):
     """More about a work, for the table columns (``details=true``)."""
 
+    genres: list[str]
     subjects: list[str]
     isbns: list[str]
     publishers: list[str]
@@ -255,7 +256,7 @@ def browse(
     desc: bool = False,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0, le=1_000_000),
-    details: bool = Query(False, description="Add subjects, ISBNs, places, readers…"),
+    details: bool = Query(False, description="Add genres, topics, ISBNs, places, readers…"),
 ) -> BrowsePage:
     """One page of works for the library view, filtered and sorted on the server.
 
@@ -287,6 +288,7 @@ def browse(
     if details:
         for item, row in zip(items, export.details(ctx, library_id, cards), strict=True):
             item.details = WorkDetails(
+                genres=row.genres,
                 subjects=row.subjects,
                 isbns=row.isbns,
                 publishers=row.publishers,
@@ -352,7 +354,7 @@ def facets(
     value: list[str] | None = Query(None, max_length=200),
     limit: int = Query(30, ge=1, le=200),
 ) -> Any:
-    """Values for a filter picker (authors, series, subjects, languages) with counts."""
+    """Values for a filter picker (authors, series, genres, topics, languages) with counts."""
     return [
         FacetOut.model_validate(f)
         for f in svc.facets(ctx, library_id, field, q, values=value, limit=limit)

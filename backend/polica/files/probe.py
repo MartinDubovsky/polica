@@ -124,7 +124,8 @@ def clean_text(value: str | None, limit: int = 10_000) -> str | None:
 def names(value: str | None) -> list[str]:
     """People in a free-text field: "Verne, Jules & Neville, Édouard" → two names."""
     out: list[str] = []
-    for part in re.split(r"\s*(?:;|&|/|\band\b|\ba\b(?=\s+[A-ZÀ-Ž]))\s*", value or ""):
+    value = " ".join((value or "")[:20_000].split())[:2000]
+    for part in re.split(r"\s*(?:;|&|/|\band\b|\ba\b(?=\s+[A-ZÀ-Ž]))\s*", value):
         name = clean(part, 300)
         if not name:
             continue

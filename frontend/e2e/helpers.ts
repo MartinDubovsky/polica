@@ -8,6 +8,7 @@ export async function signIn(page: Page) {
 	await page.goto('/');
 	await page.waitForURL(/\/(login|setup|l\/)/);
 	if (page.url().includes('/setup')) {
+		await page.fill('#code', 'E2E-CODE');
 		await page.fill('#name', 'Eva Vzorová');
 		await page.fill('#email', EMAIL);
 		await page.fill('#password', PASSWORD);

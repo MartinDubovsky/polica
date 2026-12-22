@@ -2,10 +2,10 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from polica.api.deps import (
@@ -18,6 +18,7 @@ from polica.api.deps import (
     client_ip,
 )
 from polica.models import User
+from polica.security.crypto import MAX_PASSWORD_LENGTH
 from polica.services import auth as auth_service
 from polica.services import libraries as library_service
 from polica.services.context import Actor, Ctx
@@ -46,8 +47,8 @@ class SessionOut(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: Annotated[str, Field(max_length=320)]
+    password: Annotated[str, Field(max_length=MAX_PASSWORD_LENGTH)]
 
 
 class ProfileIn(BaseModel):
@@ -61,6 +62,8 @@ class ProfileIn(BaseModel):
 class PasswordIn(BaseModel):
     current_password: str
     new_password: str
+    # also end connected apps (Claude) and calendar links
+    disconnect: bool = False
 
 
 class SessionInfo(BaseModel):
@@ -98,7 +101,7 @@ def start_session(
         new.token,
         max_age=state.settings.session_days * 86400,
         httponly=True,
-        secure=state.settings.cookie_secure,
+        secure=bool(state.settings.cookie_secure),
         samesite="lax",
         path="/",
     )
@@ -108,7 +111,11 @@ def start_session(
 @router.post("/login", response_model=SessionOut)
 def login(body: LoginIn, request: Request, response: Response, db: DB, state: State) -> SessionOut:
     user = auth_service.authenticate(
-        db, state.login_guard, email=body.email, password=body.password, ip=client_ip(request)
+        db,
+        state.login_guard,
+        email=body.email,
+        password=body.password,
+        ip=client_ip(request, state),
     )
     return start_session(request, response, db, state, user)
 
@@ -140,6 +147,7 @@ def change_password(body: PasswordIn, auth: RequiredAuth, db: DB) -> None:
         current=body.current_password,
         new=body.new_password,
         keep_session=auth.session.id,
+        disconnect=body.disconnect,
     )
 
 

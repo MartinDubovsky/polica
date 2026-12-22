@@ -9,9 +9,9 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Anmelden, Abmelden, Liste der angemeldeten Geräte und Passwortänderung.
 - Bibliotheken mit den Rollen Eigentümer, Verwalter, Bearbeiter und Leser; Einladungen per Link.
 - Haushaltsmitglieder (auch ohne Konto, z. B. Kinder) und Kontakte.
-- Katalog: Werke, Ausgaben und Exemplare, Autoren, Reihen, Wünsche, Räume, Regale und Regalböden.
-- Zusatzangaben zu jedem Exemplar: Zustand, Signatur, Widmung, Erwerb, Preis und Wert.
-- Buchsuche nach ISBN oder Titel (Google Books, Open Library, Obálky knih) und Hinzufügen eines Buches in einem Schritt, samt Cover.
+- Katalog: Werke, Ausgaben und Exemplare, Autoren, Reihen, Wünsche, Räume, Regale und Regalbretter.
+- Zusatzangaben zu jedem Exemplar: Zustand, Autorensignatur, Widmung, Erwerb, Preis und Wert.
+- Buchsuche nach ISBN oder Titel (Google Books, Open Library, Obálky knih) und Hinzufügen eines Buches in einem Schritt, samt Umschlag.
 - „Haben wir das schon?“ – Prüfung per ISBN und Hinweise auf mögliche Duplikate.
 - Änderungsverlauf mit Rückgängigmachen einer ganzen Aktion und Papierkorb mit Wiederherstellen.
 - Weboberfläche für Handy und Computer auf Slowakisch, Englisch, Deutsch und Spanisch, mit hellem und dunklem Erscheinungsbild.
@@ -28,16 +28,16 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Ansichten: Filter, Sortierung, Darstellung und Spalten speichern und mit einem Tippen wieder aufrufen.
 - Schnellsuche (Strg+K): Bücher, Autoren, Reihen, Regalbretter und Listen schon beim Tippen.
 - Sammelaktionen für ausgewählte Bücher: auf ein Regalbrett verschieben, zu einer Liste hinzufügen oder entfernen, Angaben ändern und in den Papierkorb – alles rückgängig machbar.
-- Lesungen: wer ein Buch liest oder gelesen hat (auch gemeinsam mit Kindern, vorgelesen oder gehört), von wann bis wann – auch mit ungenauem Datum (nur Monat oder Jahr) – Seite, Eindrücke und eine Bewertung mit 1–5 Vergissmeinnicht.
+- Leseeinträge: wer ein Buch liest oder gelesen hat (auch gemeinsam mit Kindern, vorgelesen oder gehört), von wann bis wann – auch mit ungenauem Datum (nur Monat oder Jahr) – Seite, Eindrücke und eine Bewertung mit 1–5 Vergissmeinnicht.
 - „Mit dem Lesen beginnen“ und „Fertig“ mit einem Tipp in den Buchdetails.
 - Lesekalender (Monat und Jahr mit Umschlägen fertig gelesener Bücher) und eine Zeitleiste pro Person, mit Filtern.
 - Kalender-Abo (iCal) für Google, Apple oder Outlook mit einem privaten Link, den du jederzeit widerrufen kannst, sowie .ics-Download.
 - Ausleihen in beide Richtungen: an wen wir ein Buch verliehen und von wem wir eines geliehen haben, mit Rückgabedatum; Übersicht über aktuelle, überfällige und vergangene Ausleihen.
 - Erinnerungen an bald fällige oder überfällige Ausleihen.
 - Lesefilter: gelesen, angefangen und ungelesen – für alle oder eine bestimmte Person; weitere Filter auch nach Bewertung.
-- Claude verbinden (claude.ai, auch in der mobilen App) als eigener Konnektor: Claude kann die Bibliothek lesen – Bücher, Regale, Lesungen, Ausleihen – und Buchdaten nachschlagen.
+- Claude verbinden (claude.ai, auch in der mobilen App) als eigener Konnektor: Claude kann die Bibliothek lesen – Bücher, Regale, Leseeinträge, Ausleihen – und Buchdaten nachschlagen.
 - Änderungsvorschläge von Claude: Nichts ändert sich, bis ein Eigentümer oder Verwalter sie genehmigt. Vergleich vorher → nachher, Hinweise auf Duplikate und Konflikte, Sammelgenehmigung (auch „alles über X % Sicherheit“), Bearbeiten vor der Genehmigung und ein Kommentar für Claude.
-- Anzahl offener Vorschläge im Menü; genehmigte Änderungen sind in der Historie als von Claude gekennzeichnet und lassen sich rückgängig machen.
+- Anzahl offener Vorschläge im Menü; genehmigte Änderungen sind im Verlauf als von Claude gekennzeichnet und lassen sich rückgängig machen.
 - In den Kontoeinstellungen die Konnektor-Adresse und eine Liste verbundener Apps, die du trennen kannst.
 - Regalseite: ein Schema der Bretter mit den Buchrücken in ihrer Reihenfolge und ein Wechsel zum Foto des Regals.
 - Fotos von Regalen und Brettern (auch direkt mit der Handykamera): Begradigen anhand von vier Ecken, Farbausgleich und Markieren der Bretter auf dem Foto; das Original bleibt erhalten.
@@ -58,32 +58,33 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Bücher aus einer CSV-Tabelle importieren (Excel, Google Tabellen, eine andere App): Spalten den Buchfeldern zuordnen (Polica schlägt eine Zuordnung anhand der Kopfzeile vor), prüfen, wie viele Bücher hinzukommen, was als Duplikat übersprungen wird und welche Zeilen Fehler haben, dann hinzufügen. Autoren, Reihen und Regalbretter werden am Namen erkannt; der ganze Import lässt sich in einem Schritt rückgängig machen.
 - Buch nach Umschlag hinzufügen: Fotografiere die Vorderseite, Polica liest Titel und Autor, sucht das Buch, und dein Foto wird sein Umschlag.
 - Den Umschlag kannst du mit dem Handy fotografieren, aus einer Datei wählen, hineinziehen oder mit Strg+V einfügen. Markiere nur die vier Ecken – ein schräg fotografierter Umschlag wird gerade gerichtet.
-- Das Scannen der ISBN funktioniert auch auf iPhone und iPad und in Browsern ohne eigenen Barcodeleser.
+- Das Scannen der ISBN funktioniert auch auf iPhone und iPad und in Browsern ohne eigenen Strichcodeleser.
 - Mehrere Bücher auswählen: Strg (am Mac Cmd) + Klick, Umschalt + Klick für einen Bereich, langes Drücken auf dem Handy; „Alle auswählen“ (Strg+A) wählt alle gefundenen Bücher, Esc hebt die Auswahl auf.
-- Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Ort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
-- Vorschläge von Claude lassen sich nach Art des Eintrags, Quelle und Sicherheit filtern und mit der Tastatur bearbeiten: J/K nächster und voriger, X auswählen, A annehmen, R ablehnen, E bearbeiten und annehmen.
+- Die Bibliothekstabelle hat weitere Spalten – Genres, Verlag, ISBN, Sprache, Seiten, Standort, gelesen von, zuletzt beendet, Bewertung und Hinzufügedatum; nach Spalten sortierbar.
+- Vorschläge von Claude lassen sich nach Art des Eintrags, Quelle und Sicherheit filtern und mit der Tastatur bearbeiten: J/K nächster und voriger, X auswählen, A genehmigen, R ablehnen, E bearbeiten und genehmigen.
 - Wenn auf dem Server eine neue Version von Polica läuft, zeigt die App das an und lädt mit einem Tippen neu.
 - Obálky knih: Leserbewertung (getrennt von den Bewertungen des Haushalts, auch als Tabellenspalte und Sortierung), die Annotation als Beschreibung des Buchs, das Inhaltsverzeichnis (durchsuchbarer Text und PDF) und Links zur Seite des Buchs auf Obálky knih und in anderen Katalogen (z. B. Databáze knih). „Aus Obálky knih ergänzen“ beim Buch, für ausgewählte Bücher und in den Einstellungen für die ganze Bibliothek ergänzt fehlende Umschläge und Angaben mit Fortschrittsanzeige; nichts wird überschrieben und alles lässt sich rückgängig machen.
 - Serververwaltung → Integrationen: Der Instanz-Administrator schaltet Obálky knih, Google Books und Open Library ein, gibt den Google-Books-Schlüssel und den Kontakt für Open Library direkt in der App ein und testet die Verbindung. Der Schlüssel wird verschlüsselt gespeichert und nie wieder vollständig angezeigt; auf dem Server gesetzte Einstellungen haben Vorrang. Änderungen gelten sofort, ohne Neustart.
-- E-Books und Hörbücher: Lade EPUB, PDF, MP3 oder M4B hoch, und Polica liest Titel, Autor, Cover und Kapitel aus, ergänzt die Angaben aus den Katalogen und nimmt das Buch in die Bibliothek auf.
+- E-Books und Hörbücher: Lade EPUB, PDF, MP3 oder M4B hoch, und Polica liest Titel, Autor, Umschlag und Kapitel aus, ergänzt die Angaben aus den Katalogen und nimmt das Buch in die Bibliothek auf.
 - Die Seite „Dateien“: Fortschritt beim Hochladen und Dateien, bei denen das Buch unklar ist, die beschädigt sind oder die du schon hast.
 - Ein Ordner auf dem Server: Dateien, die du hineinkopierst (auch ein Calibre-Export oder ein Hörbuch auf mehreren CDs), wandern von selbst in die Bibliothek.
-- Dateien liegen in lesbaren Ordnern nach Autor und Titel, mit Cover und einer metadata.json; die Namensvorlage lässt sich in den Bibliothekseinstellungen ändern.
-- Dateien auf der Buchseite: herunterladen, weiteres Format hinzufügen, Papierkorb. Endgültig löschen können nur Besitzer und Verwalter.
+- Dateien liegen in lesbaren Ordnern nach Autor und Titel, mit Umschlag und einer metadata.json; die Namensvorlage lässt sich in den Bibliothekseinstellungen ändern.
+- Dateien auf der Buchseite: herunterladen, weiteres Format hinzufügen, Papierkorb. Endgültig löschen können nur Eigentümer und Verwalter.
 - Bücher direkt in Polica lesen: Ein EPUB oder PDF öffnest du mit **Lesen** auf der Buchseite. Du blätterst durch Tippen, Wischen oder mit den Pfeiltasten, suchst im Buch, springst über das Inhaltsverzeichnis und wählst Papier (weiß, sepia, dunkel, schwarz), Schriftgröße, Schrift, Zeilenabstand und Ränder.
 - Polica merkt sich, wo du aufgehört hast, für jede Person und auf allen Geräten. Angefangene Bücher stehen auch oben auf der Seite Lesen. Beginnst du ein Buch, zu dem es noch keinen Eintrag gibt, wird es als angefangen eingetragen (lässt sich rückgängig machen), und am Ende kannst du es mit einer Bewertung abschließen.
 - Im Leser kannst du Text in vier Farben markieren, eine eigene Notiz dazu schreiben und Lesezeichen setzen. Markierungen stehen bei den Notizen zum Buch, und „Im Buch öffnen“ führt zur genauen Stelle zurück.
 - Hörbuch-Player: MP3 und M4B startest du mit **Hören** auf der Buchseite, und sie laufen weiter, während du dich in Polica bewegst oder liest. Mit Kapiteln, Sprung um 15 Sekunden zurück und 30 vor, Tempo von 0,75× bis 2,5×, Einschlaftimer (auch am Kapitelende), Lesezeichen und Steuerung über Sperrbildschirm und Kopfhörer. Stelle und Tempo merkt er sich für jede Person.
+- Genres: Ein Buch hat ein oder mehrere Genres aus einer festen Liste mit 43 Einträgen, in deiner Sprache. Du kannst danach filtern, sie gesammelt ändern und siehst sie in Statistik und Export. Beim Hinzufügen übernimmt Polica sie aus den Katalogen, für ältere Bücher ergänzt du sie in den Bibliothekseinstellungen; den Rest kann Claude vorschlagen. Themen bleiben freie Schlagwörter.
+- Polica lässt sich auf Handy und Computer als App namens „Polica“ installieren, mit neuem Symbol: ein Buch mit Gänseblümchen.
 
 ### Verbessert
-- Die Buchseite hat Reiter: Übersicht, Lesungen, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
-- Übersichtlichere Seiten: Der Inhalt beginnt weiter oben, auf dem Handy stehen drei Cover nebeneinander, seltene Aktionen sind im Menü „…“ und Schaltflächen sind für Finger größer.
-- Die Schaltfläche „Hinzufügen“ auf dem Handy bietet alle Wege: Barcode scannen, Titel oder ISBN eingeben, Cover fotografieren, ein ganzes Regalbrett fotografieren oder von Hand ausfüllen.
+- Die Buchseite hat Reiter: Übersicht, Leseeinträge, Notizen sowie Ausgaben und Exemplare (der Reiter bleibt in der Adresse). Mit den Pfeilen oder den Tasten ← → gehst du zum vorherigen und nächsten Buch in der Reihenfolge, aus der du es in der Bibliothek geöffnet hast; die Übersicht zeigt weitere Bücher der Reihe und des Autors.
+- Übersichtlichere Seiten: Der Inhalt beginnt weiter oben, auf dem Handy stehen drei Umschläge nebeneinander, seltene Aktionen sind im Menü „…“ und Schaltflächen sind für Finger größer.
+- Die Schaltfläche „Hinzufügen“ auf dem Handy bietet alle Wege: Strichcode scannen, Titel oder ISBN eingeben, Umschlag fotografieren, ein ganzes Regalbrett fotografieren oder von Hand ausfüllen.
 - Die Buchseite zeigt sofort, wo das Buch steht, an wen es verliehen ist und wer es liest oder gelesen hat.
 - Die Bibliothek wechselst du im Kontomenü oben rechts; die Suche hat auf dem Handy die ganze Zeile.
 - Der vollständige Export der Bibliothek kann auch E-Books und Hörbücher enthalten.
 - Das Feld „Themen“ beim Bearbeiten eines Buchs heißt jetzt „Genres und Themen“, damit klar ist, dass das Genre dorthin gehört.
-
 - Auf großen Monitoren nutzen Bibliothek, Listen, Wünsche, Ausleihen und Notizen die ganze Breite; auf sehr breiten Bildschirmen bekommen die Notizen eines Buchs eine eigene Spalte.
 - Seiten springen beim Laden nicht mehr: Buchanzahl und Filter haben ihren Platz, Platzhalter zeigen, wo Bücher erscheinen, und die Bildlaufleiste ändert die Seitenbreite nicht.
 - Sanfte Übergänge zwischen Seiten und ruhigere Animationen (sie beachten „Bewegung reduzieren“).
@@ -97,7 +98,6 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 
 ### Behoben
 - Ein Buch zu öffnen und mit den Pfeilen zu blättern geht wieder schnell: Der Wechsel zu einem anderen Buch lädt nicht mehr die ganze Bibliothek neu, die Bücher um das geöffnete werden vorab geladen und der Inhalt blendet zwischen Büchern nicht mehr über, sodass die Pfeile sofort umschalten.
-
 - ISBN-Scan auf dem iPhone: Ein neuer Leser von Polica, der in jedem Browser funktioniert, liest den Code jetzt im Livebild und auf Fotos. Neu ist auch die Schaltfläche „Strichcode fotografieren“ – die Kamera des Handys stellt auch aus der Nähe scharf – und ein Tipp, wenn ein Code länger nicht gelesen wird.
 - Die Buchsuche in Google Books funktioniert wieder. Bisher blieb jede Suche ohne Ergebnis.
 - Obálky knih ist standardmäßig aus, weil der Dienst nur registrierten Bibliotheken antwortet. Die Suche wartet daher nicht mehr darauf. Ein Server mit registrierter IP-Adresse kann ihn einschalten.
@@ -109,3 +109,5 @@ Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 - Umschläge aus externen Quellen werden über den Server geladen – der Browser kontaktiert keine fremden Server.
 - Der Kalender-Link wird nur als Hash gespeichert und funktioniert nicht mehr, sobald du ihn widerrufst oder die Person kein Mitglied der Bibliothek mehr ist.
 - Claude verbindet sich per OAuth mit einer Bestätigung in Polica: Du wählst die Bibliothek und den Zugriff (lesen, vorschlagen). Zugangsdaten werden nur als Hash gespeichert, lassen sich jederzeit widerrufen und verlieren ihre Gültigkeit, sobald du kein Mitglied der Bibliothek mehr bist.
+- Für das erste Konto brauchst du einen einmaligen Code aus dem Server-Log, damit niemand Fremdes eine neue Installation übernimmt. Ein vergessenes Passwort setzt der Betreiber des Servers mit dem Befehl reset-password zurück.
+- Beim Ändern des Passworts kannst du auch Claude und Kalenderlinks trennen. Persönliche Notizen gelangen nicht in Vorschläge, die andere sehen, und Einladungen von Personen, die die Bibliothek verlassen haben, gelten nicht mehr.

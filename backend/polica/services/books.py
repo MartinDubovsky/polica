@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError
 from sqlalchemy import select
 
+from polica.genres import Genre
 from polica.models import Edition, Item, Series
 from polica.services import entities
 from polica.services.catalog import (
@@ -48,6 +49,7 @@ class NewWork(BaseModel):
     first_published_year: Year | None = None
     description: Text | None = None
     audience: Audience | None = None
+    genres: Annotated[list[Genre], Field(max_length=10)] = Field(default_factory=list)
     subjects: Annotated[list[Subject], Field(max_length=50)] = Field(default_factory=list)
     series_name: Str300 | None = None
     series_position: Annotated[float, Field(ge=0, le=100000)] | None = None

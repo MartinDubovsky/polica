@@ -59,6 +59,7 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
 | Vydanie | `Edition` | A specific edition (ISBN, format, publisher…) |
 | Exemplár | `Item` | A concrete copy: physical book or digital file |
 | Séria | `Series` | |
+| Žáner / Téma | `Genre` / `subjects` | Genres are codes from a fixed list (`genres.py`); topics are free tags |
 | Čítanie | `Reading` | One reading of a work, with participants |
 | Výpožička | `Loan` | Direction `out` or `in` |
 | Želanie | `Wish` | Want to read / want to buy |
@@ -155,6 +156,7 @@ Cloudflare Tunnel. May be published later, so build it like a public service.
 ```
 backend/            Python package `polica` (FastAPI)
   polica/api/       HTTP routes (thin: parse, call a service, serialize)
+    body_limit.py   request size limits before parsing; a new upload route must be listed there
   polica/services/  business logic; the only write path (see Hard rules)
     entities.py     generic create/update/delete/restore/undo + history
     catalog.py      entity specs (schemas, references, dependants) for the catalogue
@@ -176,6 +178,8 @@ backend/            Python package `polica` (FastAPI)
     integrations.py catalogue settings set by the instance admin in the UI (env wins; secrets encrypted)
   polica/mcp/       MCP server (tools, prompts) and the OAuth provider for the SDK
   polica/search.py  FTS5 index of works, kept up to date by session events
+  polica/genres.py  the fixed list of genres, their names and the rules that sort catalogue topics into them
+  polica/cli.py     commands for whoever runs the server (`python -m polica reset-password <email>`)
   polica/secret_box.py AES-GCM for secrets stored in the DB; key file <data>/config/secret.key
   polica/backups.py instance backups: ZIP snapshot, verify, rotation, daily scheduler
   polica/mailer.py  SMTP from the environment (stdlib smtplib); polica/jobs.py daily digest loop
@@ -220,15 +224,16 @@ uv run pytest                            # tests
 uv run pytest -m perf -s                 # performance test on a generated 20 000-book library (slow)
 uv run alembic revision --autogenerate -m "..."   # new migration (set POLICA_DATA_DIR to a scratch dir)
 uv run alembic check                     # models and migrations in sync
-POLICA_DATA_DIR=./.data POLICA_BACKUP_DIR=./.data/backups POLICA_COOKIE_SECURE=false \
-  POLICA_EXPOSE_API_DOCS=true uv run python -m polica   # dev server on :8000
+POLICA_DATA_DIR=./.data POLICA_BACKUP_DIR=./.data/backups \
+  POLICA_EXPOSE_API_DOCS=true uv run python -m polica   # dev server on :8080 (POLICA_PORT)
+                                         # the log shows the setup code for the first account
 ```
 
 Docker (run in the repository root):
 
 ```
 docker build -f docker/Dockerfile --build-arg POLICA_VERSION=dev -t polica .
-docker run --rm -p 8000:8000 -e POLICA_COOKIE_SECURE=false polica
+docker run --rm -p 8080:8080 polica
 ```
 
 Deployment example with Cloudflare Tunnel: `docker/compose.example.yml`.
@@ -241,7 +246,7 @@ backend, so `uv` is needed too):
 ```
 npm ci                       # install
 npm run api                  # regenerate the typed API client after backend changes
-npm run dev                  # dev server on :5173, proxies /api to the backend on :8000
+npm run dev                  # dev server on :5173, proxies /api to the backend on :8080
 npm run check                # i18n compile + svelte-check (strict, warnings fail)
 npm run format               # prettier
 npm run build                # static build into build/ (served via POLICA_STATIC_DIR)

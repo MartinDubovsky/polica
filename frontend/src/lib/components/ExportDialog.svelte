@@ -35,6 +35,7 @@
 		['series_position', m.export_col_series_position],
 		['year', m.export_col_year],
 		['audience', m.export_col_audience],
+		['genres', m.export_col_genres],
 		['subjects', m.export_col_subjects],
 		['formats', m.export_col_formats],
 		['isbn', m.export_col_isbn],

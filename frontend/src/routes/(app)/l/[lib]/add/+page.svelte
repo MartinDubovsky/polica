@@ -120,6 +120,7 @@
 			language: null,
 			page_count: null,
 			description: null,
+			genres: [],
 			subjects: [],
 			cover_urls: [],
 			external_ids: {},

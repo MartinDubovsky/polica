@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from polica.db import utcnow
 from polica.models import Invite, Item, Library, Membership, Person, User, Wish
@@ -203,6 +203,16 @@ def remove_member(ctx: Ctx, library_id: uuid.UUID, user_id: uuid.UUID) -> None:
         if not _can_manage(actor_role, membership.role):
             raise Forbidden("insufficient role", required=Role.owner.value)
     ctx.db.delete(membership)
+    # nobody comes back (or lets others in) with an invitation they made themselves
+    ctx.db.execute(
+        update(Invite)
+        .where(
+            Invite.library_id == library_id,
+            Invite.created_by == user_id,
+            Invite.revoked_at.is_(None),
+        )
+        .values(revoked_at=utcnow())
+    )
     ctx.forget_role(library_id)
 
 
@@ -331,7 +341,15 @@ def accept_invite(ctx: Ctx, token: str) -> Library:
         ctx.db.flush()
         ctx.forget_role(library.id)
         _ensure_member_person(ctx, library.id, user)
-    invite.uses += 1
+    # counted in the database: of two people using the last place only one gets in
+    taken = ctx.db.execute(
+        update(Invite)
+        .where(Invite.id == invite.id, Invite.uses < Invite.max_uses)
+        .values(uses=Invite.uses + 1)
+        .execution_options(synchronize_session=False)
+    )
+    if taken.rowcount != 1:  # type: ignore[attr-defined]
+        raise NotFound("invite not found or expired", code="invite_invalid")
     return library
 
 

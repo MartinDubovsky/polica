@@ -1,12 +1,17 @@
 from collections.abc import Callable
 
-from tests.conftest import PASSWORD, Client
+from tests.conftest import PASSWORD, SETUP_CODE, Client
 
 
 def test_setup_only_once(client_factory: Callable[[], Client]) -> None:
     c = client_factory()
     assert c.get("/api/v1/setup").json() == {"needs_setup": True}
-    body = {"email": "a@example.org", "display_name": "A", "password": PASSWORD}
+    body = {
+        "email": "a@example.org",
+        "display_name": "A",
+        "password": PASSWORD,
+        "setup_code": SETUP_CODE,
+    }
     r = c.post("/api/v1/setup", json=body)
     assert r.status_code == 201
     assert r.json()["user"]["is_instance_admin"] is True
@@ -18,7 +23,13 @@ def test_setup_only_once(client_factory: Callable[[], Client]) -> None:
 
 def test_password_policy(client_factory: Callable[[], Client]) -> None:
     r = client_factory().post(
-        "/api/v1/setup", json={"email": "a@example.org", "display_name": "A", "password": "short"}
+        "/api/v1/setup",
+        json={
+            "email": "a@example.org",
+            "display_name": "A",
+            "password": "short",
+            "setup_code": SETUP_CODE,
+        },
     )
     assert r.status_code == 422
     assert r.json()["error"]["code"] == "password_too_short"
@@ -28,7 +39,12 @@ def test_session_cookie_flags(client_factory: Callable[[], Client]) -> None:
     c = client_factory()
     r = c.post(
         "/api/v1/setup",
-        json={"email": "a@example.org", "display_name": "A", "password": PASSWORD},
+        json={
+            "email": "a@example.org",
+            "display_name": "A",
+            "password": PASSWORD,
+            "setup_code": SETUP_CODE,
+        },
     )
     cookie = r.headers["set-cookie"].lower()
     assert "httponly" in cookie

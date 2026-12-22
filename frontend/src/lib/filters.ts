@@ -33,6 +33,7 @@ export type FieldKind =
 export const FIELDS: { field: Field; kind: FieldKind; label: () => string }[] = [
 	{ field: 'q', kind: 'text', label: m.filter_field_text },
 	{ field: 'creator', kind: 'facet', label: m.filter_field_creator },
+	{ field: 'genre', kind: 'facet', label: m.filter_field_genre },
 	{ field: 'subject', kind: 'facet', label: m.filter_field_subject },
 	{ field: 'series', kind: 'facet', label: m.filter_field_series },
 	{ field: 'language', kind: 'facet', label: m.filter_field_language },
@@ -127,6 +128,7 @@ export type Quick = {
 	q: string;
 	formats: string[];
 	authors: string[];
+	genres: string[];
 	subjects: string[];
 	series: string[];
 	room: string;
@@ -143,6 +145,7 @@ export const QUICK_PARAMS = [
 	'q',
 	'format',
 	'author',
+	'genre',
 	'subject',
 	'series',
 	'room',
@@ -163,6 +166,7 @@ export function readQuick(p: Params): Quick {
 		q: p.get('q') ?? '',
 		formats: p.getAll('format'),
 		authors: p.getAll('author'),
+		genres: p.getAll('genre'),
 		subjects: p.getAll('subject'),
 		series: p.getAll('series'),
 		room: p.get('room') ?? '',
@@ -201,6 +205,7 @@ export function compose(quick: Quick, advanced: Group): Group {
 	if (quick.q.trim()) items.push(cond('q', [quick.q.trim()]));
 	if (quick.formats.length) items.push(cond('format', quick.formats));
 	if (quick.authors.length) items.push(cond('creator', quick.authors));
+	if (quick.genres.length) items.push(cond('genre', quick.genres));
 	if (quick.subjects.length) items.push(cond('subject', quick.subjects));
 	if (quick.series.length) items.push(cond('series', quick.series));
 	if (quick.room) items.push(cond('room', [quick.room]));
@@ -248,6 +253,8 @@ export function decompose(tree: Group | null | undefined): Record<string, string
 			taken = (add('format', vals), true);
 		else if (n.field === 'creator' && pos && vals.length && !out.author)
 			taken = (add('author', vals), true);
+		else if (n.field === 'genre' && pos && vals.length && !out.genre)
+			taken = (add('genre', vals), true);
 		else if (n.field === 'subject' && pos && vals.length && !out.subject)
 			taken = (add('subject', vals), true);
 		else if (n.field === 'series' && pos && vals.length && !out.series)

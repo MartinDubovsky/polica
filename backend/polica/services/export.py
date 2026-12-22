@@ -25,6 +25,7 @@ from polica.models import (
     ReadingParticipant,
     Room,
     Shelf,
+    WorkGenre,
     WorkSubject,
 )
 from polica.services import browse
@@ -43,6 +44,7 @@ Column = Literal[
     "series_position",
     "year",
     "audience",
+    "genres",
     "subjects",
     "formats",
     "isbn",
@@ -66,6 +68,7 @@ COLUMNS: tuple[Column, ...] = (
     "series_position",
     "year",
     "audience",
+    "genres",
     "subjects",
     "formats",
     "isbn",
@@ -99,6 +102,7 @@ DEFAULT_COLUMNS: tuple[Column, ...] = (
 @dataclass
 class WorkRow:
     card: Card
+    genres: list[str] = field(default_factory=list)  # codes
     subjects: list[str] = field(default_factory=list)
     isbns: list[str] = field(default_factory=list)
     publishers: list[str] = field(default_factory=list)
@@ -123,6 +127,13 @@ def details(ctx: Ctx, library_id: uuid.UUID, cards: list[Card]) -> list[WorkRow]
     rows = {c.id: WorkRow(c) for c in cards}
     ids = list(rows)
     db = ctx.db
+
+    for work_id, genre in db.execute(
+        select(WorkGenre.work_id, WorkGenre.genre)
+        .where(WorkGenre.work_id.in_(ids))
+        .order_by(WorkGenre.genre)
+    ):
+        rows[work_id].genres.append(genre)
 
     for work_id, name in db.execute(
         select(WorkSubject.work_id, WorkSubject.name)

@@ -13,7 +13,7 @@ from polica.app import create_app
 from polica.config import Settings
 from polica.metadata.http import SafeHttp
 from polica.metadata.service import MetadataService
-from tests.conftest import PASSWORD, Client, FakeUpstream, invite_and_register
+from tests.conftest import PASSWORD, SETUP_CODE, Client, FakeUpstream, invite_and_register
 
 URL = "/api/v1/admin/integrations"
 KEY = "AIzaTestKey-0123456789abcdef"
@@ -30,6 +30,7 @@ def _settings_without_catalogue_env(root: Path, template_db: Path) -> Settings:
         cookie_secure=False,
         public_url="http://localhost",
         backup_enabled=False,
+        setup_code=SETUP_CODE,
     )
     s.ensure_dirs()
     shutil.copy(template_db, s.database_path)
@@ -51,7 +52,12 @@ def free_admin(free_settings: Settings, upstream: FakeUpstream) -> Client:
     c = Client(_make(free_settings, upstream))
     r = c.post(
         "/api/v1/setup",
-        json={"email": "admin@example.org", "display_name": "Admin", "password": PASSWORD},
+        json={
+            "email": "admin@example.org",
+            "display_name": "Admin",
+            "password": PASSWORD,
+            "setup_code": SETUP_CODE,
+        },
     )
     assert r.status_code == 201, r.text
     c.csrf = r.json()["csrf_token"]

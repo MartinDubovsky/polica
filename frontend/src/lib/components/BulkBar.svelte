@@ -5,11 +5,12 @@
 	import ListMinus from '@lucide/svelte/icons/list-minus';
 	import ListPlus from '@lucide/svelte/icons/list-plus';
 	import PenLine from '@lucide/svelte/icons/pen-line';
+	import Tags from '@lucide/svelte/icons/tags';
 	import Trash from '@lucide/svelte/icons/trash';
 	import X from '@lucide/svelte/icons/x';
 	import { DropdownMenu } from 'bits-ui';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
-	import { AUDIENCES, audienceLabel, errorMessage } from '#lib/i18n.ts';
+	import { AUDIENCES, audienceLabel, errorMessage, type Genre, genreOptions } from '#lib/i18n.ts';
 	import type { WorkList } from '#lib/lists.ts';
 	import { rise } from '#lib/motion.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -18,6 +19,7 @@
 	import EnrichDialog from './EnrichDialog.svelte';
 	import Modal from './Modal.svelte';
 	import ShelfSelect from './ShelfSelect.svelte';
+	import ValuePicker from './ValuePicker.svelte';
 
 	type Request = Omit<Schemas['BulkRequest'], 'work_ids'>;
 
@@ -109,6 +111,8 @@
 	let fieldsOpen = $state(false);
 	let audience = $state('keep');
 	let seriesChoice = $state('keep');
+	let addGenres = $state<string[]>([]);
+	let removeGenres = $state<string[]>([]);
 	let addSubjects = $state('');
 	let removeSubjects = $state('');
 	let series = $state<Schemas['SeriesOut'][]>([]);
@@ -116,6 +120,8 @@
 	async function openFields() {
 		audience = 'keep';
 		seriesChoice = 'keep';
+		addGenres = [];
+		removeGenres = [];
 		addSubjects = '';
 		removeSubjects = '';
 		fieldsOpen = true;
@@ -136,6 +142,8 @@
 	async function saveFields(e: SubmitEvent) {
 		e.preventDefault();
 		const fields: Schemas['WorkFields'] = {
+			add_genres: addGenres as Genre[],
+			remove_genres: removeGenres as Genre[],
 			add_subjects: split(addSubjects),
 			remove_subjects: split(removeSubjects)
 		};
@@ -149,6 +157,7 @@
 	// ---- fill in from Obálky knih (only offered when the server has it set up)
 	let enrichEnabled = $state(false);
 	let enrichOpen = $state(false);
+	let genresOpen = $state(false);
 	let enrichIds = $state<string[]>([]);
 	$effect(() => {
 		api(
@@ -276,6 +285,18 @@
 			</button>
 		{/if}
 		<button
+			class={action}
+			disabled={busy}
+			onclick={() => {
+				enrichIds = [...selected];
+				genresOpen = true;
+			}}
+		>
+			<Tags size={16} aria-hidden="true" /><span class="max-sm:sr-only">
+				{m.genres_fill()}
+			</span>
+		</button>
+		<button
 			class="{action} text-error hover:bg-error-container hover:text-on-error-container"
 			disabled={busy}
 			onclick={() => (confirmTrash = true)}
@@ -342,6 +363,24 @@
 				{#each series as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
 			</select>
 		</label>
+		{#snippet genrePicker(id: string, label: string, add: boolean)}
+			<div class="flex flex-col gap-1.5">
+				<label class="text-label-lg" for={id}>{label}</label>
+				{#if add}
+					<ValuePicker {id} {libraryId} {label} options={genreOptions()} bind:values={addGenres} />
+				{:else}
+					<ValuePicker
+						{id}
+						{libraryId}
+						{label}
+						options={genreOptions()}
+						bind:values={removeGenres}
+					/>
+				{/if}
+			</div>
+		{/snippet}
+		{@render genrePicker('bulk-add-genres', m.bulk_add_genres(), true)}
+		{@render genrePicker('bulk-remove-genres', m.bulk_remove_genres(), false)}
 		<label class="flex flex-col gap-1.5">
 			<span class="text-label-lg">{m.bulk_add_subjects()}</span>
 			<input class="input" bind:value={addSubjects} placeholder={m.bulk_subjects_hint()} />
@@ -358,6 +397,7 @@
 </Modal>
 
 <EnrichDialog bind:open={enrichOpen} {libraryId} workIds={enrichIds} {ondone} />
+<EnrichDialog bind:open={genresOpen} kind="genres" {libraryId} workIds={enrichIds} {ondone} />
 
 <Confirm
 	bind:open={confirmTrash}

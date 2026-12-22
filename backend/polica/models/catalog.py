@@ -94,6 +94,10 @@ class Work(EntityMixin, Base):
         cascade="all, delete-orphan", order_by="WorkSubject.name", lazy="selectin"
     )
 
+    genres: Mapped[list[WorkGenre]] = relationship(
+        cascade="all, delete-orphan", order_by="WorkGenre.genre", lazy="selectin"
+    )
+
     @validates("title")
     def _set_key(self, _key: str, value: str) -> str:
         self.title_key = fold(value)
@@ -113,7 +117,20 @@ class WorkContributor(Base):
     position: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class WorkGenre(Base):
+    """A genre from the fixed list (``polica.genres``)."""
+
+    __tablename__ = "work_genres"
+
+    work_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("works.id", ondelete="CASCADE"), primary_key=True
+    )
+    genre: Mapped[str] = mapped_column(String(30), primary_key=True, index=True)
+
+
 class WorkSubject(Base):
+    """A free-text topic."""
+
     __tablename__ = "work_subjects"
 
     work_id: Mapped[uuid.UUID] = mapped_column(

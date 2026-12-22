@@ -162,7 +162,7 @@
 					{:else if kind === 'facet'}
 						<ValuePicker
 							{libraryId}
-							facet={node.field as 'creator' | 'series' | 'subject' | 'language'}
+							facet={node.field as 'creator' | 'series' | 'genre' | 'subject' | 'language'}
 							label={m.filter_values()}
 							bind:values={() => strings(node), (v) => (node.values = v)}
 						/>

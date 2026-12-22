@@ -76,6 +76,7 @@
 	// ---------------------------------------------------------------- password
 	let currentPassword = $state('');
 	let newPassword = $state('');
+	let disconnectAll = $state(false);
 	let passwordError = $state('');
 	async function changePassword(e: SubmitEvent) {
 		e.preventDefault();
@@ -83,12 +84,17 @@
 		try {
 			await api(
 				client.POST('/api/v1/auth/password', {
-					body: { current_password: currentPassword, new_password: newPassword }
+					body: {
+						current_password: currentPassword,
+						new_password: newPassword,
+						disconnect: disconnectAll
+					}
 				})
 			);
 			currentPassword = newPassword = '';
+			disconnectAll = false;
 			toast(m.password_changed());
-			await loadSessions();
+			await Promise.all([loadSessions(), loadConnections()]);
 		} catch (err) {
 			passwordError = errorMessage(err);
 		}
@@ -293,6 +299,10 @@
 				/>
 				<p class="mt-1 text-body-sm text-on-surface-variant">{m.password_hint()}</p>
 			</div>
+			<label class="flex min-h-11 items-center gap-3">
+				<input type="checkbox" class="size-4 accent-primary-deep" bind:checked={disconnectAll} />
+				<span>{m.password_disconnect()}</span>
+			</label>
 			<div><button class="btn-primary" type="submit">{m.password_change()}</button></div>
 		</form>
 	</section>

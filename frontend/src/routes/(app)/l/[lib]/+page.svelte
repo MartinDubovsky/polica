@@ -47,7 +47,14 @@
 		readQuick,
 		type Group
 	} from '#lib/filters.ts';
-	import { audienceLabel, books, errorMessage, formatDate, formatNumber } from '#lib/i18n.ts';
+	import {
+		audienceLabel,
+		books,
+		errorMessage,
+		formatDate,
+		formatNumber,
+		genreLabel
+	} from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { getLists, type WorkList } from '#lib/lists.ts';
 	import type { LocationTree } from '#lib/locations.ts';
@@ -79,6 +86,7 @@
 	const filterCount = $derived(
 		quick.formats.length +
 			quick.authors.length +
+			quick.genres.length +
 			quick.subjects.length +
 			quick.series.length +
 			quick.lists.length +
@@ -184,6 +192,7 @@
 		formats: { label: m.col_formats, width: 0.75 },
 		copies: { label: m.col_copies, width: 0.6, numeric: true },
 		audience: { label: m.col_audience, width: 0.8 },
+		genres: { label: m.export_col_genres, width: 1.2, details: true },
 		subjects: { label: m.export_col_subjects, width: 1.2, details: true },
 		publisher: { label: m.export_col_publisher, width: 1, details: true },
 		isbn: { label: m.export_col_isbn, width: 1, details: true, numeric: true },
@@ -711,11 +720,20 @@
 	/>
 	<FacetFilter
 		libraryId={lib.id}
-		facet="subject"
-		label={m.filter_field_subject()}
-		values={quick.subjects}
-		onchange={(v) => setParam('subject', v)}
+		facet="genre"
+		label={m.filter_field_genre()}
+		values={quick.genres}
+		onchange={(v) => setParam('genre', v)}
 	/>
+	{#if quick.subjects.length}
+		<FacetFilter
+			libraryId={lib.id}
+			facet="subject"
+			label={m.filter_field_subject()}
+			values={quick.subjects}
+			onchange={(v) => setParam('subject', v)}
+		/>
+	{/if}
 	{#if rooms.length}
 		<select
 			class="chip pr-8"
@@ -925,6 +943,7 @@
 				{:else if !d}<span
 						class="inline-block h-3 w-2/3 animate-pulse rounded-sm bg-surface-container-low"
 					></span>
+				{:else if c === 'genres'}{d.genres.map(genreLabel).join(', ')}
 				{:else if c === 'subjects'}{d.subjects.join(', ')}
 				{:else if c === 'publisher'}{d.publishers.join(', ')}
 				{:else if c === 'isbn'}{d.isbns[0] ?? ''}

@@ -8,6 +8,8 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { applySession, boot } from '#lib/session.svelte.ts';
 
+	// the link in the server log carries the code after the #
+	let code = $state(decodeURIComponent(location.hash.slice(1)));
 	let name = $state('');
 	let email = $state('');
 	let password = $state('');
@@ -26,7 +28,7 @@
 		try {
 			const s = await api(
 				client.POST('/api/v1/setup', {
-					body: { email, display_name: name, password, locale: getLocale() }
+					body: { email, display_name: name, password, locale: getLocale(), setup_code: code }
 				})
 			);
 			boot.needsSetup = false;
@@ -46,6 +48,20 @@
 	<form class="flex flex-col gap-4" onsubmit={submit}>
 		<Alert tone="info">{m.setup_admin_note()}</Alert>
 		{#if error}<Alert>{error}</Alert>{/if}
+		<div>
+			<label class="label" for="code">{m.setup_code()}</label>
+			<input
+				id="code"
+				class="input"
+				autocomplete="off"
+				autocapitalize="characters"
+				spellcheck="false"
+				aria-describedby="code-hint"
+				required
+				bind:value={code}
+			/>
+			<p id="code-hint" class="mt-1 text-body-sm text-on-surface-variant">{m.setup_code_hint()}</p>
+		</div>
 		<div>
 			<label class="label" for="name">{m.field_display_name()}</label>
 			<input id="name" class="input" autocomplete="name" required bind:value={name} />

@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from polica.genres import Genre
 from polica.models import Edition, EditionWork, Item, Work
 from polica.services import entities
 from polica.services.catalog import ITEM, WORK, Audience, Subject
@@ -25,6 +26,8 @@ class WorkFields(BaseModel):
 
     audience: Audience | None = None
     series_id: uuid.UUID | None = None
+    add_genres: Annotated[list[Genre], Field(max_length=10)] = Field(default_factory=list)
+    remove_genres: Annotated[list[Genre], Field(max_length=50)] = Field(default_factory=list)
     add_subjects: Annotated[list[Subject], Field(max_length=20)] = Field(default_factory=list)
     remove_subjects: Annotated[list[Subject], Field(max_length=20)] = Field(default_factory=list)
 
@@ -121,6 +124,10 @@ def _set_fields(ctx: Ctx, library_id: uuid.UUID, works: list[Work], f: WorkField
             for key in remove:
                 subjects.pop(key, None)
             data["subjects"] = sorted(subjects.values())
+        if f.add_genres or f.remove_genres:
+            data["genres"] = sorted(
+                ({g.genre for g in w.genres} | set(f.add_genres)) - set(f.remove_genres)
+            )
         if data:
             before = w.version
             entities.update(ctx, WORK, library_id, w.id, data, expected_version=None)

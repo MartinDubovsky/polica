@@ -11,7 +11,7 @@ from datetime import timedelta
 from typing import Any
 from urllib.parse import urlencode, urlsplit
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from polica.config import Settings
@@ -27,6 +27,8 @@ SCOPES = (SCOPE_READ, SCOPE_PROPOSE)
 REQUEST_MINUTES = 10
 CODE_MINUTES = 5
 MAX_CLIENTS = 1000
+UNUSED_CLIENT_AGE = timedelta(days=1)
+REUSE_GRACE = timedelta(minutes=1)
 
 
 def mcp_url(settings: Settings) -> str:
@@ -41,10 +43,32 @@ def _scopes(raw: str | list[str] | None) -> list[str]:
 # ---------------------------------------------------------------- clients
 
 
+def check_redirect_uri(uri: str) -> None:
+    """Codes go only to https addresses, or to an app on the user's own computer."""
+    parts = urlsplit(uri)
+    local = parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1", "::1")
+    if (parts.scheme != "https" and not local) or not parts.hostname:
+        raise InvalidInput("redirect address must use https")
+    if parts.username is not None or parts.password is not None or parts.fragment:
+        raise InvalidInput("invalid redirect address")
+
+
+def _forget_unused_clients(db: Session) -> None:
+    """Anyone may register a client, so those nobody connected do not pile up."""
+    unused = ~select(McpGrant.id).where(McpGrant.client_id == OAuthClient.client_id).exists()
+    db.execute(
+        delete(OAuthClient).where(unused, OAuthClient.created_at < utcnow() - UNUSED_CLIENT_AGE)
+    )
+    over = (db.scalar(select(func.count()).select_from(OAuthClient)) or 0) - MAX_CLIENTS + 1
+    if over > 0:
+        oldest = select(OAuthClient.id).where(unused).order_by(OAuthClient.created_at).limit(over)
+        db.execute(delete(OAuthClient).where(OAuthClient.id.in_(oldest)))
+
+
 def register_client(db: Session, info: dict[str, Any]) -> None:
-    count = db.query(OAuthClient).count()
-    if count >= MAX_CLIENTS:
-        raise InvalidInput("too many registered clients")
+    for uri in info.get("redirect_uris") or []:
+        check_redirect_uri(str(uri))
+    _forget_unused_clients(db)
     # Clients may register their own scope names; ours are always allowed too, so that
     # the authorization request can ask for them.
     asked = str(info.get("scope") or "").split()
@@ -102,7 +126,7 @@ def pending_request(ctx: Ctx, key: str) -> PendingRequest:
     client = get_client(ctx.db, row.client_id) or {}
     return PendingRequest(
         client_name=client.get("client_name"),
-        redirect_host=urlsplit(str(row.params["redirect_uri"])).netloc,
+        redirect_host=urlsplit(str(row.params["redirect_uri"])).hostname or "",
         scopes=_scopes(row.params.get("scopes")) or list(SCOPES),
     )
 
@@ -240,6 +264,16 @@ def load_refresh(db: Session, client_id: str, raw: str) -> McpToken | None:
     return row if grant is not None and grant.client_id == client_id else None
 
 
+def refresh_reused(db: Session, raw: str) -> None:
+    """A refresh token works once. Used again later, somebody else has a copy: end the
+    connection. (A client repeating a request whose answer got lost is only refused.)"""
+    row = db.scalar(select(McpToken).where(McpToken.token_hash == hash_token(raw)))
+    if row is None or row.kind != "refresh" or row.revoked_at is None:
+        return
+    if row.revoked_at < utcnow() - REUSE_GRACE:
+        _revoke_grant(db, row.grant_id)
+
+
 def exchange_refresh(db: Session, settings: Settings, row: McpToken) -> Issued:
     """Rotate: the used refresh token stops working."""
     row.revoked_at = utcnow()
@@ -288,6 +322,13 @@ def _revoke_grant(db: Session, grant_id: uuid.UUID) -> None:
         .where(McpToken.grant_id == grant_id, McpToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+
+
+def revoke_all(db: Session, user_id: uuid.UUID) -> None:
+    for grant_id in db.scalars(
+        select(McpGrant.id).where(McpGrant.user_id == user_id, McpGrant.revoked_at.is_(None))
+    ).all():
+        _revoke_grant(db, grant_id)
 
 
 # ---------------------------------------------------------------- settings UI

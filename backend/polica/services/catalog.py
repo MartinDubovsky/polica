@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_vali
 from sqlalchemy import select
 
 from polica import isbn as isbnlib
+from polica.genres import Genre
 from polica.models import (
     Bookcase,
     Creator,
@@ -26,6 +27,7 @@ from polica.models import (
     Wish,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkSubject,
 )
 from polica.services import entities
@@ -150,6 +152,8 @@ class WorkCreate(_In):
     external_links: Annotated[list[Link], Field(max_length=20)] = Field(default_factory=list)
     external_ids: ExternalIds = Field(default_factory=dict)
     contributors: Annotated[list[ContributorIn], Field(max_length=50)] = Field(default_factory=list)
+    genres: Annotated[list[Genre], Field(max_length=10)] = Field(default_factory=list)
+    # free-text topics, for what the fixed list of genres does not cover
     subjects: Annotated[list[Subject], Field(max_length=50)] = Field(default_factory=list)
 
 
@@ -166,12 +170,14 @@ class WorkUpdate(_In):
     external_links: Annotated[list[Link], Field(max_length=20)] | None = None
     external_ids: ExternalIds | None = None
     contributors: Annotated[list[ContributorIn], Field(max_length=50)] | None = None
+    genres: Annotated[list[Genre], Field(max_length=10)] | None = None
     subjects: Annotated[list[Subject], Field(max_length=50)] | None = None
 
 
 def _work_snapshot(ctx: Ctx, obj: Work) -> dict[str, Any]:
     return {
         "contributors": [{"creator_id": c.creator_id, "role": c.role} for c in obj.contributors],
+        "genres": sorted(g.genre for g in obj.genres),
         "subjects": sorted(s.name for s in obj.subjects),
     }
 
@@ -187,6 +193,8 @@ def _work_apply(ctx: Ctx, obj: Work, data: dict[str, Any]) -> None:
             seen.add(key)
             rows.append(WorkContributor(creator_id=c["creator_id"], role=c["role"], position=i))
         obj.contributors = rows
+    if "genres" in data:
+        obj.genres = [WorkGenre(genre=g) for g in sorted(set(data["genres"] or []))]
     if "subjects" in data:
         names = {fold(s): s for s in data["subjects"] or []}
         obj.subjects = [WorkSubject(name=n) for n in sorted(names.values())]

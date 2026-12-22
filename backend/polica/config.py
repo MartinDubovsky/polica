@@ -9,13 +9,13 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-_SECRET_FIELDS = ("google_books_api_key", "smtp_password")
+_SECRET_FIELDS = ("google_books_api_key", "smtp_password", "setup_code")
 
 
 class Settings(BaseSettings):
@@ -30,8 +30,17 @@ class Settings(BaseSettings):
     static_dir: Path | None = None  # built frontend; served at "/"
 
     # HTTP
-    public_url: str = "http://localhost:8000"
-    cookie_secure: bool = True
+    port: int = Field(default=8080, ge=1, le=65535)
+    public_url: str = "http://localhost:8080"
+    # The header a trusted reverse proxy puts the visitor's address in, for login
+    # limits: "CF-Connecting-IP" behind Cloudflare, "X-Real-IP" or "X-Forwarded-For"
+    # behind others. Leave empty when the app is reached directly: anyone can send it.
+    client_ip_header: str | None = None
+    # The one-time code for creating the first account. Random and printed to the log
+    # by default; set it only to automate the first run.
+    setup_code: str | None = None
+    # Cookies over HTTPS only; by default when public_url is an https address.
+    cookie_secure: bool | None = None
     session_days: int = Field(default=30, ge=1, le=365)
     expose_api_docs: bool = False
 
@@ -91,6 +100,12 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
+
+    @model_validator(mode="after")
+    def _cookies(self) -> Self:
+        if self.cookie_secure is None:
+            self.cookie_secure = self.public_url.startswith("https://")
+        return self
 
     @field_validator("timezone")
     @classmethod

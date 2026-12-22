@@ -1,8 +1,7 @@
 name: CI
 
-# Actions minutes are limited (private repository): CI runs for pull requests,
-# pushes to main and on demand ("Run workflow"), not for every push to a work
-# branch; run the same checks locally before pushing (see AGENTS.md).
+# CI runs for pull requests, pushes to main and on demand ("Run workflow"), not for
+# every push to a work branch; run the same checks locally before pushing (AGENTS.md).
 # Changes that only touch docs do not start it (the changelogs still do).
 on:
   push:
@@ -109,7 +108,10 @@ jobs:
         working-directory: backend
         run: |
           uv export --locked --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit --strict --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+          # CVE-2026-137940 (Pillow): only ImageMath, which Polica never uses; no fixed
+          # version yet. Remove the exception once there is one.
+          uvx pip-audit --strict --require-hashes --disable-pip \
+            --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/requirements.txt"
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -136,11 +138,11 @@ jobs:
           T=uid=10001,gid=10001
           docker run -d --name polica --read-only --tmpfs /tmp --cap-drop ALL \
             --tmpfs /data:$T --tmpfs /library:$T --tmpfs /backups:$T --tmpfs /dropin:$T \
-            --security-opt no-new-privileges -p 8000:8000 polica:ci
+            --security-opt no-new-privileges -p 8080:8080 polica:ci
           for i in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8000/api/v1/health; then
+            if curl -fsS http://127.0.0.1:8080/api/v1/health; then
               # the SPA is served with a hashed CSP
-              curl -fsS -D - -o /dev/null http://127.0.0.1:8000/ | grep -qi "script-src 'self' 'sha256-" || break
+              curl -fsS -D - -o /dev/null http://127.0.0.1:8080/ | grep -qi "script-src 'self' 'sha256-" || break
               # OCR can read Slovak
               docker exec polica tesseract --list-langs | grep -qx slk && exit 0
               break

@@ -166,6 +166,10 @@ def revoke_feed(ctx: Ctx, library_id: uuid.UUID) -> None:
     )
 
 
+def revoke_all(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(delete(CalendarFeed).where(CalendarFeed.user_id == user_id))
+
+
 def ctx_for_token(db: Session, token: str) -> tuple[Ctx, uuid.UUID] | None:
     """The context of a feed's user, or None for an unknown token."""
     if not token or len(token) > 100:

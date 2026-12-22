@@ -20,7 +20,7 @@
 		readAdvanced,
 		readQuick
 	} from '#lib/filters.ts';
-	import { audienceLabel, errorMessage, formatLabel, formatNumber } from '#lib/i18n.ts';
+	import { audienceLabel, errorMessage, formatLabel, formatNumber, genreLabel } from '#lib/i18n.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { getPeople, type Person } from '#lib/people.ts';
@@ -278,16 +278,16 @@
 					<BarList rows={rows(s.languages, (c) => languageLabel(c.key))} />
 				{/snippet}
 				{@render panel(m.stats_by_language(), languages)}
-				{#snippet subjects()}
+				{#snippet genres()}
 					<BarList
 						rows={rows(
-							s.subjects,
-							(c) => c.label ?? '',
-							(c) => link('subject', c.key ?? '')
+							s.genres.slice(0, 12),
+							(c) => genreLabel(c.key ?? ''),
+							(c) => link('genre', c.key ?? '')
 						)}
 					/>
 				{/snippet}
-				{@render panel(m.stats_by_subject(), subjects)}
+				{@render panel(m.stats_by_genre(), genres)}
 				{#snippet authors()}
 					<BarList
 						rows={rows(
@@ -470,16 +470,16 @@
 				/>
 			{/snippet}
 			{@render panel(m.stats_top_authors(), authors)}
-			{#snippet subjects()}
+			{#snippet genres()}
 				<BarList
 					rows={rows(
-						s.subjects,
-						(c) => c.label ?? '',
-						(c) => link('subject', c.key ?? '')
+						s.genres.slice(0, 12),
+						(c) => genreLabel(c.key ?? ''),
+						(c) => link('genre', c.key ?? '')
 					)}
 				/>
 			{/snippet}
-			{@render panel(m.stats_top_subjects(), subjects)}
+			{@render panel(m.stats_top_genres(), genres)}
 		</div>
 	{/if}
 </div>

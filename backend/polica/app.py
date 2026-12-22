@@ -39,7 +39,8 @@ from polica.api import (
     system,
     transfer,
 )
-from polica.api.deps import AppState
+from polica.api.body_limit import BodyLimit
+from polica.api.deps import SESSION_COOKIE, AppState
 from polica.api.errors import error_body
 from polica.config import Settings, get_settings
 from polica.db import Database
@@ -47,8 +48,9 @@ from polica.filejobs import FileWorker
 from polica.logging_setup import setup_logging
 from polica.metadata.service import MetadataService
 from polica.secret_box import SecretBox
+from polica.services import auth as auth_service
 from polica.services import integrations
-from polica.services.auth import LoginGuard
+from polica.services.auth import FirstRun, LoginGuard
 from polica.version import get_version
 
 log = logging.getLogger(__name__)
@@ -82,6 +84,7 @@ def create_app(
         metadata=make_metadata(effective),
         box=box,
         make_metadata=make_metadata,
+        first_run=FirstRun(settings.setup_code),
     )
 
     state.files = FileWorker(settings, database, lambda: state.metadata)
@@ -91,6 +94,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         log.info("polica started", extra={"version": get_version()})
+        _announce_first_run(state)
         async with AsyncExitStack() as stack:
             for running in mcp_sessions:
                 await stack.enter_async_context(running)
@@ -166,9 +170,29 @@ def create_app(
         mcp_sessions.append(running)
     errors.install(app)
     middleware.install(app, settings)
+
+    def signed_in(token: str) -> bool:
+        with database.session_factory() as db:
+            return auth_service.resolve_session(db, settings, token) is not None
+
+    # added last, so it runs first
+    app.add_middleware(BodyLimit, settings=settings, cookie=SESSION_COOKIE, signed_in=signed_in)
     if settings.static_dir:
         _mount_frontend(app, settings.static_dir)
     return app
+
+
+def _announce_first_run(state: AppState) -> None:
+    """While there is no account, tell whoever reads the log how to create the first.
+    The code is worthless once the account exists, so it may be logged."""
+    with state.database.session_factory() as db:
+        if auth_service.needs_setup(db):
+            url = f"{state.settings.public_url}/setup#{state.first_run.code}"
+            log.warning(
+                "no account yet: create the administrator at %s (setup code %s)",
+                url,
+                state.first_run.code,
+            )
 
 
 class _Assets(StaticFiles):

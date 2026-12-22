@@ -39,7 +39,7 @@ export default defineConfig({
 			POLICA_DROPIN_DIR: `${DATA}/dropin`,
 			POLICA_STATIC_DIR: '../frontend/build',
 			POLICA_PUBLIC_URL: `http://127.0.0.1:${PORT}`,
-			POLICA_COOKIE_SECURE: 'false',
+			POLICA_SETUP_CODE: 'E2E-CODE',
 			POLICA_GOOGLE_BOOKS_ENABLED: 'false',
 			POLICA_OPEN_LIBRARY_ENABLED: 'false',
 			POLICA_OBALKY_KNIH_ENABLED: 'false',

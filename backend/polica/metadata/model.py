@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from polica.genres import Genre
+
 # MARC language codes used by Open Library → ISO 639-1
 MARC_TO_ISO = {
     "slo": "sk",
@@ -46,7 +48,8 @@ class BookMetadata(BaseModel):
     language: str | None = None
     page_count: int | None = None
     description: str | None = None
-    subjects: list[str] = Field(default_factory=list)
+    genres: list[Genre] = Field(default_factory=list)  # recognized in the subjects
+    subjects: list[str] = Field(default_factory=list)  # the other topics
     cover_urls: list[str] = Field(default_factory=list)  # best quality first
     external_ids: dict[str, str] = Field(default_factory=dict)
     links: list[str] = Field(default_factory=list)

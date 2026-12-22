@@ -7,10 +7,10 @@ Versions are named by their release date (YYYY.MM.DD).
 ### New
 - First run: create the administrator account; no default passwords.
 - Sign in, sign out, list of signed-in devices and password change.
-- Libraries with owner, manager, editor and reader roles; invitations by link.
+- Libraries with owner, manager, editor and viewer roles; invitations by link.
 - Household members (also without an account, e.g. children) and contacts.
 - Catalogue: works, editions and copies, authors, series, wishes, rooms, bookcases and shelves.
-- Extra details for each copy: condition, signature, dedication, acquisition, price and value.
+- Extra details for each copy: condition, signature, inscription, acquisition, price and value.
 - Book lookup by ISBN or title (Google Books, Open Library, Obálky knih) and adding a book in one step, including its cover.
 - "Do we have it?" – check by ISBN and warnings about possible duplicates.
 - Change history with undo of a whole operation, and a trash with restore.
@@ -29,7 +29,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Quick search (Ctrl+K): books, authors, series, shelves and lists as you type.
 - Bulk actions on selected books: move to a shelf, add to or remove from a list, change details and move to trash – all of it can be undone.
 - Readings: who is reading or has read a book (also together with children, aloud or listening), from when to when – even with an imprecise date (month or year only) – page, thoughts and a 1–5 forget-me-not rating.
-- “Start reading” and “Finished” with one tap in the book detail.
+- “Start reading” and “Finished” with one tap on the book page.
 - Reading calendar (month and year with covers of finished books) and a timeline per person, with filters.
 - Calendar subscription (iCal) for Google, Apple or Outlook with a private link you can revoke any time, plus an .ics download.
 - Loans in both directions: who we lent a book to and who we borrowed one from, with a due date; overview of current, overdue and past loans.
@@ -40,12 +40,12 @@ Versions are named by their release date (YYYY.MM.DD).
 - Number of waiting proposals in the menu; approved changes are marked as made by Claude in the history and can be undone.
 - The connector address and a list of connected apps you can disconnect, in your account settings.
 - Bookcase page: a diagram of the shelves with book spines in order, and a switch to the bookcase photo.
-- Photos of bookcases and shelves (also straight from the phone camera): straighten by four corners, balance colours and mark the shelves on the photo; the original is kept.
-- Photos for Claude to process: Claude recognises the books on a photo and proposes new copies, moves and the order on the shelf, with the spine outlined on the photo – you see the crop when approving.
-- “Where is it?” from a book’s detail and from a scan result: the bookcase with the book highlighted in the diagram and on the photo.
+- Photos of bookcases and shelves (also straight from the phone camera): straighten by four corners, balance colours and mark the shelves in the photo; the original is kept.
+- Photos for Claude to process: Claude recognises the books in a photo and proposes new copies, moves and the order on the shelf, with the spine outlined in the photo – you see the crop when approving.
+- “Where is it?” from a book page and from a scan result: the bookcase with the book highlighted in the diagram and in the photo.
 - A new bookcase can be created with its number of shelves; the map shows a thumbnail of the bookcase photo and how many photos wait for Claude.
 - On phones the app no longer zooms – neither on double tap nor when typing into a field.
-- Notes, quotes and highlights for books – with page, person, tags and photos of pages; private notes are visible only to you.
+- Notes, quotes and highlights for books – with page, person, tags and photos of pages; personal notes are visible only to you.
 - Text from a photographed page (OCR in Slovak, Czech, English, German and Spanish): mark a paragraph with your finger or the mouse and the text goes into the quote.
 - Notes page: all quotes and notes in one place, search that ignores diacritics, filters by kind, person and tag, and download as Markdown.
 - Claude can read notes and quotes and propose new ones (e.g. a transcript of a photographed page) – as a proposal to approve.
@@ -64,7 +64,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Proposals from Claude can be filtered by kind of record, source and confidence, and decided with the keyboard: J/K next and previous, X select, A approve, R reject, E edit and approve.
 - When a new version of Polica is on the server, the app tells you and reloads with one tap.
 - Obálky knih: readers' rating (separate from the household's ratings, also as a table column and sort), the annotation as the book's description, the table of contents (searchable text and PDF) and links to the book's page on Obálky knih and in other catalogues (e.g. Databáze knih). "Fill in from Obálky knih" on a book, for selected books and in the settings for the whole library finds missing covers and details with a progress bar; nothing is overwritten and it can be undone.
-- Server administration → Integrations: the instance administrator turns Obálky knih, Google Books and Open Library on, enters the Google Books key and the contact for Open Library right in the app and tests the connection. The key is stored encrypted and never shown in full again; settings given on the server take precedence. Changes apply at once, without a restart.
+- Server administration → Integrations: the instance administrator turns Obálky knih, Google Books and Open Library on, enters the Google Books key and the contact for Open Library right in the app and tests the connection. The key is stored encrypted and never shown in full again; settings set on the server take precedence. Changes apply at once, without a restart.
 - Ebooks and audiobooks: upload an EPUB, PDF, MP3 or M4B and Polica reads the title, author, cover and chapters, completes the details from the catalogues and adds the book to the library.
 - The Files page: upload progress, and files where the book is uncertain, that are damaged or that you already have.
 - A folder on the server: files you copy there (also a Calibre export or an audiobook split into CDs) move into the library by themselves.
@@ -74,6 +74,8 @@ Versions are named by their release date (YYYY.MM.DD).
 - Polica remembers where you stopped, for each person and across devices. Books in progress are also at the top of the Reading page. When you start a book you have no reading of, it is recorded as being read (you can undo it), and at the end you are offered to finish it with a rating.
 - In the reader you can highlight text in four colours, add your own comment and set bookmarks. Highlights are among the notes of the book, and “Open in the book” takes you back to the exact place.
 - Audiobook player: start an MP3 or M4B with **Listen** on the book page and it keeps playing while you move around Polica or read. It has chapters, skipping 15 seconds back and 30 forward, speed from 0.75× to 2.5×, a sleep timer (also at the end of the chapter), bookmarks and controls on the lock screen and headphones. Place and speed are remembered for each person.
+- Genres: a book has one or more genres from a fixed list of 43, shown in your language. You can filter by them, change them in bulk and see them in statistics and exports. Polica takes them from the catalogues when you add a book and can fill them in for older books in the library settings; Claude can propose the rest. Topics stay as free tags.
+- Polica can be installed on a phone or computer as an app named “Polica”, with a new icon: a book with a daisy.
 
 ### Improved
 - The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.
@@ -83,7 +85,6 @@ Versions are named by their release date (YYYY.MM.DD).
 - Switch libraries in the account menu at the top right; search gets the full row on a phone.
 - The full library export can include ebooks and audiobooks.
 - The “Subjects” field when editing a book is now called “Genres and subjects”, so it is clear that the genre goes there.
-
 - On large monitors the library, lists, wishes, loans and notes use the whole width; on very wide screens a book's notes get a column of their own.
 - Pages no longer jump while loading: the book count and filters have their place reserved, placeholders show where books will appear, and the scrollbar does not change the page width.
 - Smooth transitions between pages and gentler animations (they respect “reduce motion”).
@@ -97,7 +98,6 @@ Versions are named by their release date (YYYY.MM.DD).
 
 ### Fixed
 - Opening a book and stepping with the arrows are fast again: moving to another book no longer reloads the whole library, the books around the open one are loaded ahead and the content no longer cross-fades between books, so the arrows switch at once.
-
 - ISBN scanning on iPhone: a new Polica reader, which works in every browser, now reads the code in the live picture and in photos. There is also a “Photograph the barcode” button – the phone's camera focuses up close – and a tip when a code cannot be read for a while.
 - Book lookups in Google Books work again. Until now every search came back empty.
 - Obálky knih is off by default because it answers only registered libraries, so searches no longer wait for it. A server with a registered IP address can turn it on.
@@ -109,3 +109,5 @@ Versions are named by their release date (YYYY.MM.DD).
 - Covers from external sources are loaded through the server – the browser does not contact third-party servers.
 - The calendar subscription link is stored only as a hash and stops working when you revoke it or when the person is no longer a library member.
 - Claude connects via OAuth with a confirmation in Polica: you choose the library and the access (read, propose). Credentials are stored only as hashes, can be revoked at any time and stop working once you are no longer a library member.
+- The first account needs a one-time code from the server log, so nobody else can take over a new installation. Whoever runs the server can reset a forgotten password with the reset-password command.
+- When you change your password you can also disconnect Claude and calendar links. Personal notes no longer get into proposals that others see, and invitations made by someone who left the library stop working.

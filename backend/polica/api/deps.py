@@ -1,5 +1,6 @@
 """Request dependencies: database unit of work, current user, service context."""
 
+import logging
 import threading
 import uuid
 from collections.abc import Callable, Iterator
@@ -17,9 +18,11 @@ from polica.models import User, UserSession
 from polica.secret_box import SecretBox
 from polica.security.crypto import tokens_equal
 from polica.services import auth as auth_service
-from polica.services.auth import LoginGuard
+from polica.services.auth import FirstRun, LoginGuard
 from polica.services.context import Actor, Ctx
 from polica.services.errors import Forbidden, Unauthorized
+
+log = logging.getLogger(__name__)
 
 SESSION_COOKIE = "polica_session"
 CSRF_HEADER = "X-CSRF-Token"
@@ -37,6 +40,8 @@ class AppState:
     # builds the catalogue service from the settings in force (environment + UI)
     make_metadata: Callable[[Settings], MetadataService] | None = None
     files: FileWorker | None = None
+    first_run: FirstRun = field(default_factory=FirstRun)
+    proxy_hint_given: bool = False
     _lock: threading.Lock = field(default_factory=threading.Lock)
 
     def reload_metadata(self, db: Session) -> None:
@@ -125,13 +130,20 @@ def get_ctx(db: DB, auth: RequiredAuth) -> Ctx:
 CtxDep = Annotated[Ctx, Depends(get_ctx)]
 
 
-def client_ip(request: Request) -> str:
-    # Cloudflare Tunnel sets CF-Connecting-IP; the tunnel is the only ingress.
-    return (
-        request.headers.get("cf-connecting-ip")
-        or (request.client.host if request.client else None)
-        or "unknown"
-    )
+def client_ip(request: Request, state: AppState) -> str:
+    """The visitor's address: from the proxy's header only when one is configured."""
+    if name := state.settings.client_ip_header:
+        # the last address is the one the trusted proxy added itself
+        value = request.headers.get(name, "").split(",")[-1].strip()
+        if value:
+            return value[:64]
+    elif "cf-connecting-ip" in request.headers and not state.proxy_hint_given:
+        state.proxy_hint_given = True
+        log.warning(
+            "behind Cloudflare set POLICA_CLIENT_IP_HEADER=CF-Connecting-IP; until then all "
+            "visitors share one limit of failed logins"
+        )
+    return request.client.host if request.client else "unknown"
 
 
 LibraryId = Annotated[uuid.UUID, "library id"]

@@ -40,6 +40,7 @@ class LibraryStats(_Out):
     formats: list[Count]
     languages: list[Count]
     audiences: list[Count]
+    genres: list[Count]
     subjects: list[Count]
     authors: list[Count]
     rooms: list[Count]
@@ -69,6 +70,7 @@ class ReadingStats(_Out):
     average_rating: float | None
     people: list[PersonStats]
     authors: list[Count]
+    genres: list[Count]
     subjects: list[Count]
 
 

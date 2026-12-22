@@ -2,8 +2,9 @@
 # Polica container image. Build from the repository root:
 #   docker build -f docker/Dockerfile -t polica .
 
-ARG PYTHON_IMAGE=python:3.15-slim-trixie
-ARG NODE_IMAGE=node:26-trixie-slim
+# Pinned by digest, so that a changed tag cannot slip in; Dependabot updates both.
+ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:614f36057c9e5cc2d5e0f537d9e6986170e27bc010d05aefe969ab3e11da9f5f
+ARG NODE_IMAGE=node:26-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 
 # --- Python dependencies -----------------------------------------------------
 FROM ${PYTHON_IMAGE} AS python-deps
@@ -77,10 +78,11 @@ ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     POLICA_VERSION=${POLICA_VERSION} \
+    POLICA_PORT=8080 \
     POLICA_STATIC_DIR=/app/static
 
 USER polica
-EXPOSE 8000
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"]
+  CMD ["python", "-c", "import os,sys,urllib.request as r; sys.exit(0 if r.urlopen('http://127.0.0.1:'+os.environ.get('POLICA_PORT','8080')+'/api/v1/health', timeout=4).status == 200 else 1)"]
 CMD ["python", "-m", "polica"]

@@ -1,0 +1,37 @@
+# Polica behind a Cloudflare Tunnel: HTTPS without opening a port on your router.
+# Use it together with compose.example.yml:
+#
+# 1. In Cloudflare Zero Trust create a tunnel with the public hostname
+#    books.example.org pointing to http://polica:8080.
+# 2. Save the tunnel token to ./tunnel_token, readable by uid 65532 (cloudflared).
+# 3. Save this file next to compose.yml as compose.override.yml, change the hostname
+#    and run `docker compose up -d`.
+#
+# Do not put /mcp, /register, /authorize, /token, /revoke and /.well-known/ behind
+# Cloudflare Access if you want to connect Claude: Anthropic's servers must reach them.
+
+services:
+  polica:
+    ports: !reset []                  # reachable only through the tunnel
+    environment:
+      POLICA_PUBLIC_URL: https://books.example.org
+      POLICA_CLIENT_IP_HEADER: CF-Connecting-IP
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest   # pin a version in production
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
+    secrets: [tunnel_token]
+    depends_on:
+      polica:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+secrets:
+  tunnel_token:
+    file: ./tunnel_token

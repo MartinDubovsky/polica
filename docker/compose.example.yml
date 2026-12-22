@@ -1,90 +1,55 @@
-# Example deployment of Polica behind a Cloudflare Tunnel.
+# Polica – example deployment.
 #
-# 1. Copy this file to a directory on the server as compose.yml.
-# 2. Create the host directories and give them to the user the container runs
-#    as (see `user:` below), e.g.:
-#      mkdir -p /srv/polica/{data,backups,dropin} /srv/media/books
-#      chown -R 1000:1000 /srv/polica /srv/media/books
-#    Put backups on another disk or a NAS mount.
-# 3. Create a tunnel in Cloudflare Zero Trust, point its public hostname to
-#    http://polica:8000 and save the tunnel token to ./secrets/tunnel_token
-#    (readable by uid 65532, the user cloudflared runs as).
-# 4. docker compose up -d, open https://<your hostname>/ and create the first
-#    account (it becomes the instance admin).
+#   mkdir -p polica/{data,library,backups,dropin} && cd polica
+#   curl -Lo compose.yml https://raw.githubusercontent.com/MartinDubovsky/polica/main/docker/compose.example.yml
+#   docker compose up -d
+#   docker compose logs polica      # shows the link and the code for the first account
 #
-# No port is published: the app is reachable only through the tunnel.
+# Then open http://localhost:8080. To use Polica from other devices, change
+# POLICA_PUBLIC_URL and the published port below. Scanning barcodes with a phone, the
+# Claude connector and any use from the internet need HTTPS: put a reverse proxy or a
+# Cloudflare Tunnel in front (docs/installation.md, compose.cloudflare.example.yml).
 
 services:
   polica:
-    image: ghcr.io/martindubovsky/polica:latest   # pin a release, e.g. :2026.12.22
+    image: ghcr.io/martindubovsky/polica:latest   # or pin a release, e.g. :2026.12.22
     restart: unless-stopped
-    user: "1000:1000"            # owner of the host directories below
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
+    user: "1000:1000"                 # owner of the directories below (see `id`)
+    ports:
+      - "127.0.0.1:8080:8080"         # "8080:8080" makes it reachable from your network
     environment:
-      # Public HTTPS address; the Claude connector is https://books.example.org/mcp.
-      # Do not put /mcp, /register, /authorize, /token, /revoke and /.well-known/
-      # behind Cloudflare Access: Anthropic's servers must reach them.
-      POLICA_PUBLIC_URL: https://books.example.org
-      # POLICA_MCP_ENABLED: "false"   # turn the Claude connector off
-      # The book catalogues below can also be set in the app (Server administration →
-      # Integrations); a value given here wins and is shown locked there.
-      # Optional: contact for the Open Library User-Agent (their API asks for one).
-      # POLICA_METADATA_CONTACT: admin@example.org
-      # Optional: Google Books API key (without one the shared free quota runs out fast).
-      # POLICA_GOOGLE_BOOKS_API_KEY: your-key
-      # Obálky knih (CZ/SK covers) answers only libraries with an IP address
-      # registered at obalkyknih.cz; enable it only then.
-      # POLICA_OBALKY_KNIH_ENABLED: "true"
-      # Time zone for schedules such as the daily backup:
-      # POLICA_TIMEZONE: Europe/Bratislava
-      # Daily backup into /backups (database + images, rotated 7 daily / 4 weekly / 12 monthly):
-      # POLICA_BACKUP_TIME: "03:30"
-      # POLICA_BACKUP_INCLUDE_LIBRARY: "true"   # also copy ebook/audiobook files (large)
-      # POLICA_BACKUP_ENABLED: "false"          # if you back up /data another way
-      # Optional email (password from a secret file):
+      # The address you open in the browser, exactly (scheme, host and port).
+      POLICA_PUBLIC_URL: http://localhost:8080
+      # Time zone for the daily backup and email, e.g. Europe/Bratislava
+      POLICA_TIMEZONE: UTC
+      # The header your reverse proxy puts the visitor's address in: X-Real-IP,
+      # X-Forwarded-For or CF-Connecting-IP. Leave it out when there is no proxy.
+      # POLICA_CLIENT_IP_HEADER: X-Real-IP
+      #
+      # Email (optional); the password comes from the secret at the end of this file.
       # POLICA_SMTP_HOST: smtp.example.org
       # POLICA_SMTP_USERNAME: polica@example.org
       # POLICA_SMTP_PASSWORD_FILE: /run/secrets/smtp_password
       # POLICA_SMTP_FROM: Polica <polica@example.org>
-      # POLICA_SMTP_PORT: "587"           # 465 = TLS, otherwise STARTTLS
-      # POLICA_NOTIFY_TIME: "08:00"       # daily email summary
-      # POLICA_FILE_MAX_MB: "4096"        # largest ebook or audiobook file (sent in small parts)
-      # POLICA_DROPIN_ENABLED: "false"    # do not take files from /dropin
-      # POLICA_IMPORT_MAX_MB: "2048"      # largest library export to import (Cloudflare Tunnel allows 100 MB)
+      #
+      # All settings: docs/configuration.md
     volumes:
-      - /srv/polica/data:/data           # database, media, logs
-      - /srv/media/books:/library        # ebook and audiobook files
-      - /srv/polica/backups:/backups     # automatic backups (another disk / NAS)
-      - /srv/polica/dropin:/dropin       # drop-in folder for new files
+      - ./data:/data                  # database, images, settings, logs
+      - ./library:/library            # ebook and audiobook files
+      - ./backups:/backups            # daily backups; better on another disk
+      - ./dropin:/dropin              # files copied here are imported
     # secrets: [smtp_password]
-    networks: [internal]
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest  # pin a version in production
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    environment:
-      TUNNEL_TOKEN_FILE: /run/secrets/tunnel_token
-    secrets: [tunnel_token]
+    # Hardening: Polica needs no privileges and writes only to the volumes.
     read_only: true
+    tmpfs:
+      - /tmp:size=256m
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
-    depends_on:
-      polica:
-        condition: service_healthy
-    networks: [internal]
+    mem_limit: 2g
+    pids_limit: 256
 
-networks:
-  internal: {}
-
-secrets:
-  tunnel_token:
-    file: ./secrets/tunnel_token
-  # smtp_password:
-  #   file: ./secrets/smtp_password
+# secrets:
+#   smtp_password:
+#     file: ./smtp_password

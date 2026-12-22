@@ -252,6 +252,39 @@ def enrich_run(
     return progress.stream(state, auth, work, source="ui")
 
 
+class GenresOut(BaseModel):
+    checked: int  # works that had no genre
+    updated: int
+    missing: int  # works still without one
+    group_id: uuid.UUID | None
+
+
+@router.post("/enrich/genres", response_model=GenresOut, responses=progress.STREAMED)
+def enrich_genres(
+    request: Request,
+    library_id: uuid.UUID,
+    body: EnrichIn,
+    ctx: CtxDep,
+    auth: RequiredAuth,
+    state: State,
+) -> Any:
+    """Give genres to works that have none, from their topics and the book catalogues
+    (one undoable operation). Streams progress on request."""
+    ctx.require(library_id, Role.editor)
+
+    def work(job: Ctx, report: progress.Progress | None = None) -> GenresOut:
+        r = enrich.fill_genres(
+            job, library_id, state.metadata.subjects, work_ids=body.work_ids, progress=report
+        )
+        return GenresOut(
+            checked=r.checked, updated=r.updated, missing=r.missing, group_id=r.group_id
+        )
+
+    if not progress.wants_stream(request):
+        return work(ctx)
+    return progress.stream(state, auth, work, source="ui")
+
+
 @router.post("/media", response_model=MediaOut, status_code=201)
 async def upload_media(
     library_id: uuid.UUID,

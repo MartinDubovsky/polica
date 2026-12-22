@@ -3,6 +3,7 @@ file), and keep a few sizes as WebP under ``<data>/media/<kind>/<sha[:2]>/``."""
 
 import hashlib
 import io
+import threading
 import uuid
 import warnings
 from pathlib import Path
@@ -26,7 +27,9 @@ KIND_SIZES = {
     "page": {"full": 3000, "1600": 1600, "400": 400},
 }
 SIZES = {size for sizes in KIND_SIZES.values() for size in sizes}
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF", "MPO"}
+ALLOWED_FORMATS = ("JPEG", "PNG", "WEBP", "GIF", "BMP", "TIFF", "MPO")
+# A decoded photo takes up to 200 MB of memory: only a few at once.
+_decoding = threading.BoundedSemaphore(3)
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 
 
@@ -36,10 +39,9 @@ def _decode(data: bytes) -> Image.Image:
     with warnings.catch_warnings():
         warnings.simplefilter("error", Image.DecompressionBombWarning)
         try:
-            img = Image.open(io.BytesIO(data))
-            if img.format not in ALLOWED_FORMATS:
-                raise InvalidInput("unsupported image format", code="invalid_image")
-            img.load()
+            img = Image.open(io.BytesIO(data), formats=ALLOWED_FORMATS)
+            with _decoding:
+                img.load()
         except InvalidInput:
             raise
         except Exception as exc:  # Pillow raises many exception types for bad input

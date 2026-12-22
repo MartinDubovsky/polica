@@ -362,6 +362,9 @@ def _prepare(ctx: Ctx, library_id: uuid.UUID, ch: ChangeIn, known: dict[str, Cha
         raise Conflict(
             "record was changed; read it again", code="stale", current_version=target.version
         )
+    if entities.owner_of(spec, target) is not None:
+        # proposals are seen by the whole library
+        raise InvalidInput("personal records cannot be proposed", field="personal")
     snapshot = spec.snapshot(ctx, target)
     row.entity_id = target.id
     row.base_version = target.version
@@ -768,6 +771,7 @@ class ChangeState:
 
     change: Change
     label: str
+    hidden: bool  # somebody else's personal record: its content stays with them
     current: dict[str, Any] | None
     current_version: int | None
     conflict: bool
@@ -802,7 +806,10 @@ def _label(ctx: Ctx, entity: str, data: dict[str, Any] | None) -> str:
 def describe(ctx: Ctx, library_id: uuid.UUID, row: Change) -> ChangeState:
     spec = entities.get_spec(row.entity_type)
     target = _target(ctx, library_id, row)
-    current = spec.snapshot(ctx, target) if target is not None else None
+    # The record may have become somebody's personal one since it was proposed.
+    owner = entities.owner_of(spec, target) if target is not None else None
+    hidden = owner is not None and owner != ctx.actor.user_id
+    current = spec.snapshot(ctx, target) if target is not None and not hidden else None
     stale = row.created_at < utcnow() - timedelta(days=STALE_DAYS)
     conflict = row.status == "conflict" or (
         row.status == "pending"
@@ -812,7 +819,8 @@ def describe(ctx: Ctx, library_id: uuid.UUID, row: Change) -> ChangeState:
     label = _label(ctx, row.entity_type, row.data if row.op == "create" else current or row.before)
     return ChangeState(
         change=row,
-        label=label,
+        label="" if hidden else label,
+        hidden=hidden,
         current=current,
         current_version=target.version if target is not None else None,
         conflict=conflict,

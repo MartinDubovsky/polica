@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 
+from polica import genres
 from polica import isbn as isbnlib
 from polica.config import Settings
 from polica.metadata.http import SafeHttp
@@ -30,8 +31,8 @@ FIELD_PRIORITY: dict[str, tuple[str, ...]] = {
     "community_rating_count": ("obalky_knih",),
     "toc_text": ("obalky_knih",),
     "toc_url": ("obalky_knih",),
-    "subjects": ("google_books", "open_library"),
 }
+SUBJECT_SOURCES = ("google_books", "open_library")
 # Covers: Obálky knih has the best scans for CZ/SK books, then Open Library, then Google.
 COVER_PRIORITY = ("obalky_knih", "open_library", "google_books")
 
@@ -64,6 +65,12 @@ class MetadataService:
         merged.isbn13, merged.isbn10 = isbn13, isbn10
         return merged
 
+    def subjects(self, isbn13: str) -> list[str]:
+        """Only the raw subjects of a book, from the catalogues that have any."""
+        sources = [p for p in self.providers if p.name in SUBJECT_SOURCES]
+        found = self._run(lambda p: p.by_isbn(isbn13), sources)
+        return [s for r in found if r is not None for s in r.subjects]
+
     def search(self, query: str, limit: int = 20) -> list[BookMetadata]:
         query = query.strip()
         if len(query) < 2 or len(query) > 300:
@@ -81,6 +88,7 @@ class MetadataService:
                 if key in seen:
                     continue
                 seen.add(key)
+                item.genres, item.subjects = genres.sort_out(item.subjects)
                 out.append(item)
         out = out[: limit * 2]
         self._add_obalky_covers(out)
@@ -101,7 +109,11 @@ class MetadataService:
             if result.isbn13 in covers:
                 result.cover_urls = [*covers[result.isbn13], *result.cover_urls]
 
-    def _run[T](self, fn: Callable[[Provider], T | None]) -> list[T | None]:
+    def _run[T](
+        self, fn: Callable[[Provider], T | None], providers: list[Provider] | None = None
+    ) -> list[T | None]:
+        providers = self.providers if providers is None else providers
+
         def safe(p: Provider) -> T | None:
             try:
                 return fn(p)
@@ -119,10 +131,10 @@ class MetadataService:
                 )
                 return None
 
-        if not self.providers:
+        if not providers:
             return []
-        with ThreadPoolExecutor(max_workers=len(self.providers)) as pool:
-            return list(pool.map(safe, self.providers))
+        with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+            return list(pool.map(safe, providers))
 
 
 def merge(results: list[BookMetadata]) -> BookMetadata:
@@ -134,6 +146,12 @@ def merge(results: list[BookMetadata]) -> BookMetadata:
             if value:
                 setattr(merged, field, value)
                 break
+    # Google has the more reliable genre; topics of the others only add to it
+    subjects = [
+        s for name in SUBJECT_SOURCES if name in by_source for s in by_source[name].subjects
+    ]
+    merged.genres, topics = genres.sort_out(subjects)
+    merged.subjects = list(dict.fromkeys(topics))[:15]
     covers: list[str] = []
     for source in COVER_PRIORITY:
         if source in by_source:

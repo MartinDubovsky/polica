@@ -67,6 +67,7 @@
 		formatDate,
 		formatLabel,
 		formatNumber,
+		genreLabel,
 		ownershipLabel,
 		workRoleLabel
 	} from '#lib/i18n.ts';
@@ -719,8 +720,14 @@
 				{#if w.audience}<span class="badge bg-violet-container text-on-violet-container">
 						{audienceLabel(w.audience)}
 					</span>{/if}
-				{#each w.subjects ?? [] as s (s)}<a
+				{#each w.genres ?? [] as g (g)}<a
 						class="badge bg-primary-tint text-on-primary-tint hover:underline"
+						href="/l/{lib.id}?genre={g}"
+					>
+						{genreLabel(g)}
+					</a>{/each}
+				{#each w.subjects ?? [] as s (s)}<a
+						class="badge border border-outline-variant text-on-surface-variant hover:underline"
 						href="/l/{lib.id}?subject={encodeURIComponent(s)}"
 					>
 						{s}

@@ -27,6 +27,7 @@ import hashlib
 import io
 import json
 import shutil
+import threading
 import uuid
 import zipfile
 from collections.abc import Callable, Iterator
@@ -44,7 +45,7 @@ from polica.models import Edition, Item, Library, Media, Person, Work
 from polica.services import entities, files, libraries, reader
 from polica.services.context import Ctx, Role
 from polica.services.entities import EntitySpec
-from polica.services.errors import InvalidInput
+from polica.services.errors import Conflict, InvalidInput
 from polica.version import get_version
 
 FORMAT = "polica-library"
@@ -73,8 +74,12 @@ DROP_FIELDS = {"shelf_photo": ("change_set_id",)}
 
 MAX_ENTRIES = 200_000
 MAX_TOTAL_BYTES = 8 * 1024**3
-MAX_JSON_BYTES = 512 * 1024**2
+# All records together: they are in memory at once (a library of 20 000 books has about
+# 60 MB). Many tiny objects cost far more memory than their text, so they count too.
+MAX_JSON_BYTES = 128 * 1024**2
+MAX_JSON_OBJECTS = 2_000_000
 MAX_RATIO = 1000  # uncompressed / compressed, per entry
+_one_import = threading.Semaphore(1)
 
 
 # --- export --------------------------------------------------------------------------
@@ -121,7 +126,7 @@ def _csv(rows: list[dict[str, Any]]) -> bytes:
                 cells.append(json.dumps(v, ensure_ascii=False))
             else:
                 text = str(v)
-                cells.append(f"'{text}" if text[:1] in ("=", "+", "-", "@") else text)
+                cells.append(f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text)
         writer.writerow(cells)
     return ("﻿" + out.getvalue()).encode("utf-8")
 
@@ -219,10 +224,27 @@ def _read(zf: zipfile.ZipFile, name: str, limit: int) -> bytes:
     return data
 
 
-def _json(zf: zipfile.ZipFile, name: str) -> Any:
+class _Json:
+    """Reads the tables of an export within one budget for all of them."""
+
+    def __init__(self, zf: zipfile.ZipFile) -> None:
+        self.zf = zf
+        self.bytes_left = MAX_JSON_BYTES
+        self.objects_left = MAX_JSON_OBJECTS
+
+    def __call__(self, name: str) -> Any:
+        data = _read(self.zf, name, self.bytes_left)
+        self.bytes_left -= len(data)
+        self.objects_left -= data.count(b"{") + data.count(b"[")
+        if self.objects_left < 0:
+            raise InvalidInput("the export is too large", code="import_too_large")
+        return _parse_json(data)
+
+
+def _parse_json(data: bytes) -> Any:
     try:
-        return json.loads(_read(zf, name, MAX_JSON_BYTES))
-    except (ValueError, UnicodeDecodeError) as e:
+        return json.loads(data)
+    except (ValueError, UnicodeDecodeError, RecursionError) as e:
         raise InvalidInput("the file is not a Polica export", code="import_invalid") from e
 
 
@@ -272,14 +294,32 @@ def import_library(
     """Create a new library from an export. The caller commits (or rolls back).
 
     ``progress`` is called with (records done, all records) as the import goes on.
+    One import runs at a time: each holds all its records in memory.
     """
+    if not _one_import.acquire(blocking=False):
+        raise Conflict("another import is running", code="import_busy")
+    try:
+        return _import_library(ctx, settings, source, name=name, progress=progress)
+    finally:
+        _one_import.release()
+
+
+def _import_library(
+    ctx: Ctx,
+    settings: Settings,
+    source: IO[bytes],
+    *,
+    name: str | None = None,
+    progress: Callable[[int, int], None] | None = None,
+) -> Imported:
     try:
         zf = zipfile.ZipFile(source)
     except (zipfile.BadZipFile, OSError) as e:
         raise InvalidInput("the file is not a Polica export", code="import_invalid") from e
     with zf:
         _check_archive(zf)
-        manifest = _json(zf, "manifest.json")
+        read_json = _Json(zf)
+        manifest = read_json("manifest.json")
         if not isinstance(manifest, dict) or manifest.get("format") != FORMAT:
             raise InvalidInput("the file is not a Polica export", code="import_invalid")
         if manifest.get("version") != VERSION:
@@ -303,11 +343,11 @@ def import_library(
         skipped_count = 0
 
         skipped = 0
-        media_rows = _json(zf, "data/media.json") if "data/media.json" in zf.namelist() else []
+        media_rows = read_json("data/media.json") if "data/media.json" in zf.namelist() else []
         if not isinstance(media_rows, list):
             media_rows = []
         tables: dict[str, Any] = {
-            entity: _json(zf, f"data/{entity}.json")
+            entity: read_json(f"data/{entity}.json")
             for entity in ORDER
             if f"data/{entity}.json" in zf.namelist()
         }
@@ -346,12 +386,14 @@ def import_library(
         for entity in ORDER:
             if entity == "note" and "data/file.json" in zf.namelist():
                 # highlights point into files, so these come first
-                taken, missed = _import_files(ctx, settings, lib.id, zf, ids)
+                taken, missed = _import_files(
+                    ctx, settings, lib.id, zf, read_json("data/file.json"), ids
+                )
                 counts["file"] = taken
                 skipped_count += len(missed)
                 skipped_records += missed[: 50 - len(skipped_records)]
                 if "data/progress.json" in zf.namelist():
-                    reader.import_rows(ctx, lib.id, _json(zf, "data/progress.json"), ids)
+                    reader.import_rows(ctx, lib.id, read_json("data/progress.json"), ids)
             if entity not in tables:
                 continue
             rows = tables[entity]
@@ -405,11 +447,15 @@ def import_library(
 
 
 def _import_files(
-    ctx: Ctx, settings: Settings, library_id: uuid.UUID, zf: zipfile.ZipFile, ids: dict[str, str]
+    ctx: Ctx,
+    settings: Settings,
+    library_id: uuid.UUID,
+    zf: zipfile.ZipFile,
+    rows: Any,
+    ids: dict[str, str],
 ) -> tuple[int, list[str]]:
     """Ebook and audiobook files of an export: unpacked one by one under names of our
     own, checked against their size and hash, then put into the library."""
-    rows = _json(zf, "data/file.json")
     if not isinstance(rows, list):
         raise InvalidInput("the file is not a Polica export", code="import_invalid")
     root = files.library_root(settings)

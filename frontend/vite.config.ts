@@ -7,7 +7,7 @@ import './pdfjs-assets.js';
 
 // The backend serves the built SPA; in development Vite proxies the API to it.
 declare const process: { env: Record<string, string | undefined> };
-const backend = process.env.POLICA_BACKEND ?? 'http://127.0.0.1:8000';
+const backend = process.env.POLICA_BACKEND ?? 'http://127.0.0.1:8080';
 
 export default defineConfig({
 	plugins: [

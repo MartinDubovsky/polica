@@ -10,6 +10,7 @@ from fastapi import APIRouter, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from polica import genres
 from polica.api.browse import WorkCard, WorkFilter
 from polica.api.deps import CtxDep
 from polica.services import export as svc
@@ -23,28 +24,32 @@ PRINT_LIMIT = 5000
 HEADERS: dict[str, dict[str, str]] = {
     "sk": {"title": "Názov", "subtitle": "Podnázov", "authors": "Autori", "series": "Séria",
            "series_position": "Diel", "year": "Rok vydania", "audience": "Pre koho",
-           "subjects": "Žánre", "formats": "Formáty", "isbn": "ISBN", "publisher": "Vydavateľ",
+           "genres": "Žánre", "subjects": "Témy",
+           "formats": "Formáty", "isbn": "ISBN", "publisher": "Vydavateľ",
            "language": "Jazyk", "pages": "Strany", "copies": "Exempláre", "location": "Miesto",
            "added": "Pridané", "read_by": "Prečítal(a)", "last_read": "Naposledy dočítané",
            "rating": "Hodnotenie", "community_rating": "Hodnotenie čitateľov (Obálky knih)",
            "id": "ID"},
     "en": {"title": "Title", "subtitle": "Subtitle", "authors": "Authors", "series": "Series",
-           "series_position": "Part", "year": "Year", "audience": "Audience",
-           "subjects": "Genres", "formats": "Formats", "isbn": "ISBN", "publisher": "Publisher",
+           "series_position": "Volume", "year": "Year", "audience": "Audience",
+           "genres": "Genres", "subjects": "Topics",
+           "formats": "Formats", "isbn": "ISBN", "publisher": "Publisher",
            "language": "Language", "pages": "Pages", "copies": "Copies", "location": "Location",
            "added": "Added", "read_by": "Read by", "last_read": "Last finished",
            "rating": "Rating", "community_rating": "Readers' rating (Obálky knih)",
            "id": "ID"},
     "de": {"title": "Titel", "subtitle": "Untertitel", "authors": "Autoren", "series": "Reihe",
            "series_position": "Band", "year": "Erscheinungsjahr", "audience": "Zielgruppe",
-           "subjects": "Genres", "formats": "Formate", "isbn": "ISBN", "publisher": "Verlag",
+           "genres": "Genres", "subjects": "Themen",
+           "formats": "Formate", "isbn": "ISBN", "publisher": "Verlag",
            "language": "Sprache", "pages": "Seiten", "copies": "Exemplare", "location": "Standort",
            "added": "Hinzugefügt", "read_by": "Gelesen von", "last_read": "Zuletzt beendet",
            "rating": "Bewertung", "community_rating": "Leserbewertung (Obálky knih)",
            "id": "ID"},
     "es": {"title": "Título", "subtitle": "Subtítulo", "authors": "Autores", "series": "Serie",
-           "series_position": "Volumen", "year": "Año", "audience": "Para quién",
-           "subjects": "Géneros", "formats": "Formatos", "isbn": "ISBN", "publisher": "Editorial",
+           "series_position": "Volumen", "year": "Año", "audience": "Público",
+           "genres": "Géneros", "subjects": "Temas",
+           "formats": "Formatos", "isbn": "ISBN", "publisher": "Editorial",
            "language": "Idioma", "pages": "Páginas", "copies": "Ejemplares",
            "location": "Ubicación", "added": "Añadido", "read_by": "Leído por",
            "last_read": "Terminado por última vez", "rating": "Valoración",
@@ -99,6 +104,8 @@ def _cell(row: svc.WorkRow, column: svc.Column, lang: Lang, decimal: str) -> str
             return _number(c.year, decimal)
         case "audience":
             return codes.get(c.audience, c.audience) if c.audience else ""
+        case "genres":
+            return "; ".join(genres.LABELS[lang].get(g, g) for g in row.genres)  # type: ignore[call-overload]
         case "subjects":
             return "; ".join(row.subjects)
         case "formats":
@@ -171,6 +178,7 @@ def works_csv(
 
 class PrintRow(BaseModel):
     card: WorkCard
+    genres: list[str]
     subjects: list[str]
     isbns: list[str]
     publishers: list[str]

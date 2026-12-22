@@ -36,6 +36,7 @@ from polica.models import (
     Wish,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkList,
     WorkSubject,
 )
@@ -50,6 +51,7 @@ FieldName = Literal[
     "language",
     "creator",
     "series",
+    "genre",
     "subject",
     "room",
     "bookcase",
@@ -219,6 +221,11 @@ class Compiler:
                 if v:
                     cond = and_(cond, WorkContributor.creator_id.in_(_uuids(v)))
                 return exists(select(WorkContributor.work_id).where(cond))
+            case "genre":
+                cond = WorkGenre.work_id == Work.id
+                if v:
+                    cond = and_(cond, WorkGenre.genre.in_(_strings(v)))
+                return exists(select(WorkGenre.work_id).where(cond))
             case "subject":
                 cond = WorkSubject.work_id == Work.id
                 if v:

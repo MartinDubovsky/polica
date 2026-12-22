@@ -29,6 +29,7 @@ from polica.models import (
     Shelf,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkSubject,
 )
 from polica.services.context import Ctx, Role
@@ -63,7 +64,8 @@ class LibraryStats:
     formats: list[Count]  # works per format of their editions
     languages: list[Count]  # works per language of their editions
     audiences: list[Count]
-    subjects: list[Count]  # top genres
+    genres: list[Count]
+    subjects: list[Count]  # top topics
     authors: list[Count]  # top authors by works
     rooms: list[Count]  # physical copies per room (key None = not placed)
     decades: list[Count]  # works by decade of first publication
@@ -126,6 +128,12 @@ def library(ctx: Ctx, library_id: uuid.UUID, group: Group | None = None) -> Libr
         .group_by(Creator.id, Creator.name)
         .order_by(func.count(distinct(WorkContributor.work_id)).desc(), Creator.name_key)
         .limit(TOP)
+    ).all()
+    genres = db.execute(
+        select(WorkGenre.genre, func.count())
+        .where(WorkGenre.work_id.in_(works))
+        .group_by(WorkGenre.genre)
+        .order_by(func.count().desc(), WorkGenre.genre)
     ).all()
     subjects = db.execute(
         select(WorkSubject.name, func.count())
@@ -206,6 +214,7 @@ def library(ctx: Ctx, library_id: uuid.UUID, group: Group | None = None) -> Libr
         audiences=_counts(
             db.execute(select(Work.audience, func.count()).where(in_works).group_by(Work.audience))
         ),
+        genres=[Count(code, None, int(n)) for code, n in genres],
         subjects=[Count(name, name, int(n)) for name, n in subjects],
         authors=[Count(str(i), name, int(n)) for i, name, n in authors],
         rooms=[
@@ -249,6 +258,7 @@ class ReadingStats:
     average_rating: float | None
     people: list[PersonStats]
     authors: list[Count]
+    genres: list[Count]
     subjects: list[Count]
 
 
@@ -375,6 +385,7 @@ def readers(
 
     finished_works = [r.work_id for r in finished]
     authors: list[Count] = []
+    genres: list[Count] = []
     subjects: list[Count] = []
     if finished_works:
         per_work = Counter(finished_works)
@@ -392,6 +403,15 @@ def readers(
         authors = [
             Count(str(cid), name, n)
             for (cid, name), n in sorted(by_author.items(), key=lambda kv: (-kv[1], kv[0][1]))[:TOP]
+        ]
+        by_genre: Counter[str] = Counter()
+        for work_id, code in ctx.db.execute(
+            select(WorkGenre.work_id, WorkGenre.genre).where(WorkGenre.work_id.in_(per_work))
+        ):
+            by_genre[code] += per_work[work_id]
+        genres = [
+            Count(code, None, n)
+            for code, n in sorted(by_genre.items(), key=lambda kv: (-kv[1], kv[0]))
         ]
         by_subject: Counter[str] = Counter()
         for work_id, name in ctx.db.execute(
@@ -412,5 +432,6 @@ def readers(
         average_rating=round(sum(rated) / len(rated), 2) if rated else None,
         people=sorted(people.values(), key=lambda p: (-p.finished, -p.reading, p.name)),
         authors=authors,
+        genres=genres,
         subjects=subjects,
     )

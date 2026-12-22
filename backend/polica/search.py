@@ -20,6 +20,7 @@ from typing import Any
 from sqlalchemy import Select, Uuid, column, event, func, select, table, text
 from sqlalchemy.orm import Session, SessionTransaction
 
+from polica import genres
 from polica.models import (
     Creator,
     Edition,
@@ -28,6 +29,7 @@ from polica.models import (
     Series,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkSubject,
 )
 from polica.text import fold
@@ -77,6 +79,15 @@ def matching_works(library_id: uuid.UUID, raw: str) -> Select[Any] | None:
 # ---------------------------------------------------------------- indexing
 
 
+def _genres(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[str]]:
+    found: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for wid, code in db.execute(
+        select(WorkGenre.work_id, WorkGenre.genre).where(WorkGenre.work_id.in_(ids))
+    ):
+        found[wid].append(code)
+    return found
+
+
 def _rows(db: Session, work_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
     works = list(db.scalars(select(Work).where(Work.id.in_(work_ids), Work.deleted_at.is_(None))))
     if not works:
@@ -94,6 +105,8 @@ def _rows(db: Session, work_ids: list[uuid.UUID]) -> list[dict[str, Any]]:
         select(WorkSubject.work_id, WorkSubject.name).where(WorkSubject.work_id.in_(ids))
     ):
         subjects[wid].append(name)
+    for wid, codes in _genres(db, ids).items():
+        subjects[wid].append(genres.search_text(codes))
     extra: dict[uuid.UUID, list[str]] = defaultdict(list)
     contents: dict[uuid.UUID, list[str]] = defaultdict(list)
     editions: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
@@ -202,7 +215,7 @@ def _mark(session: Session, objects: Iterable[Any]) -> None:
     for obj in objects:
         if isinstance(obj, Work):
             marks["work"].add(obj.id)
-        elif isinstance(obj, WorkContributor | WorkSubject):
+        elif isinstance(obj, WorkContributor | WorkGenre | WorkSubject):
             marks["work"].add(obj.work_id)
         elif isinstance(obj, Edition):
             marks["edition"].add(obj.id)

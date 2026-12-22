@@ -13,7 +13,7 @@
 		onchange
 	}: {
 		libraryId: string;
-		facet: 'creator' | 'subject' | 'series' | 'language';
+		facet: 'creator' | 'genre' | 'subject' | 'series' | 'language';
 		label: string;
 		values: string[];
 		onchange: (values: string[]) => void;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import CloudDownload from '@lucide/svelte/icons/cloud-download';
+	import Tags from '@lucide/svelte/icons/tags';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Download from '@lucide/svelte/icons/download';
 	import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
@@ -60,6 +61,7 @@
 	// filling in books from Obálky knih (editors, when the server has it set up)
 	let enrich = $state<Schemas['EnrichStatus'] | null>(null);
 	let enrichOpen = $state(false);
+	let genresOpen = $state(false);
 	const loadEnrich = () =>
 		api(client.GET('/api/v1/libraries/{library_id}/enrich/obalky-knih', { params: { path } }))
 			.then((s) => (enrich = s))
@@ -484,6 +486,14 @@
 					<p class="text-body-sm text-on-surface-variant">{m.transfer_import_csv_hint()}</p>
 				</div>
 			{/if}
+			{#if canEdit()}
+				<div class="flex flex-col items-start gap-2">
+					<button class="btn-outline" onclick={() => (genresOpen = true)}>
+						<Tags size={16} aria-hidden="true" />{m.genres_fill()}
+					</button>
+					<p class="text-body-sm text-on-surface-variant">{m.genres_fill_hint()}</p>
+				</div>
+			{/if}
 			{#if enrich?.enabled}
 				<div class="flex flex-col items-start gap-2">
 					<button
@@ -502,6 +512,7 @@
 	</section>
 
 	<EnrichDialog bind:open={enrichOpen} libraryId={lib.id} />
+	<EnrichDialog bind:open={genresOpen} kind="genres" libraryId={lib.id} />
 
 	<section class="card border-error/40 p-4 md:p-5">
 		<h2 class="mb-4 font-headline text-headline-md">{m.danger_zone()}</h2>

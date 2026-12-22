@@ -18,6 +18,7 @@ from polica.metadata.http import SafeHttp
 from polica.metadata.service import MetadataService
 
 PASSWORD = "correct horse battery"
+SETUP_CODE = "TEST-CODE"
 
 
 def make_settings(root: Path) -> Settings:
@@ -33,6 +34,7 @@ def make_settings(root: Path) -> Settings:
         google_books_api_key=None,
         obalky_knih_enabled=True,
         backup_enabled=False,
+        setup_code=SETUP_CODE,
     )
 
 
@@ -134,7 +136,12 @@ def admin(client_factory: Callable[[], Client]) -> Client:
     c = client_factory()
     r = c.post(
         "/api/v1/setup",
-        json={"email": "admin@example.org", "display_name": "Admin", "password": PASSWORD},
+        json={
+            "email": "admin@example.org",
+            "display_name": "Admin",
+            "password": PASSWORD,
+            "setup_code": SETUP_CODE,
+        },
     )
     assert r.status_code == 201, r.text
     c.csrf = r.json()["csrf_token"]

@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from sqlalchemy import and_, func, or_, select
 
+from polica import genres
 from polica.models import (
     Bookcase,
     Creator,
@@ -28,6 +29,7 @@ from polica.models import (
     Wish,
     Work,
     WorkContributor,
+    WorkGenre,
     WorkList,
     WorkSubject,
 )
@@ -455,7 +457,7 @@ def _escape(term: str) -> str:
 
 # ---------------------------------------------------------------- facets
 
-FacetField = Literal["creator", "series", "subject", "language"]
+FacetField = Literal["creator", "series", "genre", "subject", "language"]
 
 
 @dataclass
@@ -498,6 +500,13 @@ def facets(
                 .where(alive, Series.deleted_at.is_(None))
                 .group_by(Series.id, Series.name)
             )
+        case "genre":  # the label stays a code: clients name genres in the user's language
+            stmt = (
+                select(WorkGenre.genre, WorkGenre.genre, count)
+                .join(Work, Work.id == WorkGenre.work_id)
+                .where(alive)
+                .group_by(WorkGenre.genre)
+            )
         case "subject":
             stmt = (
                 select(WorkSubject.name, WorkSubject.name, count)
@@ -519,6 +528,10 @@ def facets(
         return [f for f in rows if f.value in wanted]
     terms = fold(q).split()
     if terms:
-        rows = [f for f in rows if _matches(terms, f.label)]
+        rows = [
+            f
+            for f in rows
+            if _matches(terms, genres.search_text([f.value]) if field == "genre" else f.label)
+        ]
     rows.sort(key=lambda f: (-f.count, fold(f.label)))
     return rows[: max(1, min(limit, 200))]

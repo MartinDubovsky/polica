@@ -616,6 +616,7 @@ def _describe(
             "first_published_year": work.first_published_year,
             "authors": person("author"),
             "series": {"name": series.name, "position": work.series_position} if series else None,
+            "genres": sorted(g.genre for g in work.genres),
             "subjects": sorted(s.name for s in work.subjects),
             "description": work.description,
         },
