@@ -2,7 +2,7 @@
 
 Versions are named by their release date (YYYY.MM.DD).
 
-## Upcoming
+## 2026.12.22
 
 ### New
 - First run: create the administrator account; no default passwords.

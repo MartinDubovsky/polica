@@ -2,7 +2,7 @@
 
 Verzie sú označené dátumom vydania (RRRR.MM.DD).
 
-## Pripravuje sa
+## 2026.12.22
 
 ### Nové
 - Prvé spustenie: vytvorenie účtu správcu bez predvolených hesiel.

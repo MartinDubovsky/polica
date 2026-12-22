@@ -2,7 +2,7 @@
 
 Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 
-## Próximamente
+## 2026.12.22
 
 ### Novedades
 - Primer inicio: creación de la cuenta de administrador, sin contraseñas predeterminadas.

@@ -2,7 +2,7 @@
 
 Versionen sind nach ihrem Veröffentlichungsdatum benannt (JJJJ.MM.TT).
 
-## Demnächst
+## 2026.12.22
 
 ### Neu
 - Erster Start: Anlegen des Administratorkontos, keine Standardpasswörter.

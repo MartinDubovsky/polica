@@ -16,7 +16,7 @@
 
 services:
   polica:
-    image: ghcr.io/martindubovsky/polica:latest   # pin a release, e.g. :2026.12.14
+    image: ghcr.io/martindubovsky/polica:latest   # pin a release, e.g. :2026.12.22
     restart: unless-stopped
     user: "1000:1000"            # owner of the host directories below
     read_only: true
