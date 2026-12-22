@@ -13,7 +13,7 @@ const KNOWN = /\.(epub|pdf|mp3|m4b|m4a)$/i;
 export const fileUrl = (libraryId: string, id: string) =>
 	`/api/v1/libraries/${libraryId}/files/${id}/content`;
 
-/** The page that reads or plays a file. */
+/** The page where an ebook is read; audiobooks play in the player. */
 export const readUrl = (libraryId: string, id: string, at?: string) =>
 	`/read/${libraryId}/${id}${at ? `?at=${encodeURIComponent(at)}` : ''}`;
 

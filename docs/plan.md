@@ -149,6 +149,7 @@ Princípy:
 | 2026-12-22 | Čítačka: EPUB kreslí **foliate-js** (MIT), PDF **pdf.js** (Apache 2.0). Vlastné zalamovanie EPUB a kreslenie PDF by bolo na mesiace práce. Obe knižnice sa načítajú až pri otvorení knihy. Skripty v knihe blokuje CSP a kapitoly sa ešte čistia; pre knihu CSP povoľuje len `blob:` rámce, štýly a písma. WebAssembly ostáva zakázaný, pdf.js používa náhradu v JavaScripte. |
 | 2026-12-22 | Miesto v knihe patrí používateľovi a súboru, nie knižnici: ukladá sa bez histórie a bez verzie, percentá sa premietajú do otvoreného čítania. Prvý skutočný pokrok (1 %) zapíše nové čítanie, ak kniha žiadne nemá; zahodené čítanie sa znova nezapíše. |
 | 2026-12-22 | Zvýraznenie v čítačke je bežná poznámka druhu `highlight` s miestom v súbore a farbou; predvolene súkromná. Záložky sú osobné a mimo histórie. |
+| 2026-12-22 | Prehrávač je jeden pre celú appku (`<audio>` bez knižnice) a hrá ďalej pri prechode medzi stránkami. Audiokniha z viacerých súborov má jedno miesto (súbor + sekundy), percentá počíta server z dĺžok častí. Na iPhone sú na zamknutej obrazovke skoky namiesto kapitol, lebo oboje naraz nezobrazí. |
 
 ## 3. Architektúra a technológie
 

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Download from '@lucide/svelte/icons/download';
+	import Headphones from '@lucide/svelte/icons/headphones';
 	import Trash from '@lucide/svelte/icons/trash';
 	import { duration, fileUrl, isAudio, readUrl, type BookFile } from '#lib/files.ts';
 	import { formatBytes } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { player } from '#lib/player.svelte.ts';
 
 	/** The files of one digital copy; the many tracks of an audiobook are folded. */
 	let {
@@ -46,6 +48,15 @@
 						>
 							<BookOpen size={18} />
 						</a>
+					{:else}
+						<button
+							class="btn-icon text-primary-deep"
+							aria-label="{m.player_listen()}: {f.title ?? f.original_name ?? ''}"
+							title={m.player_listen()}
+							onclick={() => player.open(libraryId, f.id, true)}
+						>
+							<Headphones size={18} />
+						</button>
 					{/if}
 					<a
 						class="btn-icon"

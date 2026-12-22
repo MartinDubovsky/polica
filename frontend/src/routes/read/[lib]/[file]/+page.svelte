@@ -17,13 +17,12 @@
 	import { page } from '$app/state';
 	import { api, client, type Schemas } from '#lib/api/client.ts';
 	import Alert from '#lib/components/Alert.svelte';
+	import FinishReading from '#lib/components/FinishReading.svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import Rating from '#lib/components/Rating.svelte';
 	import ReaderPanel from '#lib/components/reader/ReaderPanel.svelte';
 	import ReaderSettings from '#lib/components/reader/ReaderSettings.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
-	import { today } from '#lib/dates.ts';
 	import { fileUrl } from '#lib/files.ts';
 	import { errorMessage } from '#lib/i18n.ts';
 	import { canEdit } from '#lib/library.svelte.ts';
@@ -101,7 +100,9 @@
 
 		async function open() {
 			const at = page.url.searchParams.get('at');
-			const start = at ?? book.position?.locator ?? null;
+			// a book that was finished starts over
+			const over = !book.reading && (book.position?.fraction ?? 0) >= 0.999;
+			const start = at ?? (over ? null : (book.position?.locator ?? null));
 			const on = {
 				onplace,
 				onselect,
@@ -172,27 +173,6 @@
 		).catch(() => null);
 		reading = now?.reading ?? null;
 		if (reading && canEdit()) finishing = true;
-	}
-
-	async function finish() {
-		if (!reading) return;
-		try {
-			await api(
-				client.PATCH('/api/v1/libraries/{library_id}/readings/{entity_id}', {
-					params: { path: { ...lib, entity_id: reading.id } },
-					body: {
-						status: 'finished',
-						finished_on: today(),
-						rating: reading.rating,
-						version: reading.version
-					}
-				})
-			);
-			finishing = false;
-			toast(m.reader_finished_done());
-		} catch (e) {
-			toast(errorMessage(e), { tone: 'error' });
-		}
 	}
 
 	async function checkElsewhere() {
@@ -650,28 +630,9 @@
 		</div>
 	{:else if finishing && reading}
 		<div
-			class="absolute inset-x-0 bottom-4 z-20 mx-auto flex w-[min(26rem,calc(100%-1.5rem))] flex-col gap-3 rounded-xl border border-outline-variant bg-surface p-4 shadow-pop animate-rise"
-			role="region"
-			aria-label={m.reader_finished_title()}
+			class="absolute inset-x-0 bottom-4 z-20 mx-auto w-[min(26rem,calc(100%-1.5rem))] rounded-xl border border-outline-variant bg-surface p-4 shadow-pop animate-rise"
 		>
-			<div class="flex items-center gap-2">
-				<h2 class="flex-1 text-headline-md">{m.reader_finished_title()}</h2>
-				<button
-					class="btn-icon -my-2 -mr-2"
-					aria-label={m.close()}
-					onclick={() => (finishing = false)}
-				>
-					<X size={20} />
-				</button>
-			</div>
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<Rating
-					size={26}
-					value={reading.rating}
-					onchange={(rating) => (reading = { ...reading!, rating })}
-				/>
-				<button class="btn-primary" onclick={finish}>{m.reader_finished_save()}</button>
-			</div>
+			<FinishReading libraryId={library.id} {reading} onclose={() => (finishing = false)} />
 		</div>
 	{:else if bars && engine}
 		<footer

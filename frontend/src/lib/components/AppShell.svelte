@@ -25,10 +25,12 @@
 	import { page } from '$app/state';
 	import { canEdit, canManage, current, pending, refreshPending } from '#lib/library.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { player } from '#lib/player.svelte.ts';
 	import { logout, session } from '#lib/session.svelte.ts';
 	import AddSheet from './AddSheet.svelte';
 	import Logo from './Logo.svelte';
 	import Modal from './Modal.svelte';
+	import MiniPlayer from './player/MiniPlayer.svelte';
 	import Notifications from './Notifications.svelte';
 	import SearchBox from './SearchBox.svelte';
 
@@ -124,6 +126,7 @@
 			: page.url.pathname.startsWith(item.href);
 
 	async function signOut() {
+		player.close();
 		await logout();
 		await goto('/login', { replace: true, invalidateAll: true });
 	}
@@ -287,13 +290,15 @@
 
 		<main
 			id="main"
-			class="flex-1 pb-24 [view-transition-name:main] lg:pb-8 print:pb-0"
+			class="flex-1 pb-[calc(6rem+var(--player-h))] [view-transition-name:main] lg:pb-[calc(2rem+var(--player-h))] print:pb-0"
 			tabindex="-1"
 		>
 			{@render children()}
 		</main>
 	</div>
 </div>
+
+<MiniPlayer />
 
 <!-- Mobile bottom bar: the daily screens around adding a book -->
 {#if lib}
@@ -305,14 +310,18 @@
 		{@render tab(daily[1]!)}
 		{#if canEdit()}
 			<button
-				class="-mt-5 flex min-h-12 flex-col items-center gap-0.5 text-label-sm text-on-surface"
+				class="flex min-h-12 flex-col items-center gap-0.5 text-label-sm text-on-surface {player.book
+					? 'justify-center'
+					: '-mt-5'}"
 				aria-haspopup="dialog"
 				onclick={() => (addOpen = true)}
 			>
 				<span
-					class="flex size-13 items-center justify-center rounded-full bg-primary-deep text-on-primary-deep shadow-pop ring-4 ring-surface"
+					class="flex items-center justify-center rounded-full bg-primary-deep text-on-primary-deep {player.book
+						? 'size-6' // the player lies right above the bar
+						: 'size-13 shadow-pop ring-4 ring-surface'}"
 				>
-					<Plus size={28} aria-hidden="true" />
+					<Plus size={player.book ? 18 : 28} aria-hidden="true" />
 				</span>
 				{m.nav_add()}
 			</button>

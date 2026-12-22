@@ -10,7 +10,7 @@
 <div
 	class="pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4 transition-[bottom] duration-200 {reading
 		? 'top-[calc(4rem+env(safe-area-inset-top))]'
-		: 'bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--dock))] lg:bottom-[calc(1.5rem+var(--dock))] lg:left-60'}"
+		: 'bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--dock)+var(--player-h))] lg:bottom-[calc(1.5rem+var(--dock)+var(--player-h))] lg:left-60'}"
 	style:--dock="{dock.height ? dock.height + 12 : 0}px"
 	aria-live="polite"
 >

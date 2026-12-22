@@ -73,6 +73,7 @@ Las versiones se nombran por su fecha de publicación (AAAA.MM.DD).
 - Lee los libros en la propia Polica: abre un EPUB o un PDF con **Leer** en la página del libro. Pasa página tocando, deslizando o con las flechas, busca en el libro, muévete por el índice y elige el papel (blanco, sepia, oscuro, negro), el tamaño, la letra, el interlineado y los márgenes.
 - Polica recuerda dónde te quedaste, para cada persona y en todos los dispositivos. Los libros empezados están también arriba en la página Lectura. Cuando empiezas un libro sin lecturas, se registra como empezado (se puede deshacer) y al final te ofrece terminarlo con una valoración.
 - En el lector puedes subrayar en cuatro colores, añadir tu comentario y poner marcadores. Los subrayados están entre las notas del libro y «Abrir en el libro» te devuelve al lugar exacto.
+- Reproductor de audiolibros: inicia un MP3 o M4B con **Escuchar** en la página del libro y sigue sonando mientras te mueves por Polica o lees. Tiene capítulos, salto de 15 segundos atrás y 30 adelante, velocidad de 0,75× a 2,5×, temporizador de apagado (también al final del capítulo), marcadores y control desde la pantalla bloqueada y los auriculares. Recuerda el lugar y la velocidad de cada persona.
 
 ### Mejorado
 - La página del libro tiene pestañas: Resumen, Lecturas, Notas y Ediciones y ejemplares (la pestaña queda en la dirección). Con las flechas o las teclas ← → pasas al libro anterior y al siguiente en el orden en que lo abriste desde la biblioteca, y el resumen muestra más libros de la serie y del autor.

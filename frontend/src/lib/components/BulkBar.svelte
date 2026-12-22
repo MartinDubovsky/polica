@@ -168,7 +168,7 @@
 
 <!-- Floats above the books (and above the mobile bottom bar), so selecting never moves the page. -->
 <div
-	class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-3 lg:bottom-6 lg:left-60 print:hidden"
+	class="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h))] z-40 flex justify-center px-3 lg:bottom-[calc(1.5rem+var(--player-h))] lg:left-60 print:hidden"
 	transition:rise|global
 >
 	<div

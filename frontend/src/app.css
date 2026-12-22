@@ -281,6 +281,11 @@
 
 @layer base {
 	html {
+		/* the strip of the audiobook player, when there is one */
+		--player-h: 0rem;
+		&:has([data-player]) {
+			--player-h: 4rem;
+		}
 		/* the scrollbar never changes the width of the page when it appears */
 		scrollbar-gutter: stable;
 		&:has(.reader) {

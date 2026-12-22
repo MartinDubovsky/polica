@@ -15,7 +15,7 @@ export class PlaceKeeper {
 	#delay: number;
 	#next: Place | null = null;
 	#timer = 0;
-	#sending = false;
+	#sending: Promise<void> | null = null;
 	/** what the server has, as far as this device knows */
 	last: Saved | null;
 
@@ -27,7 +27,7 @@ export class PlaceKeeper {
 
 	put(place: Place): void {
 		const same = this.last?.file_id === place.file && this.last.locator === place.locator;
-		if (same && place.speed === undefined) {
+		if (same && (place.speed ?? this.last?.speed) === this.last?.speed) {
 			this.#next = null;
 			return;
 		}
@@ -36,13 +36,22 @@ export class PlaceKeeper {
 		this.#timer ||= window.setTimeout(() => void this.flush(), this.#delay);
 	}
 
+	/** Resolves when the last known place is on the server (or could not be sent). */
 	async flush(): Promise<void> {
 		clearTimeout(this.#timer);
 		this.#timer = 0;
+		if (this.#sending) await this.#sending;
 		const place = this.#next;
-		if (!place || this.#sending) return;
+		if (!place) return;
 		this.#next = null;
-		this.#sending = true;
+		this.#sending = this.#send(place);
+		await this.#sending;
+		this.#sending = null;
+		if (this.#next && !this.#timer)
+			this.#timer = window.setTimeout(() => void this.flush(), this.#delay * 4);
+	}
+
+	async #send(place: Place): Promise<void> {
 		try {
 			const saved = await api(
 				client.PUT('/api/v1/libraries/{library_id}/files/{file_id}/position', {
@@ -60,11 +69,7 @@ export class PlaceKeeper {
 		} catch {
 			// offline, perhaps: the next page tries again
 			this.#next ??= place;
-		} finally {
-			this.#sending = false;
 		}
-		if (this.#next && !this.#timer)
-			this.#timer = window.setTimeout(() => void this.flush(), this.#delay * 4);
 	}
 
 	/** The place on the server when another device has moved it since, else null. */

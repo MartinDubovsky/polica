@@ -73,6 +73,7 @@ Verzie sú označené dátumom vydania (RRRR.MM.DD).
 - Čítačka kníh priamo v Polici: EPUB aj PDF otvoríš tlačidlom **Čítať** na stránke knihy. Listuješ ťuknutím, potiahnutím alebo šípkami, v knihe hľadáš, prechádzaš obsahom a nastavíš si papier (biely, sépia, tmavý, čierny), veľkosť písma, písmo, riadkovanie a okraje.
 - Polica si pamätá, kde si skončil, pre každého zvlášť a na všetkých zariadeniach. Rozčítané knihy nájdeš aj hore na stránke Čítanie. Keď začneš čítať knihu, ktorú ešte nemáš medzi čítaniami, sama ju zapíše ako rozčítanú (dá sa vrátiť späť) a na konci ponúkne dočítanie s hodnotením.
 - V čítačke si označíš text štyrmi farbami, pripíšeš k nemu vlastnú poznámku a pridáš záložky. Zvýraznenia sú medzi poznámkami ku knihe a odkaz „Otvoriť v knihe“ ťa vráti na presné miesto.
+- Prehrávač audiokníh: MP3 aj M4B pustíš tlačidlom **Počúvať** na stránke knihy a hrá ďalej, aj keď prechádzaš Policou alebo čítaš. Má kapitoly, skok o 15 sekúnd späť a 30 vpred, rýchlosť 0,75× až 2,5×, časovač vypnutia (aj na konci kapitoly), záložky a ovládanie zo zamknutej obrazovky či slúchadiel. Miesto aj rýchlosť si pamätá pre každého zvlášť.
 
 ### Vylepšené
 - Stránka knihy má záložky Prehľad, Čítania, Poznámky a Vydania a exempláre (záložka ostáva v adrese). Šípkami alebo klávesmi ← → prejdeš na predchádzajúcu a ďalšiu knihu v poradí, v akom si ju otvoril z knižnice, a v prehľade sú ďalšie knihy zo série a od autora.

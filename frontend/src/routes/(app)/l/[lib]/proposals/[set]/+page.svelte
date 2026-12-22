@@ -644,7 +644,7 @@
 
 {#if manage && openChanges.length}
 	<div
-		class="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 lg:bottom-6 lg:left-60"
+		class="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom)+var(--player-h))] z-20 lg:bottom-[calc(1.5rem+var(--player-h))] lg:left-60"
 		role="region"
 		aria-label={m.selected_count({ count: selected.size })}
 	>

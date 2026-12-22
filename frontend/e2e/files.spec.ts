@@ -88,3 +88,53 @@ test('read a book: place, bookmark and highlight stay', async ({ page }) => {
 	await page.getByRole('tab', { name: 'Zvýraznenia' }).click();
 	await expect(page.getByRole('dialog').getByRole('listitem')).toHaveCount(1);
 });
+
+test('listen to an audiobook: chapters, speed and the place stay', async ({ page }) => {
+	await signIn(page);
+	const lib = page.url().match(/\/l\/([0-9a-f-]+)/)![1];
+	await page.goto(`/l/${lib}/add?mode=file`);
+	await page.getByLabel('Vybrať súbory').first().setInputFiles('e2e/fixtures/audiobook.mp3');
+	await page.waitForURL(/\/files$/);
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: /Ozveny údolia/ })
+		.first()
+		.click({ timeout: 15_000 });
+	await page.getByRole('button', { name: 'Počúvať', exact: true }).click();
+	const mini = page.getByRole('region', { name: 'Prehrávač' });
+	await expect(mini).toContainText('Prvé stretnutie');
+	await expect(mini.getByRole('button', { name: 'Pozastaviť' })).toBeVisible();
+
+	await mini.getByRole('button', { name: /^Otvoriť prehrávač/ }).click();
+	const large = page.getByRole('dialog');
+	await large.getByRole('button', { name: 'Ďalšia kapitola' }).click();
+	await expect(large.getByText('Cesta do hôr')).toBeVisible();
+	await large.getByRole('button', { name: /^Rýchlosť/ }).click();
+	await page.getByRole('menuitem', { name: '1,5×' }).click();
+	await large.getByRole('button', { name: 'Záložka' }).click();
+	await large.getByRole('button', { name: 'Kapitoly a záložky' }).click();
+	await large.getByRole('button', { name: /^Návrat/ }).click();
+	await large.getByRole('tab', { name: 'Záložky' }).click();
+	await expect(large.getByRole('listitem')).toHaveCount(1);
+	await large.getByRole('button', { name: 'Pozastaviť' }).click();
+	await large.getByRole('button', { name: 'Zmenšiť prehrávač' }).click();
+
+	// the player stays while moving around the app
+	await page.goto(`/l/${lib}/reading`);
+	await page.getByRole('button', { name: /Ozveny údolia/ }).click();
+	await expect(mini).toContainText('Návrat');
+	await mini.getByRole('button', { name: /^Otvoriť prehrávač/ }).click();
+	await expect(large.getByRole('button', { name: 'Rýchlosť: 1,5×' })).toBeVisible();
+	await large.getByRole('button', { name: 'Zmenšiť prehrávač' }).click();
+	await page.getByRole('link', { name: 'Želania' }).first().click();
+	await expect(mini).toContainText('Návrat');
+
+	// heard to the end: written down as finished
+	await mini.getByRole('button', { name: /^Otvoriť prehrávač/ }).click();
+	await large.getByRole('slider').fill('49');
+	await large.getByRole('button', { name: 'Áno, dočítané' }).click({ timeout: 10_000 });
+	await expect(page.getByText('Zapísané ako dočítané.')).toBeVisible();
+	await large.getByRole('button', { name: 'Zmenšiť prehrávač' }).click();
+	await mini.getByRole('button', { name: 'Zavrieť prehrávač' }).click();
+	await expect(mini).toBeHidden();
+});

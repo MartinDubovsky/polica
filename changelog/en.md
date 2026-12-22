@@ -73,6 +73,7 @@ Versions are named by their release date (YYYY.MM.DD).
 - Read books right in Polica: open an EPUB or a PDF with **Read** on the book page. Turn pages by tapping, swiping or with the arrow keys, search the book, move through its contents and choose the paper (white, sepia, dark, black), text size, font, line spacing and margins.
 - Polica remembers where you stopped, for each person and across devices. Books in progress are also at the top of the Reading page. When you start a book you have no reading of, it is recorded as being read (you can undo it), and at the end you are offered to finish it with a rating.
 - In the reader you can highlight text in four colours, add your own comment and set bookmarks. Highlights are among the notes of the book, and “Open in the book” takes you back to the exact place.
+- Audiobook player: start an MP3 or M4B with **Listen** on the book page and it keeps playing while you move around Polica or read. It has chapters, skipping 15 seconds back and 30 forward, speed from 0.75× to 2.5×, a sleep timer (also at the end of the chapter), bookmarks and controls on the lock screen and headphones. Place and speed are remembered for each person.
 
 ### Improved
 - The book page has tabs: Overview, Readings, Notes, and Editions and copies (the tab stays in the address). The arrows or the ← → keys go to the previous and next book in the order you opened it from the library, and the overview shows more books in the series and by the author.

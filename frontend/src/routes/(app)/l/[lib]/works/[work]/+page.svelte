@@ -14,6 +14,7 @@
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import BookCheck from '@lucide/svelte/icons/book-check';
+	import Headphones from '@lucide/svelte/icons/headphones';
 	import BookOpen from '@lucide/svelte/icons/book-open';
 	import Bookmark from '@lucide/svelte/icons/bookmark';
 	import ClockFading from '@lucide/svelte/icons/clock-fading';
@@ -74,6 +75,7 @@
 	import { changeListWorks, getLists, type WorkList } from '#lib/lists.ts';
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { player } from '#lib/player.svelte.ts';
 	import { bookcaseHref } from '#lib/photos.ts';
 	import { toast } from '#lib/toasts.svelte.ts';
 	import type { PageProps } from './$types';
@@ -407,8 +409,12 @@
 	const placeOf = (id: string) => d.positions.find((p) => p.file_id === id);
 	const progressOf = (id: string) => {
 		const p = placeOf(id);
-		return p ? `${Math.round(p.fraction * 100)} %` : null;
+		// read to the end: the next time starts over
+		return p && p.fraction < 0.999 ? `${Math.round(p.fraction * 100)} %` : null;
 	};
+	// all tracks of an audiobook share one place
+	const audio = $derived(d.files.find((f) => isAudio(f) && placeOf(f.id)) ?? d.files.find(isAudio));
+	const heard = $derived(audio ? progressOf(audio.id) : null);
 	const ebook = $derived(
 		d.files
 			.filter((f) => !isAudio(f))
@@ -729,6 +735,15 @@
 							? m.reader_continue({ percent: progressOf(ebook.id)! })
 							: m.reader_read()}
 					</a>
+				{/if}
+				{#if audio}
+					<button
+						class="{ebook ? 'btn-outline' : 'btn-primary'} shrink-0 rounded-full px-5"
+						onclick={() => player.open(lib.id, audio.id)}
+					>
+						<Headphones size={18} aria-hidden="true" />
+						{heard ? m.player_continue({ percent: heard }) : m.player_listen()}
+					</button>
 				{/if}
 				{#if me}
 					<button

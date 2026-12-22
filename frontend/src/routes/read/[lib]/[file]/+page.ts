@@ -1,5 +1,6 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { ApiError, api, client } from '#lib/api/client.ts';
+import { isAudio } from '#lib/files.ts';
 import { current } from '#lib/library.svelte.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { PageLoad } from './$types';
@@ -16,6 +17,8 @@ export const load: PageLoad = async ({ params, parent }) => {
 				})
 			)
 		]);
+		// audiobooks play in the app itself
+		if (isAudio(book.file)) redirect(307, `/l/${library.id}/works/${book.work.id}`);
 		current.library = library;
 		return { library, book };
 	} catch (e) {
