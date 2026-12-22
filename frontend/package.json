@@ -26,10 +26,10 @@
 		"@fontsource-variable/fraunces": "5.3.2",
 		"@fontsource-variable/nunito-sans": "5.3.1",
 		"@internationalized/date": "3.12.4",
-		"@lucide/svelte": "1.92.0",
-		"@tanstack/svelte-virtual": "3.14.0",
+		"@lucide/svelte": "1.94.0",
+		"@tanstack/svelte-virtual": "3.14.4",
 		"@zxing/library": "0.23.0",
-		"bits-ui": "2.24.1",
+		"bits-ui": "2.24.2",
 		"foliate-js": "1.0.1",
 		"openapi-fetch": "0.17.0",
 		"pdfjs-dist": "6.5.438"
@@ -38,7 +38,7 @@
 		"@axe-core/playwright": "4.14.1",
 		"@inlang/paraglide-js": "3.5.1",
 		"@inlang/plugin-message-format": "4.6.4",
-		"@playwright/test": "1.66.0",
+		"@playwright/test": "1.66.1",
 		"@sveltejs/adapter-static": "4.0.1",
 		"@sveltejs/kit": "3.5.3",
 		"@sveltejs/vite-plugin-svelte": "7.3.3",
@@ -50,7 +50,7 @@
 		"svelte": "5.61.1",
 		"svelte-check": "4.8.1",
 		"tailwindcss": "4.3.5",
-		"typescript": "6.0.3",
+		"typescript": "7.1.2",
 		"vite": "8.4.4"
 	},
 	"overrides": {
